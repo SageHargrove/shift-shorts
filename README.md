@@ -4,6 +4,8 @@
 
 Watch it: https://sagehargrove.github.io/shift-shorts/
 
+![Night Shift #68 playing in Shift Shorts, next to a time card with a stamped row for every fight so far](docs/watch.jpg)
+
 A Night Shift broadcast runs for hours. Shift Shorts plays the fights that mattered and skips the rest. Between two parts it tells you what you missed, like "Six minutes later. Cloud9 took a walker and two guardians. Cloud9 led by about 6k souls." Nothing on the page says who won until you've seen it.
 
 It plays the show's real YouTube video, so the views and the ads still count for Night Shift.
