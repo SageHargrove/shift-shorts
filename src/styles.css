@@ -659,12 +659,15 @@ aside tr.now td {
   align-content: start;
 }
 
+/* Too narrow for one line of controls: the lengths start the second line instead of sitting alone on the right. */
+@media (max-width: 1350px) {
+  .length {
+    margin-left: 0;
+  }
+}
 @media (max-width: 1080px) {
   .watch {
     grid-template-columns: 1fr;
-  }
-  .length {
-    margin-left: 0;
   }
 }
 @media (max-width: 760px) {
@@ -689,6 +692,18 @@ aside tr.now td {
   }
   .line {
     min-height: 3.6em;
+  }
+}
+/* Phones: full screen and the three lengths fit on one line. */
+@media (max-width: 480px) {
+  .controls {
+    gap: 8px;
+  }
+  .controls > button:not(.main) {
+    padding-inline: 13px;
+  }
+  .length span {
+    padding-inline: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
