@@ -145,9 +145,11 @@ export function Watch({ show }: { show: Showing }) {
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
-      const on = (e.target as HTMLElement).tagName
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(on)) return
-      if (e.key === ' ' && /^(BUTTON|A)$/.test(on)) return // The space bar presses whatever the Tab key landed on.
+      const on = e.target as HTMLElement
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // What the Tab key landed on keeps its own keys: space presses a button, arrows move the sound slider and the lengths.
+      if (e.key === ' ' && on.matches('button, a, input')) return
+      if (e.key.startsWith('Arrow') && on.matches('input')) return
       const act = { ' ': toggle, k: toggle, arrowright: () => step(1), arrowleft: () => step(-1), f: full }[e.key.toLowerCase()]
       if (!act || !list.length) return
       e.preventDefault()
@@ -174,6 +176,12 @@ export function Watch({ show }: { show: Showing }) {
     }
   }, [])
 
+  const [filled, setFilled] = useState(false)
+  useEffect(() => {
+    const changed = () => setFilled(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', changed)
+    return () => document.removeEventListener('fullscreenchange', changed)
+  }, [])
   const full = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void frame.current?.requestFullscreen?.()
@@ -186,7 +194,7 @@ export function Watch({ show }: { show: Showing }) {
 
   return (
     <main className="watch">
-      <div className="stage" ref={frame}>
+      <div className={playing ? 'stage' : 'stage still'} ref={frame}>
         <div className="screen">
           <div className="video" ref={box} />
           {player.error && (
@@ -196,56 +204,60 @@ export function Watch({ show }: { show: Showing }) {
           )}
         </div>
 
-        <p className="line" aria-live="polite">
-          {loaded.state === 'failed' ? (
-            loaded.why
-          ) : done ? (
-            <EndLine show={show} won={won} index={index} last={last} winner={game ? entry.names[game.winner] : ''} />
-          ) : line ? (
-            <>
-              <b>{line.when}.</b> {line.facts.join(' ')}
-            </>
-          ) : game ? (
-            <>
-              Start now and you're done by <b>{doneBy(now, left)}</b>.
-            </>
-          ) : (
-            'Getting the match record.'
-          )}
-        </p>
+        <div className="bar">
+          <p className="line" aria-live="polite">
+            {loaded.state === 'failed' ? (
+              loaded.why
+            ) : done ? (
+              <EndLine show={show} won={won} index={index} last={last} winner={game ? entry.names[game.winner] : ''} />
+            ) : line ? (
+              <>
+                <b>{line.when}.</b> {line.facts.join(' ')}
+              </>
+            ) : game ? (
+              <>
+                Start now and you're done by <b>{doneBy(now, left)}</b>.
+              </>
+            ) : (
+              'Getting the match record.'
+            )}
+          </p>
 
-        <div className="controls" onClick={letGo} onPointerUp={letGo}>
-          {done && !last ? (
-            <button className="main" onClick={nextGame}>
-              Next game
+          <div className="controls" onClick={letGo} onPointerUp={letGo}>
+            {done && !last ? (
+              <button className="main" onClick={nextGame}>
+                Next game
+              </button>
+            ) : (
+              <button className="main" onClick={toggle} disabled={!list.length || !player.ready} title="Space bar">
+                {done ? 'Watch again' : playing ? 'Pause' : started ? 'Play' : 'Clock in'}
+              </button>
+            )}
+            <button onClick={() => step(-1)} disabled={!started} title="Left arrow">
+              Back
             </button>
-          ) : (
-            <button className="main" onClick={toggle} disabled={!list.length || !player.ready} title="Space bar">
-              {done ? 'Watch again' : playing ? 'Pause' : started ? 'Play' : 'Clock in'}
+            <button onClick={() => step(1)} disabled={!started || done || skip(list, at, 0, 1) === null} title="Right arrow">
+              Next fight
             </button>
-          )}
-          <button onClick={() => step(-1)} disabled={!started} title="Left arrow">
-            Back
-          </button>
-          <button onClick={() => step(1)} disabled={!started || done || skip(list, at, 0, 1) === null} title="Right arrow">
-            Next fight
-          </button>
-          <label className="volume">
-            <span>Sound</span>
-            <input type="range" min={0} max={100} step={5} value={loud} onChange={(e) => setLoud(keep('sound', Number(e.target.value)))} />
-          </label>
-          <button onClick={full} title="F">
-            Full screen
-          </button>
-          <fieldset className="length">
-            <legend>Length</legend>
-            {LENGTHS.map((l) => (
-              <label key={l.label}>
-                <input type="radio" name="length" checked={minutes === l.minutes} onChange={() => change(l.minutes)} />
-                <span>{l.label}</span>
-              </label>
-            ))}
-          </fieldset>
+            <label className="volume">
+              <span>Sound</span>
+              <input type="range" min={0} max={100} step={5} value={loud} onChange={(e) => setLoud(keep('sound', Number(e.target.value)))} />
+            </label>
+            {document.fullscreenEnabled && (
+              <button onClick={full} title="F">
+                {filled ? 'Leave full screen' : 'Full screen'}
+              </button>
+            )}
+            <fieldset className="length">
+              <legend>Length</legend>
+              {LENGTHS.map((l) => (
+                <label key={l.label}>
+                  <input type="radio" name="length" checked={minutes === l.minutes} onChange={() => change(l.minutes)} />
+                  <span>{l.label}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
         </div>
       </div>
 
