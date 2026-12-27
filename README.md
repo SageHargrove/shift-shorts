@@ -18,12 +18,18 @@ It plays the show's real YouTube video, so the views and the ads still count for
 
 Every Deadlock match has a public record: who died and when, which buildings fell, who took the mid boss. Shift Shorts turns that into a cut.
 
-1. Deaths within 15 seconds of each other are one fight. A fight gets points for its size, for how one-sided it was, for one player getting several kills in 20 seconds, and for buildings that fell right after it.
-2. Mid bosses and buildings get points too. A stolen Rejuvenator gets a lot.
-3. The ending and the biggest fight always make it. The rest go in by points per second until the time is used up.
+1. Deaths within 18 seconds of each other are one fight. A fight gets points for its size, for how one-sided it was, for one player getting several kills in 20 seconds, and for a full team wipe.
+2. Mid bosses get points too. A stolen Rejuvenator gets a lot.
+3. The ending and the biggest fight always make it. The rest go in by points for the time they take, until the time is used up.
 4. It never skips more than seven minutes if something in them was worth a look.
 
-On all 534 Night Shift games with a public record, a ten minute cut kept 97% of the fights with five or more deaths. The games were 32 minutes long on average, and the cuts came out at nine and a half.
+On all 534 Night Shift games with a public record, the ten minute cut kept 99% of the fights with five or more deaths, start to finish. The games were 32 minutes long on average.
+
+## Checked against the show's own editors
+
+Night Shift cuts highlights of its finals by hand, so there's an answer key. I read the game clock off those videos for seven shows, 32 games in all, and set the rules above to match what the editors picked.
+
+Of the 880 deaths in their highlights, the ten minute cut has 95% and the five minute cut has 68%. Theirs run about six minutes a game, so the ten minute cut also has things they left out. `npm run highlights` shows the numbers.
 
 ## Lining up the video
 

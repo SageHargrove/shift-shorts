@@ -75,8 +75,8 @@ describe('the clock', () => {
 })
 
 describe('fights', () => {
-  test('are deaths no more than 15 seconds apart', () => {
-    const f = fights(game({ deaths: [died(100, 1, 7), died(114, 2, 7), died(130, 8, 3)] }))
+  test('are deaths no more than 18 seconds apart', () => {
+    const f = fights(game({ deaths: [died(100, 1, 7), died(118, 2, 7), died(137, 8, 3)] }))
     expect(f.map((x) => x.deaths.length)).toEqual([2, 1])
     expect(f[0]!.down).toEqual([2, 0])
   })
@@ -99,6 +99,20 @@ describe('the cut', () => {
     const p = cut(game({ deaths: [...small, ...big].sort((a, b) => a.t - b.t) }), 1)
     expect(p[p.length - 1]).toMatchObject({ to: 1800, end: true })
     expect(p.some((x) => x.from <= 900 && x.to >= 915)).toBe(true)
+  })
+
+  test('would rather show one long even fight than three quick picks', () => {
+    const long = [1, 7, 2, 8, 3, 9, 4, 10].map((who, i) => died(400 + i * 9, who, who < 7 ? 7 : 1))
+    const picks = [200, 600, 1000].flatMap((t) => [died(t, 1, 7), died(t + 3, 2, 8)])
+    const wipe = [1, 2, 3, 4, 5, 6].map((who, i) => died(800 + i * 3, who, 7))
+    const deaths = [...long, ...picks, ...wipe].sort((a, b) => a.t - b.t)
+    const p = cut(game({ length: 1200, deaths }), 160 / 60)
+    expect(p.map((x) => x.deaths.length)).toEqual([8, 6, 0])
+  })
+
+  test('fills the time that is left with lone kills', () => {
+    const g = game({ deaths: [died(300, 1, 7), died(700, 2, 7), died(1100, 8, 1)] })
+    expect(cut(g, 10).map((p) => p.deaths.length)).toEqual([1, 1, 1, 0])
   })
 
   test('does not skip seven minutes when something happened in them', () => {
@@ -182,7 +196,8 @@ describe('the lines in between', () => {
 
   test('say it once when both sides took the same building', () => {
     const both = game({ falls: [{ t: 600, side: 0, what: 'guardian' }, { t: 605, side: 1, what: 'guardian' }] })
-    expect(outcome(both, cut(both)[0]!, names)).toBe('Each side took a guardian.')
+    const p = { from: 580, to: 640, points: 1, deaths: [], falls: both.falls, bosses: [], end: false }
+    expect(outcome(both, p, names)).toBe('Each side took a guardian.')
   })
 
   test('only name the winner after the last part', () => {

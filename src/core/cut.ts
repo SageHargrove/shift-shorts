@@ -1,32 +1,28 @@
 /**
  * Decides which parts of a game are worth watching.
  *
- * Everything that happened becomes a candidate: fights, mid bosses, buildings falling. Each gets points and a
- * length. The ending and the biggest fight always make it. The rest go in by points per second until the time
- * is used up, and no stretch of the game longer than SILENCE is skipped if there was anything in it to show.
+ * Every fight and mid boss gets points and a length. The ending and the biggest fight always make it. The rest go
+ * in by points for the time they take until the time is used up, and no stretch of the game longer than SILENCE is
+ * skipped if there was anything in it to show. Buildings aren't shown on their own: the line between two parts says
+ * what fell.
+ *
+ * The numbers below were set against the show's own finals highlights, 32 games from shows 62 to 69.
  */
-import { sinceStart, type Building, type Death, type Fall, type Game, type MidBoss, type Side } from './game.ts'
+import { sinceStart, type Death, type Fall, type Game, type MidBoss } from './game.ts'
 
 /** Deaths this close together (seconds) are one fight. */
-const FIGHT_GAP = 15
+const FIGHT_GAP = 18
 /** Start before the first death, so you see the fight begin, and stay for the reaction. */
 const LEAD_IN = 12
 const LINGER = 6
 /** Two parts this close are played as one instead of jumping. */
-const JOIN = 8
+const JOIN = 12
 /** The end of the game, always shown. */
 const ENDING = 45
 /** Show something at least this often (seconds of game time). */
 const SILENCE = 420
-
-const FALL_POINTS: Record<Building, number> = {
-  guardian: 0.5,
-  walker: 1.5,
-  'base guardian': 1.5,
-  shrine: 3,
-  'patron phase': 3,
-  patron: 3,
-}
+/** Counted on top of every part's length, so three small trades don't push out one long fight. */
+const OVERHEAD = 40
 
 export interface Part {
   /** Seconds on the game clock. */
@@ -73,33 +69,22 @@ export function spree(deaths: Death[]): { by: number; kills: number } {
   return best
 }
 
-function fightPoints(game: Game, f: Fight): number {
+/** Bigger is better, and so are a lopsided result, one player running it, and a full wipe. */
+function fightPoints(f: Fight): number {
   const [a, b] = f.down
-  const loser: Side = a >= b ? 0 : 1
-  const last = f.deaths[f.deaths.length - 1]!.t
-  const first = f.deaths[0]!.t
-  const won = game.falls.filter((x) => x.side === loser && x.t >= first && x.t <= last + 45)
   const wipe = Math.max(a, b) >= 6 && Math.min(a, b) === 0 ? 3 : 0
-  return f.deaths.length + Math.abs(a - b) + 2 * Math.max(0, spree(f.deaths).kills - 1) + 1.5 * won.length + wipe
+  return f.deaths.length + Math.abs(a - b) + 2 * Math.max(0, spree(f.deaths).kills - 1) + wipe
 }
 
 const inside = <T extends { t: number }>(list: T[], from: number, to: number) => list.filter((x) => x.t >= from && x.t <= to)
 
 function candidates(game: Game): Part[] {
-  const found: { from: number; to: number; points: number }[] = []
-  fights(game).forEach((f, i) => {
-    // A lone death is only worth a stop when it is the first of the game.
-    if (f.deaths.length < 2 && i > 0) return
-    found.push({
-      from: f.deaths[0]!.t - LEAD_IN,
-      to: f.deaths[f.deaths.length - 1]!.t + LINGER,
-      points: fightPoints(game, f) + (i === 0 ? 1 : 0),
-    })
-  })
+  const found = fights(game).map((f, i) => ({
+    from: f.deaths[0]!.t - LEAD_IN,
+    to: f.deaths[f.deaths.length - 1]!.t + LINGER,
+    points: fightPoints(f) + (i === 0 ? 1 : 0),
+  }))
   for (const b of game.bosses) found.push({ from: b.t - 10, to: b.t + 6, points: b.killed === b.claimed ? 4 : 9 })
-  for (const x of game.falls) {
-    if (x.what !== 'patron') found.push({ from: x.t - 7, to: x.t + 4, points: FALL_POINTS[x.what] })
-  }
   found.push({ from: game.length - ENDING, to: game.length, points: 5 })
   return join(
     game,
@@ -134,11 +119,11 @@ function join(game: Game, parts: Part[], gap: number): Part[] {
 
 export const seconds = (parts: Pick<Part, 'from' | 'to'>[]) => parts.reduce((s, p) => s + p.to - p.from, 0)
 
-/** The parts to play, in order, in about `minutes` minutes. Leave `minutes` out to get every fight. */
+/** The parts to play, in order, in about `minutes` minutes. Leave `minutes` out to get every one. */
 export function cut(game: Game, minutes = Infinity): Part[] {
   const all = candidates(game)
   const budget = minutes * 60
-  const worth = (p: Part) => p.points / (p.to - p.from)
+  const worth = (p: Part) => p.points / (p.to - p.from + OVERHEAD)
 
   const biggest = all.reduce((a, b) => (b.points > a.points ? b : a))
   const must = new Set(all.filter((p) => p.end || p === biggest))

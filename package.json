@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "publish-site": "sh tools/publish.sh",
-    "library": "node --experimental-strip-types --no-warnings tools/library.ts"
+    "library": "node --experimental-strip-types --no-warnings tools/library.ts",
+    "highlights": "node --experimental-strip-types --no-warnings tools/highlights.ts"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
