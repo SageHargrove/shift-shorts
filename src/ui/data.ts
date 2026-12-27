@@ -1,0 +1,77 @@
+/** Loads the list of shows, and one game at a time. */
+import { useEffect, useState } from 'react'
+import { readGame, type Game, type MatchRecord } from '../core/game.ts'
+import type { Entry } from '../core/link.ts'
+
+export type Region = 'EU' | 'NA' | 'APAC'
+
+export interface Round {
+  id: string
+  region: Region
+  stage: 'Challenger' | 'Finals'
+  bestOf: 1 | 3
+  /** The team that was already through. In the finals the other name is a spoiler until you've seen the challenger match. */
+  holder?: string
+  teams: [string, string]
+  games: Entry[]
+}
+
+export interface Show {
+  id: string
+  name: string
+  /** YYYY-MM-DD */
+  date: string
+  rounds: Round[]
+}
+
+export type Loaded<T> = { state: 'loading' } | { state: 'ready'; value: T } | { state: 'failed'; why: string }
+
+async function json<T>(url: string): Promise<T> {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(String(r.status))
+  return (await r.json()) as T
+}
+
+function useLoad<T>(key: string | null, load: () => Promise<T>): Loaded<T> {
+  const [held, setHeld] = useState<{ key: string | null; got: Loaded<T> }>({ key: null, got: { state: 'loading' } })
+  useEffect(() => {
+    if (key === null) return
+    let gone = false
+    load().then(
+      (value) => !gone && setHeld({ key, got: { state: 'ready', value } }),
+      (e: Error) => !gone && setHeld({ key, got: { state: 'failed', why: e.message } }),
+    )
+    return () => {
+      gone = true
+    }
+    // `load` is rebuilt on every render, and `key` says when it means something new.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return held.key === key ? held.got : { state: 'loading' }
+}
+
+let shows: Promise<Show[]> | undefined
+export const useShows = () => useLoad('shows', () => (shows ??= json<{ shows: Show[] }>('./shows.json').then((x) => x.shows)))
+
+const games = new Map<number, Promise<Game>>()
+
+/** Shows on the list come with the site. Any other match is fetched from the public match service. */
+export function fetchGame(match: number): Promise<Game> {
+  let g = games.get(match)
+  if (!g) {
+    g = json<Game>(`./games/${match}.json`)
+      .catch(() => json<MatchRecord>(`https://api.deadlock-api.com/v1/matches/${match}/metadata`).then(readGame))
+      .catch((e: Error) => {
+        games.delete(match)
+        throw new Error(
+          /^(400|404)$/.test(e.message)
+            ? `There's no public record of match ${match} yet. They can take a while to show up after a game, so check the number and try again later.`
+            : 'The match service did not answer. Try again in a minute.',
+        )
+      })
+    games.set(match, g)
+  }
+  return g
+}
+
+export const useGame = (match: number | null) => useLoad(match === null ? null : String(match), () => fetchGame(match!))

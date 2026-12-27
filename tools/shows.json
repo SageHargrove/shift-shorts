@@ -1,0 +1,608 @@
+[
+  {
+    "id": "apac-7",
+    "name": "Night Shift APAC #7",
+    "date": "2026-12-18",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Challenger",
+        "video": "IsVz6pCl0Co",
+        "games": [
+          {
+            "match": 156392407,
+            "start": 1000,
+            "left": "OT",
+            "right": "AUSKR"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "Mu92KN-rZhk",
+        "games": [
+          {
+            "match": 156407343,
+            "start": 670,
+            "left": "AUSKR",
+            "right": "Team Focus"
+          },
+          {
+            "match": 156423701,
+            "start": 4052,
+            "left": "Team Focus",
+            "right": "AUSKR"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "69",
+    "name": "Night Shift #69",
+    "date": "2026-12-16",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "L8stfUpT9Ss",
+        "games": [
+          {
+            "match": 155550974,
+            "start": 1435,
+            "left": "Kastalia",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "JlfsrR4r6Lg",
+        "games": [
+          {
+            "match": 155582309,
+            "start": 909,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          },
+          {
+            "match": 155605424,
+            "start": 3628,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "rccymU_FxA4",
+        "games": [
+          {
+            "match": 155639809,
+            "start": 1237,
+            "left": "New Legacy",
+            "right": "Cloud9"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "xtm7R74Z6iU",
+        "games": [
+          {
+            "match": 155670384,
+            "start": 976,
+            "left": "YFP",
+            "right": "Cloud9"
+          },
+          {
+            "match": 155691241,
+            "start": 2894,
+            "left": "YFP",
+            "right": "Cloud9"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apac-6",
+    "name": "Night Shift APAC #6",
+    "date": "2026-12-11",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Challenger",
+        "video": "iu_Epmvv9DI",
+        "games": [
+          {
+            "match": 152306952,
+            "start": 978,
+            "left": "OT",
+            "right": "Team Focus"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "tJfUw6HCwVk",
+        "games": [
+          {
+            "match": 152324662,
+            "start": 709,
+            "left": "AUSKR",
+            "right": "Team Focus"
+          },
+          {
+            "match": 152343093,
+            "start": 4244,
+            "left": "AUSKR",
+            "right": "Team Focus"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "68",
+    "name": "Night Shift #68",
+    "date": "2026-12-08",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "3xFt1o3Az4k",
+        "games": [
+          {
+            "match": 151515556,
+            "start": 1475,
+            "left": "Kastalia",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "TxbSN4d-jMU",
+        "games": [
+          {
+            "match": 151543724,
+            "start": 923,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          },
+          {
+            "match": 151564134,
+            "start": 3675,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "JYDIAT0bfrs",
+        "games": [
+          {
+            "match": 151593353,
+            "start": 1382,
+            "left": "NTMR",
+            "right": "YFP"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "LpVqUd27Agc",
+        "games": [
+          {
+            "match": 151622057,
+            "start": 1068,
+            "left": "YFP",
+            "right": "Cloud9"
+          },
+          {
+            "match": 151652821,
+            "start": 4706,
+            "left": "Cloud9",
+            "right": "YFP"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apac-5",
+    "name": "Night Shift APAC #5",
+    "date": "2026-12-04",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Challenger",
+        "video": "T_tyDA-sFcI",
+        "games": [
+          {
+            "match": 148439288,
+            "start": 985,
+            "left": "Glorp Stone",
+            "right": "AUSKR"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "P2Vp_i_jp14",
+        "games": [
+          {
+            "match": 148454807,
+            "start": 546,
+            "left": "OT",
+            "right": "AUSKR"
+          },
+          {
+            "match": 148469221,
+            "start": 3557,
+            "left": "OT",
+            "right": "AUSKR"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "67",
+    "name": "Night Shift #67",
+    "date": "2026-12-02",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "9AKCOCZK5xQ",
+        "games": [
+          {
+            "match": 147644504,
+            "start": 1497,
+            "left": "Kastalia",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "r-IUFG3Mo9M",
+        "games": [
+          {
+            "match": 147674328,
+            "start": 1102,
+            "left": "Kastalia",
+            "right": "Leviathan"
+          },
+          {
+            "match": 147697564,
+            "start": 4118,
+            "left": "Kastalia",
+            "right": "Leviathan"
+          },
+          {
+            "match": 147726071,
+            "start": 7971,
+            "left": "Kastalia",
+            "right": "Leviathan"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "eHfYUDrJiAg",
+        "games": [
+          {
+            "match": 147754097,
+            "start": 1121,
+            "left": "NTMR",
+            "right": "YFP"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "J5XMx1BtN_E",
+        "games": [
+          {
+            "match": 147787526,
+            "start": 1443,
+            "left": "Cloud9",
+            "right": "YFP"
+          },
+          {
+            "match": 147812257,
+            "start": 4358,
+            "left": "Cloud9",
+            "right": "YFP"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apac-4",
+    "name": "Night Shift APAC #4",
+    "date": "2026-11-27",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Challenger",
+        "video": "Ipx4hPGiNwE",
+        "games": [
+          {
+            "match": 144477461,
+            "start": 1049,
+            "left": "OT",
+            "right": "Ego"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "EFWeIUyS5lI",
+        "games": [
+          {
+            "match": 144492230,
+            "start": 698,
+            "left": "AUSKR",
+            "right": "OT"
+          },
+          {
+            "match": 144508467,
+            "start": 3804,
+            "left": "AUSKR",
+            "right": "OT"
+          },
+          {
+            "match": 144525386,
+            "start": 6916,
+            "left": "AUSKR",
+            "right": "OT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "66",
+    "name": "Night Shift #66",
+    "date": "2026-11-23",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "VD2mMoDHydA",
+        "games": [
+          {
+            "match": 143684336,
+            "start": 2019,
+            "left": "Kastalia",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "fOhzc_YmWzY",
+        "games": [
+          {
+            "match": 143715272,
+            "start": 1206,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          },
+          {
+            "match": 143741712,
+            "start": 4664,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          },
+          {
+            "match": 143765824,
+            "start": 7753,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "mwoGKf0cLPc",
+        "games": [
+          {
+            "match": 143802104,
+            "start": 1027,
+            "left": "YFP",
+            "right": "NTMR"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "K0fbTGl-iK0",
+        "games": [
+          {
+            "match": 143834373,
+            "start": 1239,
+            "left": "YFP",
+            "right": "Cloud9"
+          },
+          {
+            "match": 143856448,
+            "start": 3811,
+            "left": "YFP",
+            "right": "Cloud9"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apac-3",
+    "name": "Night Shift APAC #3",
+    "date": "2026-11-20",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Challenger",
+        "video": "J8l0EhIXWcI",
+        "games": [
+          {
+            "match": 140616789,
+            "start": 1101,
+            "left": "AUSKR",
+            "right": "Team Focus"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "rY-jcTyCEis",
+        "games": [
+          {
+            "match": 140632375,
+            "start": 783,
+            "left": "OT",
+            "right": "AUSKR"
+          },
+          {
+            "match": 140646694,
+            "start": 3460,
+            "left": "OT",
+            "right": "AUSKR"
+          },
+          {
+            "match": 140662219,
+            "start": 6426,
+            "left": "AUSKR",
+            "right": "OT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "65",
+    "name": "Night Shift #65",
+    "date": "2026-11-18",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "ouXtiEOAG7s",
+        "games": [
+          {
+            "match": 139846567,
+            "start": 1611,
+            "left": "Kastalia",
+            "right": "Leviathan"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "Fs-L75YFu_I",
+        "games": [
+          {
+            "match": 139878037,
+            "start": 2200,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "JPOK2lSCiz0",
+        "games": [
+          {
+            "match": 139939172,
+            "start": 1244,
+            "left": "Aimerz+",
+            "right": "YFP"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "Kj2lMZmJquk",
+        "games": [
+          {
+            "match": 139972372,
+            "start": 1411,
+            "left": "Cloud9",
+            "right": "YFP"
+          },
+          {
+            "match": 139999621,
+            "start": 4613,
+            "left": "Cloud9",
+            "right": "YFP"
+          },
+          {
+            "match": 140025286,
+            "start": 7533,
+            "left": "YFP",
+            "right": "Cloud9"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apac-2",
+    "name": "Night Shift APAC #2",
+    "date": "2026-11-13",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "GLMIj9uy7To",
+        "games": [
+          {
+            "match": 136585273,
+            "start": 612,
+            "left": "AUSKR",
+            "right": "OT"
+          },
+          {
+            "match": 136601983,
+            "start": 3869,
+            "left": "AUSKR",
+            "right": "OT"
+          },
+          {
+            "match": 136618648,
+            "start": 6742,
+            "left": "OT",
+            "right": "AUSKR"
+          }
+        ]
+      }
+    ]
+  }
+]

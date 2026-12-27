@@ -1,0 +1,649 @@
+/* A factory corridor at night: green wall, a rack of time cards, violet stamps.
+   The card is the only bright thing on the page. Its stock says the region, as departments used to have their own color. */
+:root {
+  --wall: #23372f;
+  --wall-deep: #192a24;
+  --rail: #35524639;
+  --edge: #48695a;
+  --chalk: #eef3ee;
+  --chalk-dim: #b4c6bc;
+  --na: #ecdfae;
+  --eu: #c8ddd6;
+  --apac: #efc9b4;
+  --any: #dfe0da;
+  --print: #1d3a30;
+  --stamp: #45309a;
+  --amber: #f0a73f;
+  --blue: #85aef8;
+  --alarm: #ffb4a0;
+  --gap: clamp(16px, 3vw, 32px);
+  color-scheme: dark;
+  font-family: 'Barlow', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--chalk);
+  background: var(--wall);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0 var(--gap);
+}
+main {
+  flex: 1;
+}
+h1,
+h2 {
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+nav {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 16px 0;
+}
+nav a {
+  text-decoration: none;
+  color: var(--chalk-dim);
+  padding: 6px 0;
+}
+nav a:hover,
+nav a[aria-current] {
+  color: var(--chalk);
+  text-decoration: underline;
+}
+nav .mark {
+  font: 700 26px/1 'Barlow Condensed', sans-serif;
+  color: var(--chalk);
+  text-decoration: none;
+}
+footer {
+  margin-top: 56px;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--edge);
+  color: var(--chalk-dim);
+  font-size: 15px;
+  display: grid;
+  gap: 6px;
+}
+
+button,
+.button {
+  font: 600 16px/1 'Barlow', sans-serif;
+  color: var(--chalk);
+  background: var(--wall-deep);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 12px 16px;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--chalk-dim);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button.main,
+.button.main {
+  background: var(--na);
+  border-color: var(--na);
+  color: var(--print);
+}
+button.main:hover:not(:disabled),
+.button.main:hover {
+  background: #f8eec6;
+}
+input:not([type='range'], [type='radio'], [type='checkbox']) {
+  font: 500 17px/1.2 'Barlow', sans-serif;
+  color: var(--chalk);
+  background: var(--wall-deep);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 11px 12px;
+  width: 100%;
+  min-height: 44px;
+}
+input::placeholder {
+  color: #8ba095;
+}
+input[type='range'],
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--na);
+}
+
+/* ---- the card ---- */
+.card {
+  background: var(--any);
+  color: var(--print);
+  border-radius: 6px;
+}
+.card.na {
+  background: var(--na);
+}
+.card.eu {
+  background: var(--eu);
+}
+.card.apac {
+  background: var(--apac);
+}
+.stamp {
+  font-family: 'Azeret Mono Variable', ui-monospace, monospace;
+  font-weight: 640;
+  color: var(--stamp);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- front page ---- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: var(--gap);
+  align-items: center;
+  padding: clamp(20px, 5vw, 56px) 0 clamp(28px, 5vw, 56px);
+}
+.hero h1 {
+  font-size: clamp(42px, 6.4vw, 84px);
+  max-width: 13ch;
+}
+.hero p {
+  margin-top: 18px;
+  font-size: 20px;
+  max-width: 46ch;
+  color: var(--chalk-dim);
+}
+.punch {
+  padding: 10px 26px;
+  justify-self: end;
+  width: min(100%, 440px);
+  /* The two punched corners every rack card had, so it only fits in one way. */
+  clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 0 26px);
+}
+.punch table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.punch th {
+  text-align: left;
+  font: 600 22px/1 'Barlow Condensed', sans-serif;
+  width: 3.2em;
+}
+.punch td {
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-align: right;
+  white-space: nowrap;
+}
+.punch th,
+.punch td {
+  padding: 26px 0;
+}
+.punch tr + tr > * {
+  border-top: 2px solid color-mix(in srgb, var(--print) 45%, transparent);
+}
+
+.rackbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--chalk-dim);
+}
+.rackbar p {
+  max-width: 62ch;
+}
+.rackbar label {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.rackbar input {
+  width: 20px;
+  height: 20px;
+}
+.note {
+  padding: 40px 0;
+}
+.shift {
+  margin-top: 26px;
+}
+.shift h2 {
+  font-size: 26px;
+}
+.shift time {
+  font: 400 16px/1 'Barlow', sans-serif;
+  color: var(--chalk-dim);
+  margin-left: 10px;
+}
+.slots {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.slot {
+  display: block;
+  height: 146px;
+  overflow: hidden;
+  position: relative;
+  border-radius: 6px;
+  background: var(--wall-deep);
+  padding: 0 12px;
+  text-decoration: none;
+}
+.slot::after {
+  /* The lip of the slot, in front of the card. */
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 22px;
+  background: var(--edge);
+  border-radius: 0 0 6px 6px;
+}
+.slot .card {
+  display: block;
+  height: 160px;
+  padding: 14px 16px;
+  transform: translateY(16px);
+  transition: transform 0.16s ease-out;
+}
+.slot:hover .card,
+.slot:focus-visible .card {
+  transform: translateY(6px);
+}
+.slot .where {
+  display: block;
+  font-size: 15px;
+}
+.slot .who {
+  display: block;
+  margin-top: 4px;
+  font: 700 25px/1.05 'Barlow Condensed', sans-serif;
+  text-wrap: balance;
+}
+.slot .who i {
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.slot .hole {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 13px;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--wall-deep);
+  color: var(--chalk);
+}
+
+/* ---- watching ---- */
+.watch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 400px);
+  gap: var(--gap);
+  align-items: start;
+}
+.stage {
+  display: grid;
+  gap: 14px;
+  background: var(--wall);
+}
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.video,
+.video iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.blocked {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px;
+  background: #000;
+  color: var(--chalk-dim);
+}
+.line {
+  font: 600 clamp(21px, 2.1vw, 29px)/1.2 'Barlow Condensed', sans-serif;
+  min-height: 2.4em;
+  max-width: 62ch;
+  color: var(--chalk-dim);
+}
+.line b {
+  color: var(--chalk);
+  font-weight: 700;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.controls .main {
+  min-width: 112px;
+  justify-content: center;
+}
+.volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--chalk-dim);
+}
+.volume input {
+  width: 96px;
+}
+.length {
+  display: inline-flex;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 0;
+  margin: 0 0 0 auto;
+}
+.length legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.length label {
+  position: relative;
+  cursor: pointer;
+}
+.length input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.length span {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--chalk-dim);
+  border-radius: 3px;
+}
+.length input:checked + span {
+  background: var(--chalk);
+  color: var(--print);
+}
+.length input:focus-visible + span {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.stage:fullscreen {
+  padding: 0 0 14px;
+  align-content: center;
+  grid-template-rows: auto auto auto;
+}
+.stage:fullscreen .screen {
+  height: calc(100vh - 170px);
+  width: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.stage:fullscreen .line,
+.stage:fullscreen .controls {
+  padding: 0 24px;
+  min-height: 0;
+}
+
+aside .card {
+  padding: 20px 20px 12px;
+}
+aside h1 {
+  font-size: 27px;
+}
+aside header p {
+  font-size: 16px;
+}
+.teams {
+  margin: 14px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.teams dt {
+  font: 700 21px/1.1 'Barlow Condensed', sans-serif;
+  padding-top: 7px;
+  border-top: 5px solid;
+}
+.teams .left dt {
+  border-color: #c26d00;
+}
+.teams .right dt {
+  border-color: #2b57c4;
+}
+.teams dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+}
+.punch table {
+  margin: 0;
+}
+aside th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0 8px 4px 0;
+}
+aside td {
+  border-top: 1px solid color-mix(in srgb, var(--print) 38%, transparent);
+  padding: 7px 8px 7px 0;
+  height: 36px;
+  font-size: 15px;
+  line-height: 1.3;
+  vertical-align: top;
+}
+aside td:nth-child(-n + 2) {
+  width: 60px;
+}
+aside tbody .stamp {
+  font-size: 15px;
+  letter-spacing: -0.03em;
+  animation: punch 0.18s ease-out;
+}
+aside tbody button {
+  all: unset;
+  cursor: pointer;
+}
+aside tbody button:hover .stamp {
+  text-decoration: underline;
+}
+aside tbody button:focus-visible {
+  outline: 3px solid var(--stamp);
+  outline-offset: 2px;
+}
+aside tr.now td {
+  background: color-mix(in srgb, #fff 45%, transparent);
+}
+@keyframes punch {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* ---- any match ---- */
+.maker header {
+  padding: clamp(12px, 3vw, 32px) 0 28px;
+}
+.maker h1 {
+  font-size: clamp(36px, 5vw, 60px);
+}
+.maker header p {
+  margin-top: 12px;
+  font-size: 19px;
+  color: var(--chalk-dim);
+  max-width: 62ch;
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(300px, 460px) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.maker form {
+  display: grid;
+  gap: 18px;
+}
+.maker fieldset {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 14px 16px 18px;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.maker fieldset:disabled {
+  opacity: 0.55;
+}
+.maker legend {
+  font: 700 22px/1 'Barlow Condensed', sans-serif;
+  padding: 0 6px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.hint,
+.bad {
+  font-size: 15px;
+  margin-top: 6px;
+  color: var(--chalk-dim);
+}
+.bad {
+  color: var(--alarm);
+}
+.done {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+.lost {
+  padding: 60px 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+@media (max-width: 1080px) {
+  .watch {
+    grid-template-columns: 1fr;
+  }
+  .length {
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .hero,
+  .bench {
+    grid-template-columns: 1fr;
+  }
+  .punch {
+    justify-self: stretch;
+    width: 100%;
+  }
+  .punch th,
+  .punch td {
+    padding: 18px 0;
+  }
+  .bench .screen {
+    order: -1;
+  }
+  .watch .screen {
+    margin: 0 calc(-1 * var(--gap));
+    border-radius: 0;
+  }
+  .line {
+    min-height: 3.6em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot .card,
+  aside tbody .stamp {
+    transition: none;
+    animation: none;
+  }
+}
