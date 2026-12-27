@@ -1,4 +1,4 @@
-/** Which games you've finished, kept in this browser only. */
+/** What this browser remembers: the games you have finished and your volume. Nothing leaves it. */
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'shift-shorts:seen'
@@ -33,3 +33,22 @@ export const useSeen = () =>
     },
     () => seen,
   )
+
+/** A small choice this browser remembers, like the volume. */
+export function kept(name: string, otherwise: number): number {
+  try {
+    const n = Number(localStorage.getItem(`shift-shorts:${name}`) ?? NaN)
+    return Number.isFinite(n) ? n : otherwise
+  } catch {
+    return otherwise
+  }
+}
+
+export function keep(name: string, value: number): number {
+  try {
+    localStorage.setItem(`shift-shorts:${name}`, String(value))
+  } catch {
+    // Same as above.
+  }
+  return value
+}

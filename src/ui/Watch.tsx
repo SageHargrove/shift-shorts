@@ -9,7 +9,7 @@ import { Card } from './Card.tsx'
 import { useGame, type Region } from './data.ts'
 import { doneBy, useNow } from './now.ts'
 import { usePlayer } from './player.ts'
-import { markSeen } from './seen.ts'
+import { keep, kept, markSeen } from './seen.ts'
 
 const LENGTHS = [
   { minutes: 5, label: '5 min' },
@@ -40,7 +40,7 @@ export function Watch({ show }: { show: Showing }) {
   const [at, setAt] = useState(0)
   const [reached, setReached] = useState(-1)
   const [done, setDone] = useState(false)
-  const [loud, setLoud] = useState(80)
+  const [loud, setLoud] = useState(() => kept('sound', 80))
   const target = useRef<{ to: number; until: number } | null>(null)
 
   const frame = useRef<HTMLDivElement>(null)
@@ -145,9 +145,10 @@ export function Watch({ show }: { show: Showing }) {
 
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(el.tagName)) return
-      const act = { ' ': toggle, k: toggle, ArrowRight: () => step(1), ArrowLeft: () => step(-1), f: full }[e.key]
+      const on = (e.target as HTMLElement).tagName
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(on)) return
+      if (e.key === ' ' && /^(BUTTON|A)$/.test(on)) return // The space bar presses whatever the Tab key landed on.
+      const act = { ' ': toggle, k: toggle, arrowright: () => step(1), arrowleft: () => step(-1), f: full }[e.key.toLowerCase()]
       if (!act || !list.length) return
       e.preventDefault()
       act()
@@ -155,6 +156,23 @@ export function Watch({ show }: { show: Showing }) {
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   })
+
+  // Clicking inside the video hands YouTube the keyboard, which it ignores here. Take it back.
+  useEffect(() => {
+    let tabbed = 0
+    const key = (e: KeyboardEvent) => (tabbed = e.key === 'Tab' ? Date.now() : 0)
+    const lost = () =>
+      setTimeout(() => {
+        const on = document.activeElement
+        if (on instanceof HTMLIFrameElement && Date.now() - tabbed > 500) on.blur()
+      })
+    window.addEventListener('keydown', key, true)
+    window.addEventListener('blur', lost)
+    return () => {
+      window.removeEventListener('keydown', key, true)
+      window.removeEventListener('blur', lost)
+    }
+  }, [])
 
   const full = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
@@ -196,27 +214,29 @@ export function Watch({ show }: { show: Showing }) {
           )}
         </p>
 
-        <div className="controls">
+        <div className="controls" onClick={letGo} onPointerUp={letGo}>
           {done && !last ? (
             <button className="main" onClick={nextGame}>
               Next game
             </button>
           ) : (
-            <button className="main" onClick={toggle} disabled={!list.length || !player.ready}>
+            <button className="main" onClick={toggle} disabled={!list.length || !player.ready} title="Space bar">
               {done ? 'Watch again' : playing ? 'Pause' : started ? 'Play' : 'Clock in'}
             </button>
           )}
-          <button onClick={() => step(-1)} disabled={!started}>
+          <button onClick={() => step(-1)} disabled={!started} title="Left arrow">
             Back
           </button>
-          <button onClick={() => step(1)} disabled={!started || done || skip(list, at, 0, 1) === null}>
+          <button onClick={() => step(1)} disabled={!started || done || skip(list, at, 0, 1) === null} title="Right arrow">
             Next fight
           </button>
           <label className="volume">
             <span>Sound</span>
-            <input type="range" min={0} max={100} step={5} value={loud} onChange={(e) => setLoud(Number(e.target.value))} />
+            <input type="range" min={0} max={100} step={5} value={loud} onChange={(e) => setLoud(keep('sound', Number(e.target.value)))} />
           </label>
-          <button onClick={full}>Full screen</button>
+          <button onClick={full} title="F">
+            Full screen
+          </button>
           <fieldset className="length">
             <legend>Length</legend>
             {LENGTHS.map((l) => (
@@ -245,6 +265,11 @@ export function Watch({ show }: { show: Showing }) {
       </aside>
     </main>
   )
+}
+
+/** After a mouse click the control lets go of the keyboard, so the space bar pauses instead of pressing it again. */
+function letGo(e: React.MouseEvent) {
+  if (e.type === 'pointerup' || e.detail > 0) requestAnimationFrame(() => (document.activeElement as HTMLElement | null)?.blur())
 }
 
 const hide = (names: Names, holder: string): Names =>
