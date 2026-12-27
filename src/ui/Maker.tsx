@@ -108,7 +108,7 @@ export function Maker() {
                 value={reading}
                 onChange={setReading}
                 placeholder="7:15"
-                bad={reading && onScreen === null ? 'Type it like 7:15.' : game && onScreen !== null && onScreen > game.length ? `This match only lasted ${clock(game.length)}. Check the match number.` : ''}
+                bad={reading && onScreen === null ? 'Type it like 7:15.' : game && onScreen !== null && onScreen > game.length ? "That's after this match ended. Check the match number." : ''}
               />
             )}
             {start !== null && test !== null && (

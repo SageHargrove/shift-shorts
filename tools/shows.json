@@ -530,6 +530,12 @@
             "start": 2200,
             "left": "Buff Enjoyers",
             "right": "Leviathan"
+          },
+          {
+            "match": 139909077,
+            "start": 6045,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
           }
         ]
       },
@@ -580,6 +586,19 @@
     "rounds": [
       {
         "region": "APAC",
+        "stage": "Challenger",
+        "video": "2gZjbAYSk9Y",
+        "games": [
+          {
+            "match": 136566543,
+            "start": 397,
+            "left": "Dog6",
+            "right": "OT"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
         "stage": "Finals",
         "video": "GLMIj9uy7To",
         "games": [
@@ -600,6 +619,161 @@
             "start": 6742,
             "left": "OT",
             "right": "AUSKR"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "64",
+    "name": "Night Shift #64",
+    "date": "2026-11-11",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "I_itK6FGBzI",
+        "games": [
+          {
+            "match": 135703465,
+            "start": 1571,
+            "left": "Buff Enjoyers",
+            "right": "Kastalia"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "NfwEl8rjILA",
+        "games": [
+          {
+            "match": 135739176,
+            "start": 1155,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          },
+          {
+            "match": 135772053,
+            "start": 4754,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          },
+          {
+            "match": 135801973,
+            "start": 7949,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "Bk8-pLojXtc",
+        "games": [
+          {
+            "match": 135842221,
+            "start": 1264,
+            "left": "Aimerz+",
+            "right": "YFP"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "4cNNH6s68V4",
+        "games": [
+          {
+            "match": 135874317,
+            "start": 1082,
+            "left": "Cloud9",
+            "right": "YFP"
+          },
+          {
+            "match": 135900348,
+            "start": 3765,
+            "left": "Cloud9",
+            "right": "YFP"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apac-1",
+    "name": "Night Shift APAC #1",
+    "date": "2026-11-06",
+    "rounds": [
+      {
+        "region": "APAC",
+        "stage": "Challenger",
+        "video": "VleJoY9479E",
+        "games": [
+          {
+            "match": 132204644,
+            "start": 813,
+            "left": "OT",
+            "right": "Team Focus"
+          }
+        ]
+      },
+      {
+        "region": "APAC",
+        "stage": "Finals",
+        "video": "FfGrHWzE4qc",
+        "games": [
+          {
+            "match": 132221982,
+            "start": 231,
+            "left": "AUSKR",
+            "right": "OT"
+          },
+          {
+            "match": 132243603,
+            "start": 4188,
+            "left": "AUSKR",
+            "right": "OT"
+          },
+          {
+            "match": 132266905,
+            "start": 7754,
+            "left": "AUSKR",
+            "right": "OT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "63",
+    "name": "Night Shift #63",
+    "date": "2026-11-04",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "RiQgizcc-cc",
+        "games": [
+          {
+            "match": 131339108,
+            "start": 1616,
+            "left": "Kastalia",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "Er9mL1dtDGE",
+        "games": [
+          {
+            "match": 131470384,
+            "start": 1048,
+            "left": "YFP",
+            "right": "Pulsar Esports"
           }
         ]
       }

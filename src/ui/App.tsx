@@ -65,7 +65,13 @@ function FromShift({ show, round }: { show: string; round: string }) {
   const s = shows.value.find((x) => x.id === show)
   const r = s?.rounds.find((x) => x.id === round)
   if (!s || !r) return <Lost what="There's no card with that number." />
-  const showing: Showing = { title: `${s.name}, ${r.region} ${r.stage.toLowerCase()}`, region: r.region, bestOf: r.bestOf, date: s.date, games: r.games }
+  const showing: Showing = {
+    title: `${s.name}, ${r.region} ${r.stage.toLowerCase()}`,
+    region: r.region,
+    bestOf: r.bestOf,
+    ...(r.holder && { holder: r.holder }),
+    games: r.games,
+  }
   return <Watch show={showing} />
 }
 

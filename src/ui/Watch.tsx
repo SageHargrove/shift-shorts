@@ -2,10 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cut } from '../core/cut.ts'
 import { cutList } from '../core/editor.ts'
-import type { Side } from '../core/game.ts'
 import { toLink, type Entry } from '../core/link.ts'
 import { follow, lengthOf, skip, stops } from '../core/playback.ts'
-import { between } from '../core/story.ts'
+import { between, type Names } from '../core/story.ts'
 import { Card } from './Card.tsx'
 import { useGame, type Region } from './data.ts'
 import { doneBy, useNow } from './now.ts'
@@ -22,7 +21,8 @@ export interface Showing {
   title: string
   region?: Region
   bestOf?: 1 | 3
-  date?: string
+  /** The team that was already through. The other one stays unnamed until you press play. */
+  holder?: string
   games: Entry[]
 }
 
@@ -233,7 +233,7 @@ export function Watch({ show }: { show: Showing }) {
         <Card
           show={show}
           number={index + 1}
-          names={entry.names}
+          names={started || index > 0 || !show.holder ? entry.names : hide(entry.names, show.holder)}
           game={game}
           parts={parts}
           reached={reached}
@@ -246,6 +246,9 @@ export function Watch({ show }: { show: Showing }) {
     </main>
   )
 }
+
+const hide = (names: Names, holder: string): Names =>
+  names[0] === holder ? [names[0], 'The challenger'] : ['The challenger', names[1]]
 
 function EndLine({ show, won, index, last, winner }: { show: Showing; won: Record<number, string>; index: number; last: boolean; winner: string }) {
   if (!last) return <><b>{winner}</b> won game {index + 1}.</>
@@ -289,5 +292,3 @@ function Tools({ entry, entries, list }: { entry: Entry; entries: Entry[]; list:
     </div>
   )
 }
-
-export const sideOf = (names: readonly [string, string], name: string): Side => (names[1] === name ? 1 : 0)

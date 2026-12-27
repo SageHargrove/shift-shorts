@@ -52,8 +52,8 @@ export function startFrom(game: Pick<Game, 'pauses'>, video: number, onScreen: n
 /** The part of the address after the #. Games in the same video share it. */
 export function toLink(entries: Entry[]): string {
   const q = new URLSearchParams()
-  for (const e of entries) q.append('g', [e.match, e.start, e.video, ...e.names].join('~'))
-  return `/watch?${q}`
+  for (const e of entries) q.append('g', [e.match, e.start, e.video, ...e.names.map((n) => n.replaceAll('~', '-'))].join('~'))
+  return `/watch?${q}`.replaceAll('%7E', '~')
 }
 
 export function fromLink(hash: string): Entry[] {

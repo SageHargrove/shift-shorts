@@ -4,6 +4,7 @@ import { cut, fights, seconds, spans, spree } from './cut.ts'
 import { cutList, timecode } from './editor.ts'
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
+import { follow, lengthOf, skip, stops, type Stop } from './playback.ts'
 import { between, leadAt, outcome, type Names } from './story.ts'
 
 const real = (id: number) =>
@@ -191,6 +192,53 @@ describe('the lines in between', () => {
   })
 })
 
+describe('playing the cut', () => {
+  // Two stretches of part 0 (a pause was cut out), then parts 1 and 2.
+  const list: Stop[] = [
+    { part: 0, from: 100, to: 110 },
+    { part: 0, from: 200, to: 210 },
+    { part: 1, from: 300, to: 320 },
+    { part: 2, from: 400, to: 430 },
+  ]
+
+  test('stays inside a stretch and jumps at its end', () => {
+    expect(follow(list, 0, 105)).toEqual({ at: 0 })
+    expect(follow(list, 0, 110.1)).toEqual({ at: 1, seek: 200 })
+    expect(follow(list, 1, 210)).toEqual({ at: 2, seek: 300 })
+  })
+
+  test('stops at the end instead of playing on into the desk', () => {
+    expect(follow(list, 3, 430.2)).toEqual({ at: 3, done: true })
+    expect(follow(list, 3, 900)).toEqual({ at: 3, done: true })
+  })
+
+  test('follows the video when someone moved it', () => {
+    expect(follow(list, 0, 305)).toEqual({ at: 2 })
+    expect(follow(list, 0, 350)).toEqual({ at: 3, seek: 400 })
+    expect(follow(list, 3, 0)).toEqual({ at: 0, seek: 100 })
+  })
+
+  test('next goes to the next part, not the next stretch', () => {
+    expect(skip(list, 0, 105, 1)).toBe(2)
+    expect(skip(list, 3, 405, 1)).toBeNull()
+  })
+
+  test('back restarts a part, or goes one back when it has only just begun', () => {
+    expect(skip(list, 2, 310, -1)).toBe(2)
+    expect(skip(list, 2, 301, -1)).toBe(0)
+    expect(skip(list, 1, 205, -1)).toBe(0)
+    expect(skip(list, 0, 101, -1)).toBe(0)
+  })
+
+  test('covers a whole real game in order, without going backwards', () => {
+    const g = real(152343093)
+    const s = stops(g, cut(g, 10), 4244)
+    for (let i = 1; i < s.length; i++) expect(s[i]!.from).toBeGreaterThan(s[i - 1]!.to)
+    expect(s[s.length - 1]!.to).toBe(4244 + g.length + 340)
+    expect(lengthOf(s) / 60).toBeGreaterThan(8)
+  })
+})
+
 describe('links', () => {
   test.each([
     ['https://www.youtube.com/watch?v=xtm7R74Z6iU&t=30s', 'xtm7R74Z6iU'],
@@ -217,6 +265,7 @@ describe('links', () => {
       { match: 155691241, video: 'xtm7R74Z6iU', start: 2894.5, names: ["POPPERS' PUPILS", 'Aimerz+ & Co'] },
     ]
     expect(fromLink('#' + toLink(e))).toEqual(e)
+    expect(toLink(e)).not.toContain('%7E')
   })
 
   test('drop anything that is not a real game', () => {
