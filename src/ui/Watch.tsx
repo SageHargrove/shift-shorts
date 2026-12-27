@@ -11,6 +11,9 @@ import { doneBy, useNow } from './now.ts'
 import { usePlayer } from './player.ts'
 import { keep, kept, markSeen } from './seen.ts'
 
+/** Phones and tablets have their own volume buttons, and iPhones ignore a page that tries to change the sound. */
+const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches
+
 const LENGTHS = [
   { minutes: 5, label: '5 min' },
   { minutes: 10, label: '10 min' },
@@ -99,7 +102,21 @@ export function Watch({ show }: { show: Showing }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, done, list, at, go, game, index])
 
-  useEffect(() => player.volume(loud), [loud, player.ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!TOUCH) player.volume(loud)
+  }, [loud, player.ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Some phones only start a video from a tap on the video itself, so the first press of our button does nothing there.
+  const [stuck, setStuck] = useState(false)
+  const asleep = started && !done && player.state === 'waiting'
+  useEffect(() => {
+    if (!asleep) return
+    const timer = setTimeout(() => setStuck(true), 2500)
+    return () => {
+      clearTimeout(timer)
+      setStuck(false)
+    }
+  }, [asleep])
 
   const change = (m: number) => {
     setMinutes(m)
@@ -210,6 +227,10 @@ export function Watch({ show }: { show: Showing }) {
               loaded.why
             ) : done ? (
               <EndLine show={show} won={won} index={index} last={last} winner={game ? entry.names[game.winner] : ''} />
+            ) : stuck ? (
+              <>
+                <b>Tap the video to start it.</b> Your browser wants the first tap there.
+              </>
             ) : line ? (
               <>
                 <b>{line.when}.</b> {line.facts.join(' ')}
@@ -239,10 +260,12 @@ export function Watch({ show }: { show: Showing }) {
             <button onClick={() => step(1)} disabled={!started || done || skip(list, at, 0, 1) === null} title="Right arrow">
               Next fight
             </button>
-            <label className="volume">
-              <span>Sound</span>
-              <input type="range" min={0} max={100} step={5} value={loud} onChange={(e) => setLoud(keep('sound', Number(e.target.value)))} />
-            </label>
+            {!TOUCH && (
+              <label className="volume">
+                <span>Sound</span>
+                <input type="range" min={0} max={100} step={5} value={loud} onChange={(e) => setLoud(keep('sound', Number(e.target.value)))} />
+              </label>
+            )}
             {document.fullscreenEnabled && (
               <button onClick={full} title="F">
                 {filled ? 'Leave full screen' : 'Full screen'}
