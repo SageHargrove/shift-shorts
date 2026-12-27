@@ -471,7 +471,7 @@
             "match": 140616789,
             "start": 1101,
             "left": "AUSKR",
-            "right": "Team Focus"
+            "right": "Pig8"
           }
         ]
       },
@@ -715,7 +715,7 @@
             "match": 132204644,
             "start": 813,
             "left": "OT",
-            "right": "Team Focus"
+            "right": "Pig8"
           }
         ]
       },
@@ -765,6 +765,31 @@
         ]
       },
       {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "0SKv_Qk8Wss",
+        "games": [
+          {
+            "match": 131372855,
+            "start": 901,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          },
+          {
+            "match": 131404823,
+            "start": 4615,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          },
+          {
+            "match": 131432548,
+            "start": 7842,
+            "left": "Buff Enjoyers",
+            "right": "Leviathan"
+          }
+        ]
+      },
+      {
         "region": "NA",
         "stage": "Challenger",
         "video": "Er9mL1dtDGE",
@@ -774,6 +799,96 @@
             "start": 1048,
             "left": "YFP",
             "right": "Pulsar Esports"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "NvUOcIQ1SCQ",
+        "games": [
+          {
+            "match": 131504793,
+            "start": 921,
+            "left": "Melee Creeps",
+            "right": "Pulsar Esports"
+          },
+          {
+            "match": 131528730,
+            "start": 3548,
+            "left": "Melee Creeps",
+            "right": "Pulsar Esports"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "62",
+    "name": "Night Shift #62",
+    "date": "2026-10-28",
+    "rounds": [
+      {
+        "region": "EU",
+        "stage": "Challenger",
+        "video": "MkSIiEq5j7Q",
+        "games": [
+          {
+            "match": 126695015,
+            "start": 1559,
+            "left": "Leviathan",
+            "right": "Kastalia"
+          }
+        ]
+      },
+      {
+        "region": "EU",
+        "stage": "Finals",
+        "video": "CWkS0tPAh1M",
+        "games": [
+          {
+            "match": 126740473,
+            "start": 1488,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          },
+          {
+            "match": 126786518,
+            "start": 5991,
+            "left": "Leviathan",
+            "right": "Buff Enjoyers"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Challenger",
+        "video": "ANG3_vbrDT0",
+        "games": [
+          {
+            "match": 126823012,
+            "start": 1226,
+            "left": "Requiem",
+            "right": "YFP"
+          }
+        ]
+      },
+      {
+        "region": "NA",
+        "stage": "Finals",
+        "video": "wZIv4wO3ZKc",
+        "games": [
+          {
+            "match": 126859006,
+            "start": 962,
+            "left": "Melee Creeps",
+            "right": "YFP"
+          },
+          {
+            "match": 126889709,
+            "start": 3869,
+            "left": "Melee Creeps",
+            "right": "YFP"
           }
         ]
       }
