@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
 import { CLOCK, NUMBER, readClock, readNumber } from './clock.ts'
+import { around, shrink, type Plane, type Spot } from './corner.ts'
 import { findGames, group, startOf, type Look } from './find.ts'
 import { bitrateOf, sizeOf } from './shape.ts'
 
@@ -23,6 +24,35 @@ describe('reading the corners of the picture', () => {
     expect(readNumber(corners.numbers.pixels.map(pixels)).slice(0, 3)).toContain(corners.numbers.match)
     expect(readNumber([])).toEqual([])
     expect(readNumber([new Float32Array(NUMBER.width * NUMBER.height)])).toEqual([])
+  })
+})
+
+describe('cutting a corner out of a picture', () => {
+  /** A picture that gets brighter to the right and down, padded the way video memory is. */
+  const picture = (width: number, height: number, piece: Spot): Plane => {
+    const stride = piece.width + 6
+    const data = new Uint8Array(10 + stride * piece.height)
+    for (let y = 0; y < piece.height; y++) for (let x = 0; x < piece.width; x++) data[10 + y * stride + x] = Math.round((200 * (piece.x + x + 0.5)) / width + (50 * (piece.y + y + 0.5)) / height)
+    return { data, offset: 10, stride, ...piece }
+  }
+
+  test.each([1, 2 / 3, 4 / 3, 2])('gives the same spot at %f times the size', (k) => {
+    const [width, height] = [1920 * k, 1080 * k]
+    const scale = { x: k, y: k }
+    for (const spot of [CLOCK, NUMBER]) {
+      const piece = around(spot, scale, width, height)
+      expect([piece.x, piece.y, piece.width, piece.height].every((n) => n % 2 === 0)).toBe(true)
+      const out = shrink(picture(width, height, piece), spot, scale)
+      expect(out).toHaveLength(spot.width * spot.height)
+      const want = (x: number, y: number) => (200 * (spot.x + x + 0.5)) / 1920 + (50 * (spot.y + y + 0.5)) / 1080
+      for (const [x, y] of [[0, 0], [20, 11], [spot.width - 1, spot.height - 1]] as const) expect(Math.abs(out[y * spot.width + x]! - want(x, y))).toBeLessThan(1)
+    }
+  })
+
+  test('stays inside the picture', () => {
+    const piece = around({ x: 1900, y: 1060, width: 20, height: 20 }, { x: 1, y: 1 }, 1920, 1080)
+    expect(piece.x + piece.width).toBeLessThanOrEqual(1920)
+    expect(piece.y + piece.height).toBeLessThanOrEqual(1080)
   })
 })
 

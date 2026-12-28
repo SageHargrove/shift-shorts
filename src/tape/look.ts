@@ -1,6 +1,7 @@
 /** Goes through a recording and reads the clock and the match number every few seconds. */
-import { BlobSource, EncodedPacketSink, Input, MATROSKA, MP4, MPEG_TS, QTFF, VideoSampleSink, WEBM } from 'mediabunny'
-import { CLOCK, NUMBER, SCREEN, readClock, type Spot } from './clock.ts'
+import { BlobSource, EncodedPacketSink, Input, MATROSKA, MP4, MPEG_TS, QTFF, VideoSampleSink, WEBM, type InputVideoTrack, type VideoSample } from 'mediabunny'
+import { CLOCK, NUMBER, SCREEN, readClock } from './clock.ts'
+import { around, shrink, type Spot } from './corner.ts'
 import type { Look } from './find.ts'
 
 /** Seconds between two looks. Only whole pictures (keyframes) are used, so it can be a little more. */
@@ -14,7 +15,6 @@ export async function lookThrough(file: File, onProgress: (done: number) => void
   if (!track) throw new Error("That isn't a video this browser can open. MP4 and MKV work best.")
   if (!(await track.canDecode())) throw new Error("This browser can't read that video. Try Chrome or Edge.")
   const length = await input.computeDuration()
-  const [width, height] = [await track.getDisplayWidth(), await track.getDisplayHeight()]
 
   const packets = new EncodedPacketSink(track)
   async function* spots() {
@@ -26,20 +26,11 @@ export async function lookThrough(file: File, onProgress: (done: number) => void
     }
   }
 
-  // Both corners side by side on one small canvas, so each picture is read back once.
-  const canvas = new OffscreenCanvas(CLOCK.width + NUMBER.width, CLOCK.height)
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.imageSmoothingQuality = 'high'
-  const scale = { x: width / SCREEN.width, y: height / SCREEN.height }
-
   const looks: Look[] = []
-  for await (const sample of new VideoSampleSink(track).samplesAtTimestamps(spots())) {
+  for await (const sample of new VideoSampleSink(track, await decoder(track)).samplesAtTimestamps(spots())) {
     if (!sample) continue
-    const copy = (s: Spot, x: number) =>
-      sample.draw(ctx, s.x * scale.x, s.y * scale.y, s.width * scale.x, s.height * scale.y, x, 0, s.width, s.height)
-    copy(CLOCK, 0)
-    copy(NUMBER, CLOCK.width)
-    looks.push({ at: sample.timestamp, clock: readClock(bright(ctx, 0, CLOCK)), number: bright(ctx, CLOCK.width, NUMBER) })
+    const [clock, number] = [await corner(sample, CLOCK), await corner(sample, NUMBER)]
+    looks.push({ at: sample.timestamp, clock: readClock(clock), number })
     onProgress(Math.min(1, sample.timestamp / length))
     sample.close()
   }
@@ -47,7 +38,36 @@ export async function lookThrough(file: File, onProgress: (done: number) => void
   return { looks, length }
 }
 
-function bright(ctx: OffscreenCanvasRenderingContext2D, x: number, spot: Spot): Float32Array {
-  const { data } = ctx.getImageData(x, 0, spot.width, spot.height)
+/** Pictures decoded by the processor are already in memory. Getting them back from a graphics card takes far longer. */
+async function decoder(track: InputVideoTrack) {
+  const config = await track.getDecoderConfig()
+  const soft = { ...config!, hardwareAcceleration: 'prefer-software' } as const
+  const { supported } = await VideoDecoder.isConfigSupported(soft)
+  return supported ? { hardwareAcceleration: soft.hardwareAcceleration } : {}
+}
+
+/** Formats that start with a plain plane of brightness, a byte for each pixel. */
+const PLAIN = /^(I420|I422|I444)A?$|^NV12$/
+
+async function corner(sample: VideoSample, spot: Spot): Promise<Float32Array> {
+  const seen = sample.visibleRect
+  const scale = { x: seen.width / SCREEN.width, y: seen.height / SCREEN.height }
+  if (!PLAIN.test(sample.format ?? '')) return drawn(sample, spot)
+  const piece = around(spot, scale, seen.width, seen.height)
+  const rect = { ...piece, x: piece.x + seen.left, y: piece.y + seen.top }
+  const data = new Uint8Array(sample.allocationSize({ rect }))
+  const [bright] = await sample.copyTo(data, { rect })
+  return shrink({ data, offset: bright!.offset, stride: bright!.stride, ...piece }, spot, scale)
+}
+
+let ctx: OffscreenCanvasRenderingContext2D | undefined
+
+/** The slow way, for pictures in any other format. */
+function drawn(sample: VideoSample, spot: Spot): Float32Array {
+  ctx ??= new OffscreenCanvas(100, 40).getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  const scale = { x: sample.displayWidth / SCREEN.width, y: sample.displayHeight / SCREEN.height }
+  sample.draw(ctx, spot.x * scale.x, spot.y * scale.y, spot.width * scale.x, spot.height * scale.y, 0, 0, spot.width, spot.height)
+  const { data } = ctx.getImageData(0, 0, spot.width, spot.height)
   return Float32Array.from({ length: spot.width * spot.height }, (_, i) => 0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!)
 }

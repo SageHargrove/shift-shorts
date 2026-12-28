@@ -41,7 +41,7 @@ Night Shift cuts highlights of its finals by hand, so there's an answer key. I r
 
 It looks at one picture every four seconds and reads two spots that never move on the show: the game clock and the match number. Each digit is compared with a stored picture of that digit. The match number is tiny, so it's averaged over many pictures first, then checked against the public record. If it can't be read, you type it in.
 
-A 2 hour 45 minute recording took 42 seconds on a two core machine without a graphics card.
+A recording of almost three hours takes less than a minute.
 
 ## Run it
 

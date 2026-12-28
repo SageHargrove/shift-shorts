@@ -6,15 +6,11 @@
  * brightness, A (dark) to P (bright). A digit on screen is whichever of these it looks most like.
  */
 
+import type { Spot } from './corner.ts'
+
 /** Every spot below is on a screen this size. Other sizes are scaled to it first. */
 export const SCREEN = { width: 1920, height: 1080 }
 
-export interface Spot {
-  x: number
-  y: number
-  width: number
-  height: number
-}
 export const CLOCK: Spot = { x: 936, y: 74, width: 48, height: 23 }
 export const NUMBER: Spot = { x: 1850, y: 1040, width: 70, height: 23 }
 
