@@ -19,7 +19,7 @@ import {
 } from 'mediabunny'
 import type { Span } from '../core/cut.ts'
 import { openFile } from './look.ts'
-import { draw, sizeOf, type Shape } from './shape.ts'
+import { bitrateOf, draw, sizeOf, type Shape } from './shape.ts'
 
 export interface Wanted {
   /** Seconds in the recording, played one after another. */
@@ -61,9 +61,7 @@ async function copyPicture(track: InputVideoTrack, { parts, shape, title }: Want
   const [width, height] = [await track.getDisplayWidth(), await track.getDisplayHeight()]
   const size = sizeOf(shape, width, height)
   const rate = (await track.computePacketStats(120)).averagePacketRate
-  // About 16 Mbps for 1080p at 60 frames a second: these get squeezed again wherever they are posted.
-  const bitrate = Math.min(50e6, Math.max(6e6, size.width * size.height * rate * 0.13))
-  const config = { codec: 'avc', quality: new Quality({ bitrate }), keyFrameInterval: 2 } as const
+  const config = { codec: 'avc', quality: new Quality({ bitrate: bitrateOf(size, rate) }), keyFrameInterval: 2 } as const
   if (!(await canEncodeVideo('avc', { ...size, quality: config.quality }))) throw new Error("This browser can't make MP4 files. Try Chrome or Edge.")
 
   const total = parts.reduce((sum, p) => sum + p.to - p.from, 0)

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
 import { CLOCK, NUMBER, readClock, readNumber } from './clock.ts'
 import { findGames, group, startOf, type Look } from './find.ts'
-import { sizeOf } from './shape.ts'
+import { bitrateOf, sizeOf } from './shape.ts'
 
 const json = <T>(path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T
 const corners = json<{ clocks: { says: number | null; pixels: string }[]; numbers: { match: number; pixels: string[] } }>('./fixtures/corners.json')
@@ -84,4 +84,8 @@ describe('finding the games', () => {
 test('clips have sizes a video can have', () => {
   expect(sizeOf('wide', 1919, 1079)).toEqual({ width: 1918, height: 1078 })
   expect(sizeOf('tall', 1280, 720)).toEqual({ width: 1080, height: 1920 })
+})
+
+test('the bitrate is a whole number, whatever the frame rate', () => {
+  for (const rate of [23.976, 30, 59.94, 60.0001]) expect(Number.isInteger(bitrateOf({ width: 1920, height: 1080 }, rate))).toBe(true)
 })

@@ -7,10 +7,18 @@ const BOARD = { left: 0.139, width: 0.722, height: 0.197 }
 /** The small canvas behind the blur. A blur costs by the pixel, and nobody can tell. */
 const BLUR = { width: 135, height: 240 }
 
-export function sizeOf(shape: Shape, width: number, height: number): { width: number; height: number } {
+export interface Size {
+  width: number
+  height: number
+}
+
+export function sizeOf(shape: Shape, width: number, height: number): Size {
   // Video needs even numbers.
   return shape === 'wide' ? { width: width & ~1, height: height & ~1 } : { width: 1080, height: 1920 }
 }
+
+/** Bits a second. About 16 Mbps for 1080p at 60 frames a second, since clips get squeezed again wherever they are posted. */
+export const bitrateOf = ({ width, height }: Size, rate: number) => Math.round(Math.min(50e6, Math.max(6e6, width * height * rate * 0.13)))
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 let small: OffscreenCanvasRenderingContext2D | undefined
