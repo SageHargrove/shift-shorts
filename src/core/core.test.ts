@@ -5,7 +5,7 @@ import { cut, fights, moments, seconds, spans, spree, type Span } from './cut.ts
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
 import { clipAt, follow, lengthOf, step, stops } from './playback.ts'
-import { between, clock, leadAt, neutral, outcome, type Names } from './story.ts'
+import { between, clock, inHours, leadAt, neutral, outcome, type Names } from './story.ts'
 
 const real = (id: number) =>
   readGame(JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url), 'utf8')) as MatchRecord)
@@ -400,4 +400,8 @@ describe('links', () => {
     expect(fromLink('#/watch?g=abc~1~xtm7R74Z6iU~A~B&g=5~1~bad~A~B').games).toEqual([])
     expect(fromLink('#/watch?g=5~10~xtm7R74Z6iU~~~nonsense').games).toEqual([{ match: 5, start: 10, video: 'xtm7R74Z6iU', names: ['Hidden King', 'Archmother'] }])
   })
+})
+
+test('a place in a broadcast is written in hours', () => {
+  expect([59, 3599, 3600, 3661, 17738].map(inHours)).toEqual(['0:59', '59:59', '1:00:00', '1:01:01', '4:55:38'])
 })

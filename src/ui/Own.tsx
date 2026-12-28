@@ -1,7 +1,7 @@
 /** Somebody's own channel: say once who's playing, and his games in the broadcast are listed. */
 import { useEffect, useState } from 'react'
 import type { Own } from '../core/found.ts'
-import { clock, long } from '../core/story.ts'
+import { inHours, long } from '../core/story.ts'
 import type { Broadcast } from '../twitch/broadcasts.ts'
 import { findPeople, gamesOf, useLoad, type Person } from './data.ts'
 import { useKept } from './kept.ts'
@@ -96,7 +96,7 @@ function Games({ player, name, broadcast }: { player: number; name: string; broa
               {g.hero}, {g.won ? 'won' : 'lost'}
             </b>
             <small>
-              {clock(g.played - broadcast.began)}, {long(g.length)}
+              {inHours(g.played - broadcast.began)}, {long(g.length)}
             </small>
           </a>
         </li>

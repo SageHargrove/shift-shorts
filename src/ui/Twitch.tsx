@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { inMatches, type Played } from '../core/found.ts'
 import { SIDE_NAMES, type Entry } from '../core/link.ts'
-import { clock, long } from '../core/story.ts'
+import { inHours, long } from '../core/story.ts'
 import { signIn, signOut, useAccount, type Account } from '../twitch/account.ts'
 import { broadcastAt, broadcastsOf, type Broadcast } from '../twitch/broadcasts.ts'
 import { fetchGame, gamesDuring, useLoad } from './data.ts'
@@ -87,7 +87,7 @@ function Channel({ account }: { account: Account }) {
               <a href={`#/twitch/${b.video}`}>
                 <b>{b.title}</b>
                 <small>
-                  {b.live ? 'Live now' : day.format(b.began * 1000)}, {clock(b.length)}
+                  {b.live ? 'Live now' : day.format(b.began * 1000)}, {inHours(b.length)}
                 </small>
               </a>
             </li>
@@ -154,7 +154,7 @@ function Matches({ account, video }: { account: Account; video: string }) {
                     <a href={`#/twitch/${video}/${first!.match}`}>
                       <b>{first!.names.join(' v ')}</b>
                       <small>
-                        {clock(first!.played - held.broadcast.began)}, {more.length ? `${more.length + 1} games` : long(first!.length)}
+                        {inHours(first!.played - held.broadcast.began)}, {more.length ? `${more.length + 1} games` : long(first!.length)}
                       </small>
                     </a>
                   </li>

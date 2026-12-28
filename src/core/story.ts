@@ -12,6 +12,9 @@ export const clock = (t: number) => {
   return `${t < 0 && s ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** A place in something hours long, the way Twitch writes it: "4:55:38". */
+export const inHours = (t: number) => (t < 3600 ? clock(t) : `${Math.floor(t / 3600)}:${clock((t % 3600) + 3600).slice(-5)}`)
+
 /** 9:36.4 */
 export const exact = (t: number) => `${clock(t)}.${Math.floor((Math.abs(t) % 1) * 10 + 1e-6)}`
 
