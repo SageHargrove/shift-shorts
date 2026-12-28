@@ -13,7 +13,6 @@ import {
   Quality,
   StreamTarget,
   VideoSampleSink,
-  VideoSampleSource,
   type InputAudioTrack,
   type InputVideoTrack,
 } from 'mediabunny'
@@ -61,34 +60,28 @@ async function copyPicture(track: InputVideoTrack, { parts, shape, title }: Want
   const [width, height] = [await track.getDisplayWidth(), await track.getDisplayHeight()]
   const size = sizeOf(shape, width, height)
   const rate = (await track.computePacketStats(120)).averagePacketRate
-  const config = { codec: 'avc', quality: new Quality({ bitrate: bitrateOf(size, rate) }), keyFrameInterval: 2 } as const
-  if (!(await canEncodeVideo('avc', { ...size, quality: config.quality }))) throw new Error("This browser can't make MP4 files. Try Chrome or Edge.")
+  const quality = new Quality({ bitrate: bitrateOf(size, rate) })
+  if (!(await canEncodeVideo('avc', { ...size, quality }))) throw new Error("This browser can't make MP4 files. Try Chrome or Edge.")
+
+  // Even a wide clip goes through a canvas. Handing the encoder the decoder's own frames took twice as long.
+  const canvas = new OffscreenCanvas(size.width, size.height)
+  const ctx = canvas.getContext('2d', { alpha: false })!
+  const source = new CanvasSource(canvas, { codec: 'avc', quality, keyFrameInterval: 2 })
+  output.addVideoTrack(source)
 
   const total = parts.reduce((sum, p) => sum + p.to - p.from, 0)
   const frames = new VideoSampleSink(track)
-  const plain = shape === 'wide' && size.width === width && size.height === height
-  const canvas = new OffscreenCanvas(size.width, size.height)
-  const ctx = canvas.getContext('2d', { alpha: false })!
-  const source = plain ? new VideoSampleSource(config) : new CanvasSource(canvas, config)
-  output.addVideoTrack(source)
-
   return async () => {
     let before = 0
     for (const p of parts) {
       for await (const frame of frames.samples(p.from, p.to)) {
         try {
           signal.throwIfAborted()
-          // The first frame can begin a little before the clip does.
+          // The first frame can begin a little before the clip does, and the last one can end after it.
           const at = before + Math.max(0, frame.timestamp - p.from)
-          const lasts = Math.max(1e-3, Math.min(frame.timestamp + frame.duration, p.to) - Math.max(frame.timestamp, p.from))
-          if (source instanceof VideoSampleSource) {
-            frame.setTimestamp(at)
-            frame.setDuration(lasts)
-            await source.add(frame)
-          } else {
-            draw(ctx, frame.toCanvasImageSource(), width, height, shape, title)
-            await source.add(at, lasts)
-          }
+          const lasts = Math.min(frame.timestamp + frame.duration, p.to) - Math.max(frame.timestamp, p.from)
+          draw(ctx, frame.toCanvasImageSource(), width, height, shape, title)
+          await source.add(at, Math.max(1e-3, lasts))
           onProgress(Math.min(1, at / total))
         } finally {
           frame.close()

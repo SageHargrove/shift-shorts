@@ -27,6 +27,7 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
   const open = (file: File | undefined) => file && void openTape(file, fetchGame)
   const tape = now.state === 'ready' ? now.tape : null
   const { rounds, others } = useMatches(tape)
+  const any = !!tape && tape.games.length + tape.unread.length > 0
 
   return (
     <div
@@ -51,8 +52,13 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
       ) : (
         <>
           {!tape && children}
-          {tape && (tape.games.length || tape.unread.length ? <p>In {tape.file.name}:</p> : <p>There's no game clock in {tape.file.name}.</p>)}
-          {tape && (tape.games.length > 0 || tape.unread.length > 0) && (
+          {tape && !any && (
+            <p>
+              There's no game clock in {tape.file.name}. You can <a href="#/any?hand">line it up by hand</a>.
+            </p>
+          )}
+          {tape && any && <p>In {tape.file.name}:</p>}
+          {tape && any && (
             <ul className="found">
               {rounds.map(({ show, round }) => (
                 <li key={`${show.id}/${round.id}`}>

@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { fromRanges, pickBest, readEdits, type Edits } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
 import type { Entry } from '../core/link.ts'
-import { keep, useKept } from './kept.ts'
+import { keep, kept, useKept } from './kept.ts'
 
 /** The cut you start with, in minutes. */
 export const USUAL = 10
@@ -12,6 +12,9 @@ export const USUAL = 10
 const nameOf = (e: Entry) => `clips:${e.match}${e.clips ? `:${e.clips.flat().join(',')}` : ''}`
 
 const first = (game: Game, e: Entry): Edits => (e.clips ? fromRanges(game, e.clips) : pickBest(game, USUAL))
+
+/** The picks for a game that isn't on screen. */
+export const savedEdits = (entry: Entry, game: Game): Edits => readEdits(kept(nameOf(entry))) ?? first(game, entry)
 
 export interface Editing {
   edits: Edits | null

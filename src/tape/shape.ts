@@ -37,11 +37,11 @@ export function draw(ctx: Ctx, picture: CanvasImageSource, width: number, height
   const board = { x: BOARD.left * width, width: BOARD.width * width, height: BOARD.height * height }
   if (shape === 'zoom') {
     const strip = Math.round((board.height * W) / board.width)
-    const rest = H - strip
-    const cropped = (height * W) / rest
-    ctx.drawImage(picture, (width - cropped) / 2, 0, cropped, height, 0, strip, W, rest)
+    const [rest, below] = [H - strip, height - board.height]
+    const cropped = (below * W) / rest
+    ctx.drawImage(picture, (width - cropped) / 2, board.height, cropped, below, 0, strip, W, rest)
     ctx.drawImage(picture, board.x, 0, board.width, board.height, 0, 0, W, strip)
-    if (title) write(ctx, title, strip + 120)
+    if (title) write(ctx, title, H * 0.72)
     return
   }
   small ??= new OffscreenCanvas(BLUR.width, BLUR.height).getContext('2d')!

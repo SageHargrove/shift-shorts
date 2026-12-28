@@ -6,7 +6,7 @@ import { sinceStart, type Game } from '../core/game.ts'
 import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
-import { useGame, type Region } from './data.ts'
+import { fetchGame, useGame, type Region } from './data.ts'
 import { Fights } from './Fights.tsx'
 import { Icon } from './Icon.tsx'
 import { markSeen, useKept, useSwitch } from './kept.ts'
@@ -17,7 +17,7 @@ import { Save } from './Save.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 import { Trim } from './Trim.tsx'
 import { useCut, type CutPlayer } from './useCut.ts'
-import { useEdits } from './useEdits.ts'
+import { savedEdits, useEdits } from './useEdits.ts'
 import { useKeys } from './useKeys.ts'
 
 /** Phones and tablets have their own volume buttons, and iPhones ignore a page that tries to change the sound. */
@@ -155,8 +155,14 @@ export function Match({ show }: { show: Showing }) {
   }, [asleep])
 
   const last = index === show.games.length - 1
-  const link = () => {
-    const games = show.games.map((g, i) => (i === index ? { ...g, names, clips: toRanges(clips) } : g))
+  /** Every game with its picks, the ones you haven't opened too. */
+  const link = async () => {
+    const games = await Promise.all(
+      show.games.map(async (g) => {
+        const record = await fetchGame(g.match)
+        return { ...g, clips: toRanges(clipsOf(record, savedEdits(g, record))) }
+      }),
+    )
     return `${location.origin}${location.pathname}#${toLink(games, show.title)}`
   }
 
@@ -242,6 +248,7 @@ export function Match({ show }: { show: Showing }) {
             onSave={() => setSaving([clip])}
           />
         )}
+        {!TOUCH && <p className="keys">Space plays, ← → go fight by fight, , . go second by second. I and O set the start and end, N makes a clip, F is full screen, Ctrl Z undoes.</p>}
       </div>
 
       <aside>
@@ -259,7 +266,7 @@ export function Match({ show }: { show: Showing }) {
         </Fights>
       </aside>
 
-      {saving && game && <Save {...{ show, entry, index, game, start, label }} clips={saving} onClose={() => setSaving(null)} />}
+      {saving && game && <Save {...{ show, index, label }} game={game} clips={saving} onClose={() => setSaving(null)} />}
     </main>
   )
 }
@@ -309,13 +316,14 @@ function EndLine({ show, won, index, last, winner }: { show: Showing; won: Recor
   return <b>{`${tally[0].n} won ${tally[0].w}-${tally[1]?.w ?? 0}.`}</b>
 }
 
-function CopyLink({ link }: { link: () => string }) {
+function CopyLink({ link }: { link: () => Promise<string> }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
+    const text = await link()
     try {
-      await navigator.clipboard.writeText(link())
+      await navigator.clipboard.writeText(text)
     } catch {
-      window.prompt('Copy this link', link())
+      window.prompt('Copy this link', text)
     }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)

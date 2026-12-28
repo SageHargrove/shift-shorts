@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fromLink, SIDE_NAMES } from '../core/link.ts'
-import { useTape } from '../tape/tape.ts'
+import { openTape, useTape } from '../tape/tape.ts'
 import { Any } from './Any.tsx'
-import { useShows } from './data.ts'
+import { fetchGame, useShows } from './data.ts'
 import { Match, type Showing } from './Match.tsx'
 import { useMatches } from './OpenTape.tsx'
 import { Rack } from './Rack.tsx'
@@ -20,8 +20,28 @@ function useHash(): string {
   return hash
 }
 
+/** A recording can be dropped anywhere on the page. */
+function useDrop() {
+  useEffect(() => {
+    const over = (e: DragEvent) => e.preventDefault()
+    const drop = (e: DragEvent) => {
+      const file = e.dataTransfer?.files[0]
+      if (e.defaultPrevented) return
+      e.preventDefault()
+      if (file) void openTape(file, fetchGame)
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('drop', drop)
+    }
+  }, [])
+}
+
 export function App() {
   const hash = useHash()
+  useDrop()
   return (
     <>
       <nav>
@@ -31,6 +51,7 @@ export function App() {
         <a href="#/any" aria-current={hash.startsWith('#/any') ? 'page' : undefined}>
           Any other match
         </a>
+        <TapeName />
       </nav>
       <Page hash={hash} />
       <footer>
@@ -43,6 +64,18 @@ export function App() {
         </p>
       </footer>
     </>
+  )
+}
+
+/** Which recording is open, so it's never a mystery where the picture comes from. */
+function TapeName() {
+  const now = useTape()
+  if (now.state === 'none') return null
+  const name = now.state === 'ready' ? now.tape.file.name : now.name
+  return (
+    <a className="tape" href="#/any">
+      {now.state === 'reading' ? `Reading ${name}, ${Math.round(now.done * 100)}%` : now.state === 'failed' ? `Couldn't open ${name}` : name}
+    </a>
   )
 }
 
