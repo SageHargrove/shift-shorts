@@ -212,9 +212,11 @@ export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string,
  * and browsers never say that about something a transform makes smaller.
  */
 const ROOMY = 1280
+/** Any smaller and nobody can read or press its buttons. */
+const FINE_PRINT = 0.6
 /** The smallest player Twitch allows is 400 by 300 pixels. Near that, its real size is what it gets to see. */
 const SMALL = 534
-const zoomOut = (spot: HTMLElement, width: number) => void (spot.style.zoom = TOUCH || width < SMALL ? '1' : `${Math.min(1, width / ROOMY)}`)
+const zoomOut = (spot: HTMLElement, width: number) => void (spot.style.zoom = TOUCH || width < SMALL ? '1' : `${Math.min(1, Math.max(FINE_PRINT, width / ROOMY))}`)
 
 let loadingTwitch: Promise<TwitchApi> | undefined
 
