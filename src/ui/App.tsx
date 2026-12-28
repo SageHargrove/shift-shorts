@@ -92,7 +92,7 @@ function Page({ hash }: { hash: string }) {
   if (page === 'twitch') return <Twitch hash={hash} />
   if (page === 'tape') return <FromTape />
   if (link) {
-    if (!link.games.length) return <Lost what="That link is missing its match or its video." />
+    if (!link.games.length) return <Lost what="This link is broken." />
     const [x, y] = link.games[0]!.names
     return <Match key={hash} show={{ title: link.title || `${x} v ${y}`, games: link.games }} />
   }
@@ -105,7 +105,7 @@ function FromShift({ show, round }: { show: string; round: string }) {
   if (shows.state === 'failed') return <Lost what="The shows didn't load." />
   const s = shows.value.find((x) => x.id === show)
   const r = s?.rounds.find((x) => x.id === round)
-  if (!s || !r) return <Lost what="There's no match here." />
+  if (!s || !r) return <Lost what="No match here." />
   const showing: Showing = {
     title: `${s.name}, ${r.region} ${r.stage.toLowerCase()}`,
     region: r.region,

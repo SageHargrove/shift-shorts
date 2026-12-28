@@ -25,8 +25,8 @@ export function Twitch({ hash }: { hash: string }) {
   if (who.state === 'out') {
     return (
       <main className="broadcasts">
-        <h1>From Twitch</h1>
-        <p>Cut clips right out of the broadcast, even while it's on. For the channel and its editors.</p>
+        <h1>Cut from Twitch</h1>
+        <p>Works live. Only for the channel and its editors.</p>
         <SignIn why={who.why} />
       </main>
     )
@@ -79,7 +79,7 @@ function Channel({ account }: { account: Account }) {
           {found.why}
         </p>
       )}
-      {found.state === 'ready' && !found.value.length && <p>No broadcasts on this channel. Twitch only keeps them if the channel turned that on.</p>}
+      {found.state === 'ready' && !found.value.length && <p>No saved broadcasts. Turn on Store past broadcasts in Twitch's settings.</p>}
       {found.state === 'ready' && (
         <ul className="list">
           {found.value.map((b) => (
@@ -147,7 +147,7 @@ function Matches({ account, video }: { account: Account; video: string }) {
           {held.broadcast.live && <p>Live now. A game shows up here a few minutes after it ends.</p>}
           {isShow(held.broadcast) ? (
             <>
-              {!matches.length && !held.broadcast.live && <p>None of the show's teams played during this one.</p>}
+              {!matches.length && !held.broadcast.live && <p>No Night Shift games in this broadcast.</p>}
               <ul className="list">
                 {matches.map(([first, ...more]) => (
                   <li key={first!.match}>
@@ -197,7 +197,7 @@ function OneMatch({ account, video, match }: { account: Account; video: string; 
     if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g) }))
     return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(typed.value) }] : []
   }, [held, listed, typed, match, video])
-  const problem = why || (typed.state === 'failed' && typed.why) || (games[0] && (games[0].start < 0 || games[0].start > held!.broadcast.length) && 'That match was played at another time.')
+  const problem = why || (typed.state === 'failed' && typed.why) || (games[0] && (games[0].start < 0 || games[0].start > held!.broadcast.length) && "That match isn't in this broadcast.")
   if (problem || !games.length) {
     return (
       <main className="lost">

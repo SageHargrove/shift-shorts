@@ -61,7 +61,7 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
           {!tape && children}
           {tape && !any && (
             <p>
-              There's no game clock in {tape.file.name}. You can <a href="#/any?hand">line it up by hand</a>.
+              No game clock found in {tape.file.name}. <a href="#/any?hand">Line it up by hand</a>
             </p>
           )}
           {tape && any && <p>In {tape.file.name}:</p>}
@@ -146,7 +146,7 @@ function NumberFor({ game: unread }: { game: Unread }) {
   return (
     <form className="field" action={add}>
       <label htmlFor={id}>
-        There's a game at {clock(unread.looks[0]!.at)}, but {unread.guess ? 'no record of it yet. This page looks again every minute. Is this its number?' : "its number can't be read. Type it:"}
+        Game at {clock(unread.looks[0]!.at)}. {unread.guess ? 'No record yet, checking every minute. Is this its number?' : 'Type its match number.'}
       </label>
       <div className="row">
         <input id={id} name="match" inputMode="numeric" defaultValue={unread.guess} placeholder="155670384" required />

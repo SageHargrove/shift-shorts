@@ -22,7 +22,7 @@ export function Any({ hash }: { hash: string }) {
           <section>
             <h2>From a recording</h2>
             <OpenTape>
-              <p>Finds the games by itself. Nothing gets uploaded.</p>
+              <p>Nothing gets uploaded.</p>
             </OpenTape>
           </section>
           <section>

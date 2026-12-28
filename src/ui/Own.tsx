@@ -86,7 +86,7 @@ function Games({ player, name, broadcast }: { player: number; name: string; broa
     )
   }
   if (!games) return <p>Looking for his games.</p>
-  if (!games.length) return <p>No public record of {name} playing during this one. A match number works too.</p>
+  if (!games.length) return <p>No public games by {name} in this broadcast. Try a match number.</p>
   return (
     <ul className="list">
       {games.map((g) => (

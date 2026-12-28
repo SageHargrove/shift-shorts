@@ -19,11 +19,11 @@ export function Rack() {
         </div>
         <div className="card any">
           <OpenTape>
-            <h2>Got the recording?</h2>
-            <p>Open it to save clips. Nothing gets uploaded.</p>
+            <h2>Save clips</h2>
+            <p>From your own recording. Nothing gets uploaded.</p>
           </OpenTape>
           <p>
-            Night Shift staff? <a href="#/twitch">Cut clips right from Twitch</a>, no recording needed.
+            Night Shift staff? <a href="#/twitch">Cut from Twitch</a>
           </p>
         </div>
       </section>

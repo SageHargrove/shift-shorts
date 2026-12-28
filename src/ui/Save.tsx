@@ -52,7 +52,7 @@ export function Save(props: Props) {
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
       {!here && !place && isTwitch(entry.video) ? (
-        <p>Type in the game clock under the video first, so the clips start on the right second.</p>
+        <p>Set the game clock under the video first.</p>
       ) : here ? (
         <Options {...props} from={now.tape} />
       ) : place && who.state === 'in' ? (
@@ -62,7 +62,7 @@ export function Save(props: Props) {
           {place && (
             <section>
               <h3>From Twitch</h3>
-              <p>No recording needed, and it works while the show is still on. For the channel and its editors.</p>
+              <p>Works live. Only for the channel and its editors.</p>
               <SignIn why={who.state === 'out' ? who.why : undefined} />
             </section>
           )}
@@ -182,7 +182,7 @@ function Options({ show, index, game, clips, label, from }: Props & { from: Tape
         {shape !== 'wide' && !together && (
           <label className="choice">
             <input type="checkbox" checked={print} onChange={(e) => setPrint(e.target.checked)} disabled={!!progress} />
-            <span>Put the name on the picture</span>
+            <span>Name on the video</span>
           </label>
         )}
         {progress ? (
@@ -196,7 +196,7 @@ function Options({ show, index, game, clips, label, from }: Props & { from: Tape
           <button className="main">Save</button>
         )}
         <p role="status">
-          {progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : !tape && !said ? `Twitch makes ${single ? 'it first, so it also shows' : 'them first, so they also show'} up on the channel.` : ''}
+          {progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : !tape && !said ? `${single ? 'It also shows' : 'They also show'} up on the channel.` : ''}
         </p>
         {said && 'bad' in said && (
           <p className="bad" role="alert">

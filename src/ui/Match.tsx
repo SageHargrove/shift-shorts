@@ -322,7 +322,7 @@ function Line({ game, clips, names, cut, otherwise }: { game: Game; clips: Clip[
 }
 
 function EndLine({ show, won, index, last, winner }: { show: Showing; won: Record<number, string>; index: number; last: boolean; winner: string }) {
-  if (!winner) return <b>That was the last one.</b>
+  if (!winner) return <b>No more fights.</b>
   if (!last) return <b>{`${winner} won game ${index + 1}.`}</b>
   // Without real names there's no telling who switched sides.
   const names = show.unnamed ? [] : Object.values(won)

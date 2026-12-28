@@ -22,11 +22,11 @@ export function Check({ game, onPause, onSay }: Props) {
         if (said !== null && !bad) onSay(said)
       }}
     >
-      <label htmlFor="clock-says">What does the game clock say on the video?</label>
+      <label htmlFor="clock-says">Game clock on the video</label>
       <input id="clock-says" value={text} placeholder="7:15" autoComplete="off" onFocus={onPause} onChange={(e) => setText(e.target.value)} aria-describedby="clock-note" />
       <button className="main">Set</button>
       <p id="clock-note" className={bad ? 'bad' : ''} role={bad ? 'alert' : undefined}>
-        {bad || 'Once for each game, so clips start on the right second.'}
+        {bad || 'Once per game.'}
       </p>
     </form>
   )

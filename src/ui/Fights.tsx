@@ -110,7 +110,7 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
         </label>
       </div>
 
-      {game && isBare(game) && <p className="wait">There's no record of this match yet, so the fights aren't listed. Until they show up here, make clips with New clip.</p>}
+      {game && isBare(game) && <p className="wait">No record of this match yet. Press New clip to cut by hand.</p>}
       <ol className="rows" ref={list}>
         {rows.map((c) => (
           <li key={c.id} className={`${c.on ? 'on' : ''}${c.id === current ? ' now' : ''}`}>
