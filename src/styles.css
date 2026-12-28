@@ -452,9 +452,6 @@ progress {
   display: block;
   object-fit: contain;
 }
-.video .spot {
-  transform-origin: 0 0;
-}
 /* The clock is small print, so while it's being read the picture is as big as it gets, with one line under it. */
 .work:has(.reading) {
   container-type: normal;

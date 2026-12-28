@@ -204,15 +204,17 @@ export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string,
 }
 
 /**
- * Twitch draws its name, title and buttons at one size, and on a small player they cover half the picture. So its player
- * gets this much width and is shrunk to fit, and they shrink with it. Fingers need them as big as they are. It can't be
- * wider: the still picture Twitch shows before you press play is 1280 pixels and doesn't grow.
+ * Twitch draws its name, title and buttons at one size, and on a small player they cover half the picture. Zoomed out until
+ * the player seems this wide, they shrink with it. Fingers need them as big as they are. It can't be wider: the still
+ * picture Twitch shows before you press play is 1280 pixels and doesn't grow.
+ *
+ * It has to be `zoom`. Twitch lets a page start its video only while the browser says that all of the player can be seen,
+ * and browsers never say that about something a transform makes smaller.
  */
 const ROOMY = 1280
-function shrinkTo(spot: HTMLElement, width: number): void {
-  const k = TOUCH || !width ? 1 : Math.max(1, ROOMY / width)
-  Object.assign(spot.style, { width: `${k * 100}%`, height: `${k * 100}%`, transform: `scale(${1 / k})` })
-}
+/** The smallest player Twitch allows is 400 by 300 pixels. Near that, its real size is what it gets to see. */
+const SMALL = 534
+const zoomOut = (spot: HTMLElement, width: number) => void (spot.style.zoom = TOUCH || width < SMALL ? '1' : `${Math.min(1, width / ROOMY)}`)
 
 let loadingTwitch: Promise<TwitchApi> | undefined
 
@@ -241,7 +243,7 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
   const heard = useRef({ time: 0, at: 0 })
   const first = useRef(at)
   first.current = at
-  /** While it's still loading it can miss being told to play, so it's told again until it does. */
+  /** For its first second or two it won't be told to play, so it's told again until it does. */
   const asking = useRef(0)
   const begun = useRef(false)
   begun.current = !off && !!video && (begun.current || at !== null)
@@ -253,9 +255,9 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
     const spot = document.createElement('div')
     spot.className = 'spot'
     box.current.replaceChildren(spot)
-    const fit = new ResizeObserver(([e]) => shrinkTo(spot, e!.contentRect.width))
+    const fit = new ResizeObserver(([e]) => zoomOut(spot, e!.contentRect.width))
     fit.observe(box.current)
-    shrinkTo(spot, box.current.clientWidth)
+    zoomOut(spot, box.current.clientWidth)
     setReady(false)
     setState('waiting')
     setError(null)
@@ -295,10 +297,10 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
     clearTimeout(settling.current)
     settling.current = window.setTimeout(() => player.current?.seek(second), wait)
   }
-  const begin = (tries = 4) => {
+  const begin = (tries = 7) => {
     clearTimeout(asking.current)
     player.current?.play()
-    if (tries) asking.current = window.setTimeout(() => begin(tries - 1), 3000)
+    if (tries) asking.current = window.setTimeout(() => begin(tries - 1), tries > 4 ? 800 : 3000)
   }
   return {
     ready,
