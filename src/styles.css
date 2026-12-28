@@ -279,6 +279,11 @@ input[type='checkbox'] {
   color: inherit;
 }
 
+.wait {
+  padding: 14px 20px;
+  border-top: 1px solid #1d3a3044;
+}
+
 /* ---- opening a recording ---- */
 .drop {
   display: grid;

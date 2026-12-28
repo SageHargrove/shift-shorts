@@ -1,7 +1,7 @@
 /** The card on the right: every fight in the game. Tick the ones you want, press one to watch it. */
 import { useEffect, useMemo, useRef } from 'react'
 import { pickAll, pickBest, pickNone, type Clip, type Edits } from '../core/clips.ts'
-import type { Game } from '../core/game.ts'
+import { isBare, type Game } from '../core/game.ts'
 import { clock, long, type Names } from '../core/story.ts'
 import { useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
@@ -110,6 +110,7 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
         </label>
       </div>
 
+      {game && isBare(game) && <p className="wait">There's no record of this match yet, so the fights aren't listed. Until they show up here, make clips with New clip.</p>}
       <ol className="rows" ref={list}>
         {rows.map((c) => (
           <li key={c.id} className={`${c.on ? 'on' : ''}${c.id === current ? ' now' : ''}`}>

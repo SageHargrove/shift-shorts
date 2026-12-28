@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
+import { moments } from '../core/cut.ts'
+import { isBare, readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
 import { CLOCK, NUMBER, readClock, readNumber } from './clock.ts'
 import { around, shrink, type Plane, type Spot } from './corner.ts'
-import { findGames, group, startOf, type Look } from './find.ts'
+import { byClock, findGames, group, startOf, type Look } from './find.ts'
 import { bitrateOf, sizeOf } from './shape.ts'
 
 const json = <T>(path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T
@@ -130,4 +131,25 @@ test('clips have sizes a video can have', () => {
 
 test('the bitrate is a whole number, whatever the frame rate', () => {
   for (const rate of [23.976, 30, 59.94, 60.0001]) expect(Number.isInteger(bitrateOf({ width: 1920, height: 1080 }, rate))).toBe(true)
+})
+
+describe('a game nobody has a record of', () => {
+  /** Looks at a clock that starts at second 500.3 of the video and stands still for 90 seconds at 5:00. */
+  const looks = Array.from({ length: 300 }, (_, i) => {
+    const at = 520 + i * 4.1
+    const run = at - 500.3
+    return { at, clock: Math.floor(run < 300 ? run : run < 390 ? 300 : run - 90), number: new Float32Array() }
+  })
+  const { game, start } = byClock(7, looks)
+  test('starts where its clock did', () => expect(Math.abs(start - 500.3)).toBeLessThan(1))
+  test('stood still when its clock did', () => {
+    expect(game.pauses).toHaveLength(1)
+    expect(Math.abs(game.pauses[0]!.t - 300)).toBeLessThan(5)
+    expect(Math.abs(game.pauses[0]!.d - 90)).toBeLessThan(5)
+    for (const l of looks) expect(Math.abs(start + sinceStart(game, l.clock) - l.at)).toBeLessThan(l.clock === 300 ? 95 : 5)
+  })
+  test('has nothing to list but its end', () => {
+    expect(isBare(game)).toBe(true)
+    expect(moments(game).map((p) => p.to)).toEqual([game.length])
+  })
 })

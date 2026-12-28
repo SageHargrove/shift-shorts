@@ -2,9 +2,9 @@
 import { useRef, useState } from 'react'
 import { clock } from '../core/story.ts'
 import type { Unread } from '../tape/find.ts'
-import { startOf } from '../tape/find.ts'
-import { closeTape, openTape, placeGame, useTape, type Tape } from '../tape/tape.ts'
-import { fetchGame, useShows, type Round, type Show } from './data.ts'
+import { byClock, startOf } from '../tape/find.ts'
+import { closeTape, openTape, placeByHand, placeGame, useTape, type Tape } from '../tape/tape.ts'
+import { fetchGame, holdBare, useShows, type Round, type Show } from './data.ts'
 
 const VIDEOS = 'video/*,.mkv,.ts,.m2ts,.flv'
 
@@ -77,15 +77,18 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
               {others.length > 0 && (
                 <li>
                   <a className="button main" href="#/tape">
-                    {others.length === 1 ? `Match ${others[0]}` : `${others.length} other games`}
+                    {others.length > 1 ? `${others.length} other games` : others[0]! > 0 ? `Match ${others[0]}` : `The game at ${clock(-others[0]!)}`}
                   </a>
                 </li>
               )}
-              {tape.unread.map((u) => (
-                <li key={u.looks[0]!.at}>
-                  <NumberFor game={u} />
-                </li>
-              ))}
+              {tape.unread.map(
+                (u) =>
+                  !u.byHand && (
+                    <li key={u.looks[0]!.at}>
+                      <NumberFor game={u} />
+                    </li>
+                  ),
+              )}
             </ul>
           )}
           {now.state === 'failed' && (
@@ -134,10 +137,16 @@ function NumberFor({ game: unread }: { game: Unread }) {
       setBad((e as Error).message)
     }
   }
+  /** A game without a number goes by the second it was first seen at, as a negative number. */
+  const byHand = () => {
+    const { game, start } = byClock(unread.guess ?? -Math.round(unread.looks[0]!.at), unread.looks)
+    holdBare(game)
+    placeByHand({ match: game.id, start }, unread)
+  }
   return (
     <form className="field" action={add}>
       <label htmlFor={id}>
-        There's a game at {clock(unread.looks[0]!.at)}, but {unread.guess ? 'no record of it yet. Is this its number?' : "its number can't be read. Type it:"}
+        There's a game at {clock(unread.looks[0]!.at)}, but {unread.guess ? 'no record of it yet. This page looks again every minute. Is this its number?' : "its number can't be read. Type it:"}
       </label>
       <div className="row">
         <input id={id} name="match" inputMode="numeric" defaultValue={unread.guess} placeholder="155670384" required />
@@ -148,6 +157,11 @@ function NumberFor({ game: unread }: { game: Unread }) {
           {bad}
         </p>
       )}
+      <p>
+        <button type="button" className="link" onClick={byHand}>
+          Or cut it by hand
+        </button>
+      </p>
     </form>
   )
 }

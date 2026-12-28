@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
 import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
-import { sinceStart, type Game } from '../core/game.ts'
+import { isBare, sinceStart, type Game } from '../core/game.ts'
 import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
@@ -232,7 +232,7 @@ export function Match({ show }: { show: Showing }) {
                 ) : missing ? (
                   `There was no game ${show.games.length + 1}.`
                 ) : cut.done ? (
-                  <EndLine show={show} won={won} index={index} last={last} winner={game ? names[game.winner] : ''} />
+                  <EndLine show={show} won={won} index={index} last={last} winner={game && !isBare(game) ? names[game.winner] : ''} />
                 ) : stuck ? (
                   'Tap the video to start it.'
                 ) : game ? (
@@ -322,6 +322,7 @@ function Line({ game, clips, names, cut, otherwise }: { game: Game; clips: Clip[
 }
 
 function EndLine({ show, won, index, last, winner }: { show: Showing; won: Record<number, string>; index: number; last: boolean; winner: string }) {
+  if (!winner) return <b>That was the last one.</b>
   if (!last) return <b>{`${winner} won game ${index + 1}.`}</b>
   // Without real names there's no telling who switched sides.
   const names = show.unnamed ? [] : Object.values(won)

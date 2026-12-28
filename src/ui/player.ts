@@ -228,7 +228,9 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
   first.current = at
   /** While it's still loading it can miss being told to play, so it's told again until it does. */
   const asking = useRef(0)
-  const go = !off && at !== null
+  const begun = useRef(false)
+  begun.current = !off && !!video && (begun.current || at !== null)
+  const go = begun.current
 
   useEffect(() => {
     if (!go || !box.current) return

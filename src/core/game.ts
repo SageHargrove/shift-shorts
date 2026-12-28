@@ -137,6 +137,9 @@ export function readGame(record: MatchRecord): Game {
   }
 }
 
+/** Nobody has a record of this game yet. All that's known is its clock. */
+export const isBare = (game: Pick<Game, 'players'>) => game.players.length === 0
+
 /** Seconds of video that have passed since the game clock read 0:00, counting the pauses. */
 export function sinceStart(game: Pick<Game, 'pauses'>, t: number): number {
   return t + game.pauses.reduce((sum, p) => (t > p.t ? sum + p.d : sum), 0)

@@ -1,5 +1,5 @@
 /** Loads the list of shows, and one game at a time. */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { readGame, type Game, type MatchRecord } from '../core/game.ts'
 import { named, type Listed, type Played } from '../core/found.ts'
 import type { Entry } from '../core/link.ts'
@@ -56,11 +56,22 @@ export const useShows = () => useLoad('shows', () => (shows ??= json<{ shows: Sh
 
 const games = new Map<number, Promise<Game>>()
 
+/** Games nobody has a record of yet, as far as their clock goes. The real thing takes their place once it's out. */
+const bare = new Map<number, Game>()
+const listeners = new Set<() => void>()
+const changed = () => listeners.forEach((f) => f())
+export function holdBare(game: Game): void {
+  bare.set(game.id, game)
+  changed()
+}
+
 /**
  * Shows on the list come with the site. Any other match is fetched from the public match service. When the service
  * doesn't have it yet it can ask Steam, but only twice an hour for each of us, so a `guess` leaves Steam out of it.
  */
 export function fetchGame(match: number, guess = false): Promise<Game> {
+  const held = bare.get(match)
+  if (held && !guess) return Promise.resolve(held)
   let g = games.get(match)
   if (!g) {
     g = json<Game>(`./games/${match}.json`)
@@ -74,6 +85,7 @@ export function fetchGame(match: number, guess = false): Promise<Game> {
         )
       })
     games.set(match, g)
+    if (held) void g.then(() => bare.delete(match) && changed(), () => {})
   }
   return g
 }
@@ -98,4 +110,13 @@ export async function gamesDuring(from: number, to: number): Promise<Played[]> {
   return found.map((m) => named(m, teamOf)).sort((a, b) => a.played - b.played)
 }
 
-export const useGame = (match: number | null) => useLoad(match === null ? null : String(match), () => fetchGame(match!))
+export function useGame(match: number | null): Loaded<Game> {
+  const waiting = useSyncExternalStore(
+    (f) => {
+      listeners.add(f)
+      return () => listeners.delete(f)
+    },
+    () => match !== null && bare.has(match),
+  )
+  return useLoad(match === null ? null : `${match}${waiting ? ' by its clock' : ''}`, () => fetchGame(match!))
+}

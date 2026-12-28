@@ -28,6 +28,8 @@ export interface Unread {
   looks: Read[]
   /** What the number looks like most. */
   guess?: number
+  /** It's being cut by hand until the record is there. */
+  byHand?: true
 }
 
 /**
@@ -74,6 +76,23 @@ export function startOf(game: Game, looks: Read[], end: number): number | null {
   if (starts.filter((s) => Math.abs(s - middle) <= 3).length < starts.length * 0.8) return null
   // The clock shows whole seconds, so a look is half a second late on average.
   return Math.round((middle - 0.5) * 100) / 100
+}
+
+/** What the clock alone says about a game: where it starts, how long it ran, and when it stood still. */
+export function byClock(match: number, looks: Read[]): { game: Game; start: number } {
+  let lag = median(looks.slice(0, 5).map((l) => l.at - l.clock))
+  const start = lag - 0.5
+  const pauses: Game['pauses'] = []
+  for (const l of looks) {
+    const more = l.at - l.clock - lag
+    if (more < 2.5) continue
+    const last = pauses.at(-1)
+    // During a pause every look finds the clock where it was.
+    if (last && l.clock <= last.t + 1) last.d += more
+    else pauses.push({ t: l.clock, d: more })
+    lag += more
+  }
+  return { start, game: { id: match, played: 0, length: Math.max(...looks.map((l) => l.clock)), winner: 0, players: [], deaths: [], falls: [], bosses: [], pauses, lead: [] } }
 }
 
 /** Every game in the recording. */

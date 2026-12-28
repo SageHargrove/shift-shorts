@@ -3,7 +3,7 @@
  * Everything here is meant to be read in a second.
  */
 import { spree, type Part } from './cut.ts'
-import type { Building, Death, Fall, Game, MidBoss, Side } from './game.ts'
+import { isBare, type Building, type Death, type Fall, type Game, type MidBoss, type Side } from './game.ts'
 
 export type Names = readonly [string, string]
 
@@ -108,6 +108,7 @@ export function neutral(game: Game, p: Part): string {
 
 /** How a clip turned out, in two facts at most. Falls back on `neutral` when nothing in it was won or lost. */
 export function outcome(game: Game, p: Part, names: Names): string {
+  if (isBare(game)) return neutral(game, p)
   // Who came out ahead, and by how much.
   const [a, b] = kills(game, p.deaths)
   const first: Side = a > b ? 0 : 1
