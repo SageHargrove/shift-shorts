@@ -237,7 +237,11 @@
             "match": 151564134,
             "start": 3675,
             "left": "Buff Enjoyers",
-            "right": "Leviathan"
+            "right": "Leviathan",
+            "twitch": {
+              "video": "v2954139765",
+              "start": 7425.5
+            }
           }
         ]
       },
