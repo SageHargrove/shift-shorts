@@ -422,6 +422,7 @@ progress {
   align-items: start;
 }
 .work {
+  container: work / inline-size;
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -435,6 +436,9 @@ progress {
 .screen {
   position: relative;
   aspect-ratio: 16 / 9;
+  /* On a short screen the picture gives way, so the clip buttons stay in reach. */
+  max-height: max(300px, 100vh - 304px);
+  margin-inline: auto;
   background: #000;
   border-radius: 4px;
   overflow: hidden;
@@ -678,6 +682,14 @@ progress {
   padding: 0 12px;
   min-height: 40px;
   white-space: nowrap;
+}
+@container work (max-width: 740px) {
+  .edges {
+    gap: 10px;
+  }
+  .edges button {
+    padding: 0 9px;
+  }
 }
 
 /* Full screen: the picture gets everything but the bar and one line. The line says what you skipped, and brings up the
