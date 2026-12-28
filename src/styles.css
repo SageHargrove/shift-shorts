@@ -109,7 +109,7 @@ nav .tape + .hotkeys {
 @media (max-width: 1080px) {
   /* The video is right under it here, so that moves down. Nothing may cover YouTube's player. */
   nav:has(#hotkeys:popover-open) {
-    margin-bottom: 480px;
+    margin-bottom: 525px;
   }
 }
 #hotkeys dl {

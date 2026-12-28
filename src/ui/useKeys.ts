@@ -8,7 +8,8 @@ export function useKeys(keys: Record<string, () => void>, on: boolean): void {
     if (target.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea')) return
     if (e.key === ' ' && target.matches('button, a, input')) return
     if (e.key.startsWith('Arrow') && target.matches('input, [role=slider]')) return
-    const act = keys[(e.ctrlKey || e.metaKey ? 'ctrl+' : '') + e.key.toLowerCase()]
+    const ctrl = e.ctrlKey || e.metaKey
+    const act = keys[`${ctrl ? 'ctrl+' : ''}${ctrl && e.shiftKey ? 'shift+' : ''}${e.key.toLowerCase()}`]
     if (!act) return
     e.preventDefault()
     act()

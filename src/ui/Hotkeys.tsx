@@ -11,6 +11,7 @@ const KEYS: [keys: string[], does: string][] = [
   [['N'], 'New clip'],
   [['F'], 'Full screen'],
   [['Ctrl', 'Z'], 'Undo'],
+  [['Ctrl', 'Y'], 'Redo'],
 ]
 
 /** Opens over the list of fights, so it never covers the video. */

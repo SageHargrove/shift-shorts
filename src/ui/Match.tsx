@@ -42,7 +42,7 @@ export function Match({ show }: { show: Showing }) {
   const file = onTape && tape.state === 'ready' ? tape.tape.url : null
   const start = onTape?.start ?? entry.start
 
-  const { edits, change: onEdit, undo } = useEdits(entry, game)
+  const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
   const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
   const clips = useMemo(() => (game && edits ? within(game, clipsOf(game, edits), start, length) : []), [game, edits, start, length])
   const [won, setWon] = useState<Record<number, string>>({})
@@ -137,6 +137,8 @@ export function Match({ show }: { show: Showing }) {
       n: addClip,
       f: full,
       'ctrl+z': undo,
+      'ctrl+y': redo,
+      'ctrl+shift+z': redo,
     },
     !!game && player.ready,
   )
