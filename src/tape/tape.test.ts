@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { moments } from '../core/cut.ts'
-import { isBare, readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
+import { clockAt, isBare, readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
 import { CLOCK, NUMBER, readClock, readNumber } from './clock.ts'
 import { around, shrink, type Plane, type Spot } from './corner.ts'
-import { byClock, findGames, group, startOf, type Look } from './find.ts'
+import { byClock, findGames, group, startOf, startSoFar, type Look } from './find.ts'
 import { bitrateOf, sizeOf } from './shape.ts'
 
 const json = <T>(path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T
@@ -84,6 +84,28 @@ describe('finding the games', () => {
     const g = group(looks(game, 500))
     expect(g).toHaveLength(1)
     expect(Math.max(...g[0]!.map((l) => l.clock))).toBeLessThanOrEqual(game.length)
+  })
+
+  describe('from a few seconds of watching', () => {
+    /** Four looks a second from `from` on, of a game that starts at 500 in the video. */
+    const watch = (from: number, seconds: number, clock = (at: number) => Math.floor(clockAt(game, at - 500))) =>
+      Array.from({ length: seconds * 4 }, (_, i) => ({ at: from + i / 4, clock: clock(from + i / 4) }))
+
+    test('says where it starts, pauses before that included', () => {
+      expect(startSoFar(game, watch(700, 3))).toBeCloseTo(500, 0)
+      expect(startSoFar(game, watch(1100, 3))).toBeCloseTo(500, 0)
+    })
+
+    test('a few wrong readings and the picture from before the jump do no harm', () => {
+      const wrong = [{ at: 700, clock: 34 }, { at: 700.25, clock: 34 }, { at: 700.5, clock: 599 }]
+      expect(startSoFar(game, [...wrong, ...watch(701, 3)])).toBeCloseTo(500, 0)
+    })
+
+    test('waits until there is enough, and the clock has moved', () => {
+      expect(startSoFar(game, watch(700, 1))).toBeNull()
+      expect(startSoFar(game, watch(700, 6, () => 60))).toBeNull()
+      expect(startSoFar(game, [])).toBeNull()
+    })
   })
 
   test('knows which match it is and when it starts', async () => {

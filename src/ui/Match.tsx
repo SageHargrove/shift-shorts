@@ -10,7 +10,7 @@ import { Check } from './Check.tsx'
 import { fetchGame, useGame, type Region } from './data.ts'
 import { Fights } from './Fights.tsx'
 import { Icon } from './Icon.tsx'
-import { markSeen, useKept, useSwitch } from './kept.ts'
+import { kept, markSeen, useKept, useSwitch } from './kept.ts'
 import { letGo } from './letGo.ts'
 import { lineUpName, onTwitch } from './places.ts'
 import { useFile, useOnline } from './player.ts'
@@ -21,6 +21,7 @@ import { Trim } from './Trim.tsx'
 import { useCut, type CutPlayer } from './useCut.ts'
 import { savedEdits, useEdits } from './useEdits.ts'
 import { useKeys } from './useKeys.ts'
+import { useReading } from './useReading.ts'
 
 export interface Showing {
   title: string
@@ -52,16 +53,25 @@ export function Match({ show }: { show: Showing }) {
   const [won, setWon] = useState<Record<number, string>>({})
 
   const box = useRef<HTMLDivElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
   const firstPick = clips.find((c) => c.on) ?? clips.find((c) => !c.missing) ?? clips[0]
   const online = useOnline(box, entry.video, game && firstPick ? start + sinceStart(game, firstPick.from) : null, !!file)
   const local = useFile(element, file)
   const player = file ? local : online
-  const cut = useCut(game, clips, start, player, () => {
-    if (!game) return
-    markSeen(game.id)
-    setWon((w) => ({ ...w, [index]: names[game.winner] }))
-  })
+  const clockReader = useReading(show.games, player, screen)
+  const cut = useCut(
+    game,
+    clips,
+    start,
+    player,
+    () => {
+      if (!game) return
+      markSeen(game.id)
+      setWon((w) => ({ ...w, [index]: names[game.winner] }))
+    },
+    clockReader.reading,
+  )
 
   const [sound, setSound] = useKept('sound', '80')
   useEffect(() => {
@@ -95,6 +105,13 @@ export function Match({ show }: { show: Showing }) {
   }
   const [saving, setSaving] = useState<Clip[] | null>(null)
 
+  /** Says whether it worked. Either way the clip you were on is up again, in its right place if that's known now. */
+  const readClock = async () => {
+    const all = await clockReader.read()
+    if (game && clip) cut.show(clip, Number(kept(lineUpName(entry)) ?? start))
+    return all
+  }
+
   // Going from game to game
   const [missing, setMissing] = useState(false)
   useEffect(() => {
@@ -118,7 +135,6 @@ export function Match({ show }: { show: Showing }) {
   }) // Runs until the next game's record is in, once.
 
   const stage = useRef<HTMLDivElement>(null)
-  const screen = useRef<HTMLDivElement>(null)
   const [filled, setFilled] = useState(false)
   useEffect(() => {
     const changed = () => setFilled(!!document.fullscreenElement)
@@ -144,7 +160,7 @@ export function Match({ show }: { show: Showing }) {
       'ctrl+y': redo,
       'ctrl+shift+z': redo,
     },
-    !!game && player.ready,
+    !!game && player.ready && !clockReader.reading,
   )
 
   // Some phones only start a video from a tap on the video itself, so the first press of our button does nothing there.
@@ -175,7 +191,7 @@ export function Match({ show }: { show: Showing }) {
     <main className="match">
       <div className="work">
         <div className={cut.playing ? 'stage' : 'stage still'} ref={stage}>
-          <div className="screen" ref={screen}>
+          <div className={clockReader.reading ? 'screen reading' : 'screen'} ref={screen}>
             {file ? <video ref={element} className="video" playsInline onClick={cut.toggle} /> : <div className="video" ref={box} />}
             {player.error && (
               <p className="blocked" role="alert">
@@ -184,10 +200,18 @@ export function Match({ show }: { show: Showing }) {
               </p>
             )}
           </div>
+          {clockReader.reading && (
+            <div className="readbar">
+              <p role="status">Reading the clock</p>
+              <button onClick={clockReader.stop}>Stop</button>
+            </div>
+          )}
           <div className="under">
             {unsure && game && (
               <Check
                 game={game}
+                failed={clockReader.failed}
+                onRead={() => void readClock()}
                 onPause={player.pause}
                 onSay={(t) => setChecked(String(startFrom(game, player.time(), t)))}
               />
@@ -282,7 +306,18 @@ export function Match({ show }: { show: Showing }) {
         </Fights>
       </aside>
 
-      {saving && game && <Save {...{ show, index, label }} game={game} clips={saving} onClose={() => setSaving(null)} />}
+      {saving && game && (
+        <Save
+          {...{ show, index, label }}
+          game={game}
+          clips={saving}
+          onClose={() => setSaving(null)}
+          onRead={async () => {
+            setSaving(null)
+            if (await readClock()) setSaving(saving)
+          }}
+        />
+      )}
     </main>
   )
 }

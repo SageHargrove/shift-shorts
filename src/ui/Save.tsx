@@ -9,6 +9,7 @@ import { useAccount, type Account } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { cutFrom, whyNoClip } from '../twitch/clip.ts'
 import { draw, sizeOf, type Shape } from '../tape/shape.ts'
+import { canWatch } from '../tape/screen.ts'
 import { useTape, whyNot, type Tape } from '../tape/tape.ts'
 import { fetchGame } from './data.ts'
 import { useKept, useSwitch } from './kept.ts'
@@ -26,6 +27,8 @@ interface Props {
   clips: Clip[]
   label: (c: Clip) => string
   onClose: () => void
+  /** Reads the game clock off the screen first, then comes back here. */
+  onRead: () => void
 }
 
 const SHAPES: { shape: Shape; name: string }[] = [
@@ -35,7 +38,7 @@ const SHAPES: { shape: Shape; name: string }[] = [
 ]
 
 export function Save(props: Props) {
-  const { show, index, game, clips, onClose } = props
+  const { show, index, game, clips, onClose, onRead } = props
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
@@ -44,19 +47,32 @@ export function Save(props: Props) {
   const who = useAccount()
   const here = now.state === 'ready' && now.tape.games.some((g) => g.match === game.id)
   const entry = show.games[index]!
-  const place = onTwitch(entry)
+  /** From a recording after all, so nothing ends up on the channel. */
+  const [instead, setInstead] = useState(false)
+  const place = instead ? null : onTwitch(entry)
   return (
     <dialog ref={dialog} className="save" onClose={onClose} aria-labelledby="save-title">
       <header>
         <h2 id="save-title">{clips.length === 1 ? 'Save this clip' : 'Save clips'}</h2>
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
-      {!here && !place && isTwitch(entry.video) ? (
-        <p>Set the game clock under the video first.</p>
+      {!here && !place && !instead && isTwitch(entry.video) ? (
+        canWatch ? (
+          <>
+            <p>Clips need the game clock first. Your browser asks to share this tab.</p>
+            <p>
+              <button className="main" onClick={onRead}>
+                Read the clock
+              </button>
+            </p>
+          </>
+        ) : (
+          <p>Set the game clock under the video first.</p>
+        )
       ) : here ? (
         <Options {...props} from={now.tape} />
       ) : place && who.state === 'in' ? (
-        <Options {...props} from={who.account} />
+        <Options {...props} from={who.account} onInstead={() => setInstead(true)} />
       ) : (
         <>
           {place && (
@@ -67,7 +83,7 @@ export function Save(props: Props) {
             </section>
           )}
           {place && <h3>From a recording</h3>}
-          {!place && <p>YouTube videos can't be saved. Open the recording instead.</p>}
+          {!place && !instead && <p>YouTube videos can't be saved. Open the recording instead.</p>}
           {now.state === 'ready' && (
             <p className="bad" role="alert">
               This game isn't in {now.tape.file.name}. If it should be, <a href={`#/any?match=${game.id}`}>line it up by hand</a>.
@@ -80,7 +96,7 @@ export function Save(props: Props) {
   )
 }
 
-function Options({ show, index, game, clips, label, from }: Props & { from: Tape | Account }) {
+function Options({ show, index, game, clips, label, from, onInstead }: Props & { from: Tape | Account; onInstead?: () => void }) {
   const tape = 'file' in from ? from : null
   const [shape, setShape] = useKept('shape', 'wide') as [Shape, (s: string) => void]
   const [spoilers] = useSwitch('spoilers')
@@ -196,8 +212,24 @@ function Options({ show, index, game, clips, label, from }: Props & { from: Tape
           <button className="main">Save</button>
         )}
         <p role="status">
-          {progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : !tape && !said ? `${single ? 'It also shows' : 'They also show'} up on the channel.` : ''}
+          {progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : ''}
         </p>
+        {!tape && !progress && (
+          <p>
+            {said && 'good' in said ? (
+              <>
+                {single ? "It's" : "They're"} on the channel too. <a href="https://dashboard.twitch.tv/content/clips">Delete {single ? 'it' : 'them'} on Twitch</a>
+              </>
+            ) : (
+              <>
+                Twitch makes the {single ? 'clip, so it lands' : 'clips, so they land'} on the channel too.{' '}
+                <button type="button" className="link" onClick={onInstead}>
+                  Use a recording instead
+                </button>
+              </>
+            )}
+          </p>
+        )}
         {said && 'bad' in said && (
           <p className="bad" role="alert">
             {said.bad}

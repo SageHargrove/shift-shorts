@@ -78,6 +78,19 @@ export function startOf(game: Game, looks: Read[], end: number): number | null {
   return Math.round((middle - 0.5) * 100) / 100
 }
 
+/**
+ * Where a game starts, from a few seconds of watching it. Null until enough looks agree. The clock has to have moved in
+ * them, because right after a jump the old picture can still be up.
+ */
+export function startSoFar(game: Pick<Game, 'pauses'>, looks: readonly Pick<Read, 'at' | 'clock'>[]): number | null {
+  if (looks.length < 6) return null
+  const starts = looks.map((l) => l.at - sinceStart(game, l.clock))
+  const middle = median(starts)
+  const agree = looks.filter((_, i) => Math.abs(starts[i]! - middle) <= 1)
+  if (agree.length < Math.max(6, looks.length / 2) || new Set(agree.map((l) => l.clock)).size < 3) return null
+  return Math.round((middle - 0.5) * 10) / 10
+}
+
 /** What the clock alone says about a game: where it starts, how long it ran, and when it stood still. */
 export function byClock(match: number, looks: Read[]): { game: Game; start: number } {
   let lag = median(looks.slice(0, 5).map((l) => l.at - l.clock))

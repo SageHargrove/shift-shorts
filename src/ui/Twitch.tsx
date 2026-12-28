@@ -5,10 +5,11 @@ import { SIDE_NAMES, type Entry } from '../core/link.ts'
 import { inHours, long } from '../core/story.ts'
 import { signIn, signOut, useAccount, type Account } from '../twitch/account.ts'
 import { broadcastAt, broadcastsOf, type Broadcast } from '../twitch/broadcasts.ts'
-import { fetchGame, gamesDuring, useLoad } from './data.ts'
+import { fetchGame, gamesDuring, useLoad, useShows } from './data.ts'
 import { useKept } from './kept.ts'
 import { Match } from './Match.tsx'
 import { OwnGames } from './Own.tsx'
+import { placeOf } from './places.ts'
 
 /** Seconds from when a match starts to when its clock starts and that reaches the stream. It was 112 to 129 in 54 of 60 games, and up to 174 in the rest. */
 const UNTIL_CLOCK = 122
@@ -188,15 +189,17 @@ function Matches({ account, video }: { account: Account; video: string }) {
 
 function OneMatch({ account, video, match }: { account: Account; video: string; match: number }) {
   const { held, why } = useBroadcast(account, video)
+  const shows = useShows()
   const listed = held && inMatches(held.games).find((games) => games.some((g) => g.match === match))
   // One typed in by hand has to be looked up first.
   const typed = useLoad(held && !listed ? String(match) : null, () => fetchGame(match))
   const games = useMemo((): Entry[] => {
-    if (!held) return []
-    const place = (g: { played: number }) => ({ video, start: g.played - held.broadcast.began + UNTIL_CLOCK, about: true as const })
-    if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g) }))
-    return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(typed.value) }] : []
-  }, [held, listed, typed, match, video])
+    if (!held || shows.state === 'loading') return []
+    const known = shows.state === 'ready' ? shows.value : []
+    const place = (id: number, played: number) => placeOf(known, video, id) ?? { video, start: played - held.broadcast.began + UNTIL_CLOCK, about: true as const }
+    if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g.match, g.played) }))
+    return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(match, typed.value.played) }] : []
+  }, [held, listed, typed, match, video, shows])
   const problem = why || (typed.state === 'failed' && typed.why) || (games[0] && (games[0].start < 0 || games[0].start > held!.broadcast.length) && "That match isn't in this broadcast.")
   if (problem || !games.length) {
     return (

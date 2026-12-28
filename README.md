@@ -18,15 +18,15 @@ You can also just watch. Shows on the front page play from Night Shift's YouTube
 
 ## How it finds the fights
 
-Every match has a public record of who died and when. Deaths within 18 seconds of each other are one fight. Bigger fights, one-sided fights, full wipes and mid bosses score higher, and "Best 10 min" takes the best ones until the time is full.
+Every match has a public record of who died and when. Deaths within 18 seconds of each other are one fight. Bigger fights, one-sided fights, full wipes and mid bosses score higher. "Best 10" is the ten with the highest score. Lone kills and even trades never make it, so a quiet game can have fewer.
 
 Night Shift cuts highlights of its finals by hand, so I checked against seven of those videos (32 games):
 
-| | Deaths in their highlights that it also picked | Length per game |
-|---|---|---|
-| Best 10 min | 95% | 9.6 min |
-| Best 5 min | 68% | 5.1 min |
-| Their own cut | | 6.1 min |
+| | Deaths they picked that it has too | Deaths they left out that it has | Length per game |
+|---|---|---|---|
+| Best 10 | 81% | 49% | 6.2 min |
+| Best 5 | 61% | 26% | 3.9 min |
+| Their own cut | | | 6.1 min |
 
 `npm run highlights` prints these numbers.
 
@@ -36,9 +36,11 @@ It looks at one picture every four seconds and compares the digits with stored o
 
 ## How it works with Twitch
 
-It asks the match service for games the show's teams played during the broadcast, and works out where they are from when they began. You type in what the game clock says once, so it's right to the second. Then Twitch makes the clips through [its own API](https://dev.twitch.tv/docs/api/reference/clips/) and the page trims them.
+It asks the match service for games the show's teams played during the broadcast, and works out where they are from when they began. That can be off by some seconds. So for a show that isn't on the front page yet, press "Read the clock". The page can't look into Twitch's player, so the browser asks to share the tab. It plays a few seconds of each game, reads the clock the same way as in a recording, and stops sharing. In a browser that can't share a tab you type in the clock.
 
-Twitch clips can't be longer than a minute, so a long fight is put together from a few of them. They stay on the channel's clips page. The pass Twitch gives out stays in the tab and is gone when you close it.
+Then Twitch makes the clips through [its own API](https://dev.twitch.tv/docs/api/reference/clips/) and the page trims them. Twitch clips can't be longer than a minute, so a long fight is put together from a few of them.
+
+Clips made this way are on the channel too. Twitch's API can't hide or delete them, so the page links to where you can. A recording never touches the channel. The pass Twitch gives out stays in the tab and is gone when you close it.
 
 If you host this somewhere else, make your own app at [dev.twitch.tv/console](https://dev.twitch.tv/console) and put its client ID in `src/twitch/account.ts`.
 

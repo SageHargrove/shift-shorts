@@ -452,6 +452,33 @@ progress {
   display: block;
   object-fit: contain;
 }
+.video .spot {
+  transform-origin: 0 0;
+}
+/* The clock is small print, so while it's being read the picture is as big as it gets, with one line under it. */
+.work:has(.reading) {
+  container-type: normal;
+}
+.screen.reading {
+  position: fixed;
+  inset: 0 0 64px;
+  z-index: 5;
+  aspect-ratio: auto;
+  max-height: none;
+  border-radius: 0;
+  pointer-events: none;
+}
+.readbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 64px;
+  background: var(--wall);
+}
 .blocked {
   position: absolute;
   inset: 0;
@@ -1331,9 +1358,6 @@ aside {
   }
 }
 @media (max-width: 480px) {
-  .best {
-    display: none;
-  }
   .controls button {
     padding-inline: 11px;
   }

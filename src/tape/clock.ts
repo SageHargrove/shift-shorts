@@ -124,11 +124,10 @@ function near(pic: Picture, p: Pattern, middle: number): number {
   return best
 }
 
-/** Seconds on the clock in this crop, or null when there is no clock to read. */
-export function readClock(crop: Float32Array): number | null {
+/** What the clock in this crop says and how well it fits, or null when nothing fits at least `good`. */
+export function seeClock(crop: Float32Array, good = GOOD): { seconds: number; score: number } | null {
   const pic = double({ data: crop, width: CLOCK.width, height: CLOCK.height })
-  let top = GOOD
-  let seconds: number | null = null
+  let seen: { seconds: number; score: number } | null = null
   for (const spots of SPOTS) {
     const digits: number[] = []
     const scores: number[] = []
@@ -144,13 +143,13 @@ export function readClock(crop: Float32Array): number | null {
     const score = scores.reduce((a, b) => a + b, 0) / scores.length
     const [ten, one] = [digits.at(-2)!, digits.at(-1)!]
     const minutes = Number(digits.slice(0, -2).join(''))
-    if (score > top && Math.min(...scores) > GOOD - 0.15 && ten < 6) {
-      top = score
-      seconds = minutes * 60 + ten * 10 + one
-    }
+    if (score > (seen?.score ?? good) && Math.min(...scores) > good - 0.15 && ten < 6) seen = { seconds: minutes * 60 + ten * 10 + one, score }
   }
-  return seconds
+  return seen
 }
+
+/** Seconds on the clock in this crop, or null when there is no clock to read. */
+export const readClock = (crop: Float32Array): number | null => seeClock(crop)?.seconds ?? null
 
 /** Takes the slow changes in brightness out, so only fine detail like print is left. */
 function flatten(data: Float32Array, width: number, height: number): Float32Array {

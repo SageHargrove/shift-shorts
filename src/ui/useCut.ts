@@ -10,7 +10,8 @@ import { useTicker } from './ticker.ts'
 /** How much of a clip you see again after moving its end. */
 const LAST_BIT = 2
 
-export function useCut(game: Game | null, clips: Clip[], start: number, player: Player, onEnd: () => void) {
+/** `off` while something else is moving the player around. */
+export function useCut(game: Game | null, clips: Clip[], start: number, player: Player, onEnd: () => void, off = false) {
   const clock = useTicker()
   const [started, setStarted] = useState(false)
   const [done, setDone] = useState(false)
@@ -30,14 +31,14 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
   const dragging = useRef(false)
   /** Whether it should be playing, whatever the video is still busy with. */
   const going = useRef(false)
-  const playing = player.state === 'playing'
+  const playing = player.state === 'playing' && !off
 
   useEffect(() => {
-    if (player.state === 'playing') {
+    if (playing) {
       going.current = true
       setStarted(true)
     } else if (player.state === 'paused' && !dragging.current) going.current = false
-  }, [player.state])
+  }, [player.state, playing])
 
   const videoAt = (t: number) => Math.max(0, start + sinceStart(game!, t))
   const placeIn = (stretch: typeof cut, video: number) => stretch.findIndex((s) => video >= s.from - 0.1 && video < s.to)
@@ -165,6 +166,13 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
 
     /** Works on another clip without playing it. */
     choose: setCurrent,
+
+    /** The picture at the start of a clip, without playing it. `begins` is where the game starts, when that has just changed. */
+    show(c: Clip, begins = start) {
+      setCurrent(c.id)
+      clock.set(c.from)
+      player.show(Math.max(0, begins + sinceStart(game!, c.from)))
+    },
 
     /** Starts over, for another game. */
     reset() {
