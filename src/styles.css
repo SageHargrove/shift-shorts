@@ -483,6 +483,7 @@ progress {
   color: var(--chalk-dim);
 }
 .line small {
+  flex: none;
   font: 400 16px/1.2 'Barlow', sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -873,7 +874,9 @@ aside {
   color: #fff;
 }
 .card button.main:hover:not(:disabled),
-.card .button.main:hover {
+.card .button.main:hover,
+.save button.main:hover:not(:disabled),
+.save .button.main:hover {
   background: #0f261e;
 }
 .card :focus-visible {
@@ -1076,6 +1079,15 @@ aside {
   }
   .rows {
     max-height: 70vh;
+  }
+}
+@media (min-width: 761px) {
+  /* One line, so nothing under it ever moves. */
+  .line > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 @media (max-width: 760px) {

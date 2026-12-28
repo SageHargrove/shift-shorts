@@ -232,7 +232,14 @@ describe('the words', () => {
   test('say what was skipped, most important first, and never more than three things', () => {
     const b = between(g, 200, 888, names)
     expect(b.when).toBe('11 min later')
-    expect(b.facts).toEqual(['YFP stole mid boss', 'Cloud9 took a walker and 2 guardians', 'Cloud9 up 6k'])
+    expect(b.facts).toEqual(['YFP stole mid boss', 'Cloud9 up 6k'])
+  })
+
+  test('name a team once when it did the most and is ahead', () => {
+    const g = game({ falls: [{ t: 300, side: 1, what: 'walker' }], lead: [{ t: 400, by: 5200 }] })
+    expect(between(g, 200, 420, names).facts).toEqual(['Cloud9 took a walker, up 5k'])
+    expect(between({ ...g, lead: [{ t: 400, by: -5200 }] }, 200, 420, names).facts).toEqual(['Cloud9 took a walker', 'YFP up 5k'])
+    expect(between({ ...g, lead: [{ t: 400, by: 300 }] }, 200, 420, names).facts).toEqual(['Cloud9 took a walker', 'Souls even'])
   })
 
   test('never mention anything from the clip about to play', () => {

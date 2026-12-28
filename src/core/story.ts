@@ -65,7 +65,7 @@ export function leadAt(game: Game, t: number): { side: Side; by: number } | null
 export interface Between {
   /** "2 min later" */
   when: string
-  /** Up to three things, most important first. */
+  /** The biggest thing that happened, and who's ahead now. */
   facts: string[]
 }
 
@@ -81,14 +81,16 @@ export function between(game: Game, from: number, to: number, names: Names): Bet
   else if (a === b && a) facts.push(`${count(a, 'kill')} each`)
   else if (died.length) facts.push(`${names[ahead]} got ${count(Math.max(a, b), 'kill')}${Math.min(a, b) ? ` to ${Math.min(a, b)}` : ''}`)
 
-  const lead = leadAt(game, to)
-  if (lead && to - from > 60) facts.push(lead.by < 2000 ? 'Souls even' : `${names[lead.side]} up ${Math.round(lead.by / 1000)}k`)
-
   const gap = to - from
-  return {
-    when: from === 0 ? `${clock(to)} in` : gap < 40 ? 'Right after' : `${Math.max(1, Math.round(gap / 60))} min later`,
-    facts: facts.length > 3 ? [...facts.slice(0, 2), facts.at(-1)!] : facts,
-  }
+  const when = from === 0 ? `${clock(to)} in` : gap < 40 ? 'Right after' : `${Math.max(1, Math.round(gap / 60))} min later`
+  const lead = gap > 60 ? leadAt(game, to) : null
+  if (!lead) return { when, facts: facts.slice(0, 2) }
+  const most = facts.slice(0, 1)
+  if (lead.by < 2000) return { when, facts: [...most, 'Souls even'] }
+  const leader = names[lead.side]
+  const up = `up ${Math.round(lead.by / 1000)}k`
+  // "Cloud9 took a walker, up 5k" reads better than naming them twice.
+  return { when, facts: most[0]?.startsWith(`${leader} `) ? [`${most[0]}, ${up}`] : [...most, `${leader} ${up}`] }
 }
 
 /** What a clip is, without saying who came out ahead. */
