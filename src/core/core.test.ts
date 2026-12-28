@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { add, clipsOf, fromRanges, pickAll, pickBest, pickNone, readEdits, remove, toRanges, trim, untrim, type Clip } from './clips.ts'
+import { add, clipsOf, fromRanges, pickAll, pickBest, pickNone, readEdits, remove, toRanges, trim, untrim, within, type Clip } from './clips.ts'
 import { cut, fights, moments, seconds, spans, spree, type Span } from './cut.ts'
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
@@ -190,6 +190,15 @@ describe('picking and trimming', () => {
     expect(mine(remove(made.edits, made.id))).toBeUndefined()
     // Asking for the best five minutes keeps it.
     expect(mine(pickBest(g, 5, made.edits))).toMatchObject({ on: true })
+  })
+
+  test('a recording that starts late or stops early only has some of them', () => {
+    const all = at(pickAll(g, start))
+    // The clock reads 0:00 a minute before the recording starts, and it stops at 600 seconds.
+    const here = within(g, all, -60, 600)
+    expect(here.map((c) => !!c.missing)).toEqual(all.map((c) => sinceStart(g, c.from) < 60 || sinceStart(g, c.to) > 661))
+    expect(here.some((c) => c.missing && c.on)).toBe(false)
+    expect(within(g, all, 976, Infinity)).toEqual(all)
   })
 
   test('survive a trip through a link, trims and all', () => {

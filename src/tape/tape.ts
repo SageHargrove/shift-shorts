@@ -7,6 +7,8 @@ export interface Tape {
   file: File
   /** An address the page can play the file from. */
   url: string
+  /** In seconds. */
+  length: number
   games: Found[]
   unread: Unread[]
 }
@@ -42,12 +44,12 @@ export async function openTape(file: File, getGame: (match: number) => Promise<G
   try {
     // The video code is big, so it only loads when someone has a video to open.
     const { lookThrough } = await import('./look.ts')
-    const looks = await lookThrough(file, (done) => {
+    const { looks, length } = await lookThrough(file, (done) => {
       if (turn !== latest) throw new Error('Another file was opened.')
       if (now.state === 'reading' && done - now.done > 0.005) set({ state: 'reading', name: file.name, done })
     })
     const { found, unread } = await findGames(looks, getGame)
-    if (turn === latest) set({ state: 'ready', tape: { file, url: URL.createObjectURL(file), games: found, unread } })
+    if (turn === latest) set({ state: 'ready', tape: { file, url: URL.createObjectURL(file), length, games: found, unread } })
   } catch (e) {
     if (turn === latest) set({ state: 'failed', name: file.name, why: (e as Error).message })
   }

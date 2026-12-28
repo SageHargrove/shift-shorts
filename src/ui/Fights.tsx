@@ -116,13 +116,14 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
             <input
               type="checkbox"
               checked={c.on}
+              disabled={c.missing}
               aria-label={`Keep ${clock(c.from)}, ${label(c)}`}
               onChange={(e) => {
                 const { checked } = e.target
                 onEdit((x) => ({ ...x, on: checked ? [...x.on, c.id] : x.on.filter((id) => id !== c.id) }))
               }}
             />
-            <button onClick={() => onOpen(c)} aria-current={c.id === current || undefined}>
+            <button onClick={() => onOpen(c)} disabled={c.missing} title={c.missing ? 'Not in this recording' : undefined} aria-current={c.id === current || undefined}>
               <span className="stamp">{clock(c.from)}</span>
               <span>{label(c)}</span>
               <span className="long">{long(Math.round(c.to - c.from))}</span>

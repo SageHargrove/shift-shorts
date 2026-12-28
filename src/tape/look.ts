@@ -8,7 +8,7 @@ const EVERY = 4
 
 export const openFile = (file: File) => new Input({ formats: [MP4, MATROSKA, QTFF, WEBM, MPEG_TS], source: new BlobSource(file) })
 
-export async function lookThrough(file: File, onProgress: (done: number) => void): Promise<Look[]> {
+export async function lookThrough(file: File, onProgress: (done: number) => void): Promise<{ looks: Look[]; length: number }> {
   const input = openFile(file)
   const track = await input.getPrimaryVideoTrack().catch(() => null)
   if (!track) throw new Error("That isn't a video this browser can open. MP4 and MKV work best.")
@@ -44,7 +44,7 @@ export async function lookThrough(file: File, onProgress: (done: number) => void
     sample.close()
   }
   input.dispose()
-  return looks
+  return { looks, length }
 }
 
 function bright(ctx: OffscreenCanvasRenderingContext2D, x: number, spot: Spot): Float32Array {

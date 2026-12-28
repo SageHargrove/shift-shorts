@@ -1,6 +1,6 @@
 /** The window where clips become MP4 files, cut from the recording that is open. */
 import { useEffect, useRef, useState } from 'react'
-import { clipsOf, type Clip } from '../core/clips.ts'
+import { clipsOf, within, type Clip } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
 import { stretches } from '../core/playback.ts'
 import { neutral, outcome } from '../core/story.ts'
@@ -82,7 +82,7 @@ function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape
     const rest = others.map(async ({ g, i, at }): Promise<Picks> => {
       const record = await fetchGame(g.match)
       const name = (c: Clip) => (spoilers ? outcome(record, c.part, g.names) : neutral(record, c.part))
-      return { number: i + 1, game: record, start: at!, clips: clipsOf(record, savedEdits(g, record)).filter((c) => c.on), name }
+      return { number: i + 1, game: record, start: at!, clips: within(record, clipsOf(record, savedEdits(g, record)), at!, tape.length).filter((c) => c.on), name }
     })
     return [...(await Promise.all(rest)), mine].sort((a, b) => a.number - b.number)
   }

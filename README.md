@@ -14,6 +14,8 @@ Try it: https://sagehargrove.github.io/shift-shorts/
 
 The recording never leaves your computer. All of it happens in the browser, so there's nothing to install.
 
+No recording at hand? Press "Try the sample" on the front page. It's a drawing, not footage, with the real clock, match number and kills of one game.
+
 ## Everything else
 
 - **Watch a match in 10 minutes.** Shows on the front page play from Night Shift's own YouTube videos, so the views still count for the show. Between two fights it says what you skipped.
@@ -63,7 +65,7 @@ To add a show to the front page, put its videos and start times in `tools/shows.
 ## Good to know
 
 - Save clips in Chrome or Edge. Other browsers may not be able to make MP4 files.
-- A match record shows up a few minutes after the game.
+- It needs the public record of the match. For public matches that's up about 3 minutes after the game. The show plays in private lobbies, and I haven't been able to time one of those live.
 - Built for the [Night Shift Hackathon](https://hackathon.dlns.gg). Not affiliated with Night Shift or Valve.
 - Match records come from [deadlock-api.com](https://deadlock-api.com). Video reading and writing by [Mediabunny](https://mediabunny.dev) (MPL-2.0). Match numbers for older shows were found with [dlns-stats](https://github.com/Jonesyboy07/dlns-stats-site) and [aleon143's match list](https://github.com/aleon143/deadlock-night-shift) (both MIT).
 - An AI assistant (Claude) helped write the code and polish the interface. No generated art.

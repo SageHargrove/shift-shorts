@@ -1,6 +1,6 @@
 /** One match: the video, the bar, the clip you're on, and every fight on the right. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { add, clipsOf, remove, toRanges, trim, untrim, type Clip } from '../core/clips.ts'
+import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
 import { toLink, type Entry } from '../core/link.ts'
 import { sinceStart, type Game } from '../core/game.ts'
 import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
@@ -46,12 +46,13 @@ export function Match({ show }: { show: Showing }) {
   const start = onTape?.start ?? entry.start
 
   const { edits, change: onEdit, undo } = useEdits(entry, game)
-  const clips = useMemo(() => (game && edits ? clipsOf(game, edits) : []), [game, edits])
+  const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
+  const clips = useMemo(() => (game && edits ? within(game, clipsOf(game, edits), start, length) : []), [game, edits, start, length])
   const [won, setWon] = useState<Record<number, string>>({})
 
   const box = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
-  const firstPick = clips.find((c) => c.on) ?? clips[0]
+  const firstPick = clips.find((c) => c.on) ?? clips.find((c) => !c.missing) ?? clips[0]
   const youtube = useYouTube(box, entry.video, game && firstPick ? start + sinceStart(game, firstPick.from) : null, !!file)
   const local = useFile(element, file)
   const player = file ? local : youtube

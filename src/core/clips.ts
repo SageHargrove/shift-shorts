@@ -5,7 +5,7 @@
  * object, so it can be saved, put in a link, or thrown away.
  */
 import { choose, moments, part, type Part } from './cut.ts'
-import type { Game } from './game.ts'
+import { sinceStart, type Game } from './game.ts'
 
 export interface Clip {
   id: string
@@ -19,6 +19,8 @@ export interface Clip {
   moved: { from: boolean; to: boolean }
   /** Made by hand, so it can be removed again. */
   own: boolean
+  /** The recording that is open doesn't have it, because it started late or stopped early. */
+  missing?: boolean
 }
 
 export type Range = readonly [from: number, to: number]
@@ -63,6 +65,10 @@ export function clipsOf(game: Game, edits: Edits): Clip[] {
   )
   return [...found, ...made].sort((a, b) => a.from - b.from || a.to - b.to)
 }
+
+/** Sets aside the clips that aren't in a recording of `length` seconds in which the game starts at `start`. */
+export const within = (game: Game, clips: Clip[], start: number, length: number): Clip[] =>
+  clips.map((c) => (start + sinceStart(game, c.from) >= 0 && start + sinceStart(game, c.to) <= length + 1 ? c : { ...c, on: false, missing: true }))
 
 export function pick(edits: Edits, id: string, on: boolean): Edits {
   const rest = edits.on.filter((x) => x !== id)
