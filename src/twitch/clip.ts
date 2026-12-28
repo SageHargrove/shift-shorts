@@ -58,7 +58,10 @@ async function fetchClip(account: Account, channel: string, id: string, signal: 
   for (let tries = 0; tries < 45; tries++) {
     const [clip] = await ask<{ landscape_download_url: string | null }>(account, 'clips/downloads', { editor_id: account.id, broadcaster_id: channel, clip_id: id })
     if (clip?.landscape_download_url) {
-      const r = await fetch(clip.landscape_download_url, { signal })
+      const r = await fetch(clip.landscape_download_url, { signal }).catch((e) => {
+        if (signal.aborted) throw e
+        throw new Error("Twitch made the clip, but this page couldn't fetch it. You can download it from the channel's clips page.")
+      })
       if (r.ok) return r.blob()
     }
     await wait(2000, signal)
