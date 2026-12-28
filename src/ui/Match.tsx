@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, remove, toRanges, trim, untrim, type Clip } from '../core/clips.ts'
 import { toLink, type Entry } from '../core/link.ts'
-import { sinceStart } from '../core/game.ts'
-import { between, clock, neutral, outcome, type Names } from '../core/story.ts'
+import { sinceStart, type Game } from '../core/game.ts'
+import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
 import { useGame, type Region } from './data.ts'
 import { Fights } from './Fights.tsx'
+import { Icon } from './Icon.tsx'
 import { markSeen, useKept, useSwitch } from './kept.ts'
 import { letGo } from './letGo.ts'
 import { doneBy, useNow } from './now.ts'
@@ -15,7 +16,7 @@ import { useFile, useYouTube } from './player.ts'
 import { Save } from './Save.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 import { Trim } from './Trim.tsx'
-import { useCut } from './useCut.ts'
+import { useCut, type CutPlayer } from './useCut.ts'
 import { useEdits } from './useEdits.ts'
 import { useKeys } from './useKeys.ts'
 
@@ -44,14 +45,14 @@ export function Match({ show }: { show: Showing }) {
   const file = onTape && tape.state === 'ready' ? tape.tape.url : null
   const start = onTape?.start ?? entry.start
 
-  const [edits, onEdit] = useEdits(entry, game)
+  const { edits, change: onEdit, undo } = useEdits(entry, game)
   const clips = useMemo(() => (game && edits ? clipsOf(game, edits) : []), [game, edits])
   const [won, setWon] = useState<Record<number, string>>({})
 
   const box = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
   const firstPick = clips.find((c) => c.on) ?? clips[0]
-  const youtube = useYouTube(box, entry.video, file || !game || !firstPick ? null : start + sinceStart(game, firstPick.from))
+  const youtube = useYouTube(box, entry.video, game && firstPick ? start + sinceStart(game, firstPick.from) : null, !!file)
   const local = useFile(element, file)
   const player = file ? local : youtube
   const cut = useCut(game, clips, start, player, () => {
@@ -75,16 +76,14 @@ export function Match({ show }: { show: Showing }) {
 
   // Changing clips
   const clip = cut.clip ?? firstPick ?? null
+  const midway = useRef(false)
   const moveEdge = (edge: 'from' | 'to', t: number, settled: boolean) => {
-    if (!game || !clip) return
-    const after = { id: clip.id, from: clip.from, to: clip.to }
-    onEdit((e) => {
-      const next = trim(game, e, clip, edge, t)
-      const [from, to] = next.trims[clip.id] ?? next.own[clip.id] ?? [clip.from, clip.to]
-      Object.assign(after, { from, to })
-      return next
-    })
-    cut.moved(after, edge, settled)
+    if (!game || !edits || !clip) return
+    const next = trim(game, edits, clip, edge, t)
+    onEdit(() => next, midway.current)
+    midway.current = !settled
+    const [from, to] = (clip.own ? next.own : next.trims)[clip.id]!
+    cut.moved({ id: clip.id, from, to }, edge, settled)
   }
   const addClip = () => {
     if (!game || !edits) return
@@ -96,6 +95,11 @@ export function Match({ show }: { show: Showing }) {
 
   // Going from game to game
   const [missing, setMissing] = useState(false)
+  useEffect(() => {
+    if (!missing) return
+    const timer = setTimeout(() => setMissing(false), 4000)
+    return () => clearTimeout(timer)
+  }, [missing])
   const [starting, setStarting] = useState(false)
   const goTo = (i: number, play = false) => {
     setMissing(i >= show.games.length)
@@ -133,6 +137,7 @@ export function Match({ show }: { show: Showing }) {
       o: () => moveEdge('to', here(), true),
       n: addClip,
       f: full,
+      'ctrl+z': undo,
     },
     !!game && player.ready,
   )
@@ -169,24 +174,6 @@ export function Match({ show }: { show: Showing }) {
           </div>
           <div className="under">
             {game ? <Bar game={game} clips={clips} current={clip?.id ?? null} ticker={cut.clock} label={label} onScrub={cut.scrub} /> : <div className="bar" />}
-            <p className="line" aria-live="polite">
-              {game && <Time ticker={cut.clock} of={game.length} />}
-              <span>
-                {loaded.state === 'failed' ? (
-                  loaded.why
-                ) : missing ? (
-                  `There was no game ${show.games.length + 1}.`
-                ) : cut.done ? (
-                  <EndLine show={show} won={won} index={index} last={last} winner={game ? names[game.winner] : ''} />
-                ) : stuck ? (
-                  'Tap the video to start it.'
-                ) : game ? (
-                  <Line {...{ game, clips, names, cut }} />
-                ) : (
-                  'Loading the match.'
-                )}
-              </span>
-            </p>
             <div className="controls" onClick={letGo} onPointerUp={letGo}>
               {cut.done && !last ? (
                 <button className="main" onClick={() => goTo(index + 1, true)}>
@@ -206,18 +193,41 @@ export function Match({ show }: { show: Showing }) {
               <button onClick={addClip} disabled={!game} title="N">
                 New clip
               </button>
+              {game && <Time ticker={cut.clock} of={game.length} />}
               {!TOUCH && (
                 <label className="volume">
-                  <span>Sound</span>
-                  <input type="range" min={0} max={100} step={5} value={Number(sound)} onChange={(e) => setSound(e.target.value)} />
+                  <Icon name="sound" />
+                  <input type="range" min={0} max={100} step={5} value={Number(sound)} onChange={(e) => setSound(e.target.value)} aria-label="Sound" />
                 </label>
               )}
               {document.fullscreenEnabled && (
-                <button onClick={full} title="F">
-                  {filled ? 'Leave full screen' : 'Full screen'}
+                <button className="square" onClick={full} title="F" aria-label={filled ? 'Leave full screen' : 'Full screen'}>
+                  <Icon name={filled ? 'small' : 'big'} />
                 </button>
               )}
             </div>
+            <p className="line" aria-live="polite">
+              <span>
+                {loaded.state === 'failed' ? (
+                  loaded.why
+                ) : missing ? (
+                  `There was no game ${show.games.length + 1}.`
+                ) : cut.done ? (
+                  <EndLine show={show} won={won} index={index} last={last} winner={game ? names[game.winner] : ''} />
+                ) : stuck ? (
+                  'Tap the video to start it.'
+                ) : game ? (
+                  <Line {...{ game, clips, names, cut }} otherwise={clip ? label(clip) : ''} />
+                ) : (
+                  'Loading the match.'
+                )}
+              </span>
+              {clip && (
+                <small>
+                  {exact(clip.from)} to {exact(clip.to)}, <b>{long(clip.to - clip.from)}</b>
+                </small>
+              )}
+            </p>
           </div>
         </div>
         {game && clip && (
@@ -225,11 +235,10 @@ export function Match({ show }: { show: Showing }) {
             game={game}
             clip={clip}
             ticker={cut.clock}
-            label={label(clip)}
             onMove={moveEdge}
             onScrub={cut.scrub}
             onPlay={() => cut.open(clip, true)}
-            onUndo={() => onEdit((e) => (clip.own ? remove(e, clip.id) : untrim(e, clip.id)))}
+            onReset={() => onEdit((e) => (clip.own ? remove(e, clip.id) : untrim(e, clip.id)))}
             onSave={() => setSaving([clip])}
           />
         )}
@@ -275,18 +284,17 @@ function Time({ ticker, of }: { ticker: Ticker; of: number }) {
   )
 }
 
-/** What you skipped to get here. Before you start, when you'd be done. */
-function Line({ game, clips, names, cut }: { game: NonNullable<Parameters<typeof between>[0]>; clips: Clip[]; names: Names; cut: ReturnType<typeof useCut> }) {
+/** What you skipped to get here. When there's nothing to say, what you're looking at. */
+function Line({ game, clips, names, cut, otherwise }: { game: Game; clips: Clip[]; names: Names; cut: CutPlayer; otherwise: string }) {
   const now = useNow()
-  if (!cut.started) return cut.length ? <>Done by {doneBy(now, cut.length)}.</> : <>Tick a fight on the card.</>
   const picked = clips.filter((c) => c.on)
-  const i = picked.findIndex((c) => c.id === cut.clip?.id)
-  if (cut.alone || i < 0) return null
-  const { when, facts } = between(game, i ? picked[i - 1]!.to : 0, picked[i]!.from, names)
-  if (!facts.length) return null
+  if (!cut.started) return <>{picked.length ? `Done by ${doneBy(now, cut.length)}.` : 'Tick a fight on the card.'}</>
+  const i = cut.alone ? -1 : picked.findIndex((c) => c.id === cut.clip?.id)
+  const skipped = i < 0 ? null : between(game, i ? picked[i - 1]!.to : 0, picked[i]!.from, names)
+  if (!skipped?.facts.length) return <>{otherwise}</>
   return (
     <>
-      <b>{when}:</b> {facts.join('. ')}.
+      <b>{skipped.when}:</b> {skipped.facts.join('. ')}.
     </>
   )
 }

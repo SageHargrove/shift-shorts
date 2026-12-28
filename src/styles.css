@@ -333,14 +333,17 @@ progress {
 .match {
   display: grid;
   /* The bar, the buttons and the clip below should fit on the screen with the picture. The card gets what's left. */
-  grid-template-columns: minmax(0, max(640px, (100vh - 384px) * 16 / 9)) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, max(680px, (100vh - 304px) * 16 / 9)) minmax(340px, 1fr);
   gap: var(--gap);
   align-items: start;
 }
 .work {
   display: grid;
-  gap: 18px;
+  gap: 8px;
   min-width: 0;
+}
+#root:has(.match) {
+  max-width: 2300px;
 }
 .stage {
   background: var(--wall);
@@ -373,15 +376,15 @@ progress {
 }
 .under {
   display: grid;
-  gap: 10px;
-  padding-top: 12px;
+  gap: 8px;
+  padding-top: 11px;
 }
 
 /* The bar and the strip under it are made of the same card as the list. */
 .bar,
 .close {
   position: relative;
-  height: 46px;
+  height: 40px;
   touch-action: none;
   user-select: none;
   cursor: pointer;
@@ -453,18 +456,24 @@ progress {
 
 .line {
   display: flex;
-  gap: 18px;
+  gap: 4px 20px;
   align-items: baseline;
-  font: 600 clamp(20px, 1.9vw, 26px)/1.2 'Barlow Condensed', sans-serif;
-  min-height: 1.2em;
+  justify-content: space-between;
+  font: 600 23px/1.2 'Barlow Condensed', sans-serif;
   color: var(--chalk-dim);
+}
+.line small {
+  font: 400 16px/1.2 'Barlow', sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .line b {
   color: var(--chalk);
   font-weight: 700;
 }
 .time {
-  font: 640 17px/1.2 'Azeret Mono Variable', ui-monospace, monospace;
+  margin-left: 6px;
+  font: 640 16px/1.2 'Azeret Mono Variable', ui-monospace, monospace;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -476,8 +485,16 @@ progress {
   gap: 8px;
   align-items: center;
 }
+.controls button {
+  padding-inline: 13px;
+}
 .controls .main {
-  min-width: 96px;
+  min-width: 84px;
+  justify-content: center;
+}
+.controls .square {
+  padding: 0;
+  width: 44px;
   justify-content: center;
 }
 .volume {
@@ -489,32 +506,13 @@ progress {
   color: var(--chalk-dim);
 }
 .volume input {
-  width: 96px;
+  width: 80px;
 }
 
 /* ---- the clip ---- */
 .trim {
   display: grid;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--edge);
-}
-.trim header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.trim h2 {
-  font-size: 22px;
-}
-.trim header p {
-  color: var(--chalk-dim);
-  font-variant-numeric: tabular-nums;
-}
-.trim header b {
-  color: var(--chalk);
+  gap: 8px;
 }
 .close {
   background: color-mix(in srgb, var(--na) 34%, var(--wall-deep));
@@ -621,15 +619,17 @@ progress {
   height: 26px;
 }
 .stage:fullscreen .line {
-  flex: 1 1 40%;
+  flex: 1 1 45%;
   min-width: 0;
   font-size: 21px;
-  white-space: nowrap;
-  overflow: hidden;
 }
-.stage:fullscreen .line > span:last-child {
+.stage:fullscreen .line > span {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage:fullscreen .line small {
+  display: none;
 }
 .stage:fullscreen .controls {
   position: absolute;
@@ -648,25 +648,20 @@ progress {
   opacity: 1;
   pointer-events: auto;
 }
-.stage.still:fullscreen .line > span:last-child,
-.stage:fullscreen .under:is(:hover, :focus-within) .line > span:last-child {
-  display: none;
-}
-.stage.still:fullscreen .line,
-.stage:fullscreen .under:is(:hover, :focus-within) .line {
-  flex: none;
+.stage:fullscreen .bar {
+  order: 1;
 }
 
 /* ---- the card with every fight ---- */
 aside {
   position: sticky;
   top: 12px;
-  max-width: 560px;
+  max-width: 640px;
 }
 .fights {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - 73px);
   padding: 18px 0 0;
 }
 .fights > * {
@@ -1059,6 +1054,10 @@ aside {
   }
   .line {
     min-height: 2.4em;
+    flex-wrap: wrap;
+  }
+  .volume {
+    margin-left: 0;
   }
   .edges > div {
     flex: 1 1 100%;
@@ -1071,8 +1070,11 @@ aside {
   }
 }
 @media (max-width: 480px) {
-  .controls > button:not(.main) {
-    padding-inline: 12px;
+  .best {
+    display: none;
+  }
+  .controls button {
+    padding-inline: 11px;
   }
 }
 @media (max-height: 480px) {

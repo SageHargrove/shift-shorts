@@ -53,7 +53,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
 
   const box = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
-  const youtube = useYouTube(box, video ?? '', !file && video ? 0 : null)
+  const youtube = useYouTube(box, video ?? '', 0, !!file)
   const local = useFile(element, file)
   const player = file ? local : youtube
 

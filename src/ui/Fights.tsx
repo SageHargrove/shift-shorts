@@ -2,10 +2,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { pickAll, pickBest, pickNone, type Clip, type Edits } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
-import { clock, type Names } from '../core/story.ts'
+import { clock, long, type Names } from '../core/story.ts'
 import { useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
-import { long } from './Trim.tsx'
 
 interface Props {
   show: Showing
@@ -38,8 +37,8 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
     const same = (e: Edits) => e.on.length === edits.on.length && e.on.every((id) => edits.on.includes(id))
     const all = pickAll(game, edits)
     return [
-      { name: 'Best 5 min', to: pickBest(game, 5, edits) },
-      { name: 'Best 10 min', to: pickBest(game, 10, edits) },
+      { name: '5 min', to: pickBest(game, 5, edits) },
+      { name: '10 min', to: pickBest(game, 10, edits) },
       { name: 'All', to: all },
       { name: 'None', to: pickNone(edits) },
     ].map((q) => ({ ...q, now: same(q.to) && (q.to === all || !same(all)) }))
@@ -94,7 +93,10 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
         <div className="quick" role="group" aria-label="Pick for me">
           {quick.map((q) => (
             <button key={q.name} aria-pressed={q.now} onClick={() => onEdit(() => q.to)}>
-              {q.name}
+              <span>
+                {/^\d/.test(q.name) && <span className="best">Best </span>}
+                {q.name}
+              </span>
             </button>
           ))}
         </div>

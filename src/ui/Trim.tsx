@@ -2,7 +2,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { reach, type Clip } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
-import { clock } from '../core/story.ts'
+import { exact } from '../core/story.ts'
 import { letGo } from './letGo.ts'
 import { useTick, type Ticker } from './ticker.ts'
 
@@ -10,22 +10,18 @@ interface Props {
   game: Game
   clip: Clip
   ticker: Ticker
-  label: string
   onMove: (edge: 'from' | 'to', t: number, settled: boolean) => void
   onScrub: (t: number, settled: boolean) => void
   onPlay: () => void
   /** Puts the edges back, or removes a clip made by hand. */
-  onUndo: () => void
+  onReset: () => void
   onSave: () => void
 }
 
 /** Seconds shown on each side of the clip, so there is somewhere to drag to. */
 const ROOM = 20
 
-const exact = (t: number) => `${clock(t)}.${Math.floor((Math.abs(t) % 1) * 10 + 1e-6)}`
-export const long = (s: number) => (s < 59.95 ? `${Math.round(s * 10) / 10} s` : clock(s))
-
-export function Trim({ game, clip, ticker, label, onMove, onScrub, onPlay, onUndo, onSave }: Props) {
+export function Trim({ game, clip, ticker, onMove, onScrub, onPlay, onReset, onSave }: Props) {
   const t = useTick(ticker)
   const track = useRef<HTMLDivElement>(null)
   // The view stands still while something is dragged, or the edge would run away from the finger.
@@ -52,7 +48,8 @@ export function Trim({ game, clip, ticker, label, onMove, onScrub, onPlay, onUnd
       if (e.currentTarget.hasPointerCapture(e.pointerId)) act(read(e), false)
     },
     onPointerUp(e: PointerEvent) {
-      if (!held) return
+      // The edges sit inside the strip, so letting go of one passes by here twice.
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
       act(read(e), true)
       setHeld(null)
     },
@@ -90,16 +87,8 @@ export function Trim({ game, clip, ticker, label, onMove, onScrub, onPlay, onUnd
       {by < 0 ? '−1 s' : '+1 s'}
     </button>
   )
-  const undo = clip.own ? 'Remove' : 'Undo'
-
   return (
     <section className="trim" aria-label="This clip" onClick={letGo}>
-      <header>
-        <h2>{label}</h2>
-        <p>
-          {exact(clip.from)} to {exact(clip.to)}, <b>{long(clip.to - clip.from)}</b>
-        </p>
-      </header>
       <div className="close" ref={track} {...drag(onScrub)}>
         <div className="kept" style={{ left: place(clip.from), right: `calc(100% - ${place(clip.to)})` }} />
         {game.deaths
@@ -122,7 +111,7 @@ export function Trim({ game, clip, ticker, label, onMove, onScrub, onPlay, onUnd
         </div>
         <div className="middle">
           <button onClick={onPlay}>Play clip</button>
-          {(clip.own || clip.moved.from || clip.moved.to) && <button onClick={onUndo}>{undo}</button>}
+          {(clip.own || clip.moved.from || clip.moved.to) && <button onClick={onReset}>{clip.own ? 'Remove' : 'Reset'}</button>}
           <button onClick={onSave}>Save clip</button>
         </div>
         <div role="group" aria-label="End">

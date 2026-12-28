@@ -4,11 +4,11 @@ import { useEffect, useEffectEvent } from 'react'
 export function useKeys(keys: Record<string, () => void>, on: boolean): void {
   const press = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target as HTMLElement
-    if (!on || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || document.querySelector('dialog[open]')) return
+    if (!on || e.altKey || e.defaultPrevented || document.querySelector('dialog[open]')) return
     if (target.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea')) return
     if (e.key === ' ' && target.matches('button, a, input')) return
     if (e.key.startsWith('Arrow') && target.matches('input, [role=slider]')) return
-    const act = keys[e.key.toLowerCase()]
+    const act = keys[(e.ctrlKey || e.metaKey ? 'ctrl+' : '') + e.key.toLowerCase()]
     if (!act) return
     e.preventDefault()
     act()

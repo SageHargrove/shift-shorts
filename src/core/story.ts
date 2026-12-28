@@ -12,6 +12,12 @@ export const clock = (t: number) => {
   return `${t < 0 && s ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** 9:36.4 */
+export const exact = (t: number) => `${clock(t)}.${Math.floor((Math.abs(t) % 1) * 10 + 1e-6)}`
+
+/** How long something is: "18 s", or "2:05" from a minute on. */
+export const long = (s: number) => (s < 59.95 ? `${Math.round(s * 10) / 10} s` : clock(s))
+
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const list = (parts: string[]) => (parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`)
 

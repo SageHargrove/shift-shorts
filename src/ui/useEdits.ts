@@ -1,5 +1,5 @@
 /** Your picks and trims for each match. They stay in this browser, so closing the page doesn't lose them. */
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { fromRanges, pickBest, readEdits, type Edits } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
 import type { Entry } from '../core/link.ts'
@@ -13,10 +13,29 @@ const nameOf = (e: Entry) => `clips:${e.match}${e.clips ? `:${e.clips.flat().joi
 
 const first = (game: Game, e: Entry): Edits => (e.clips ? fromRanges(game, e.clips) : pickBest(game, USUAL))
 
-export function useEdits(entry: Entry, game: Game | null): [Edits | null, (change: (e: Edits) => Edits) => void] {
+export interface Editing {
+  edits: Edits | null
+  /** `same` when it goes on with the last change, like the next step of a drag, so undo takes both back at once. */
+  change: (f: (e: Edits) => Edits, same?: boolean) => void
+  undo: () => void
+}
+
+export function useEdits(entry: Entry, game: Game | null): Editing {
   const name = nameOf(entry)
   const [saved] = useKept(name, '')
   const edits = useMemo(() => game && (readEdits(saved || null) ?? first(game, entry)), [saved, game, entry])
-  const change = useCallback((f: (e: Edits) => Edits) => edits && keep(name, JSON.stringify(f(edits))), [edits, name])
-  return [edits, change]
+  const past = useRef<{ name: string; edits: Edits }[]>([])
+  const change = useCallback(
+    (f: (e: Edits) => Edits, same = false) => {
+      if (!edits) return
+      if (!same) past.current.push({ name, edits })
+      keep(name, JSON.stringify(f(edits)))
+    },
+    [edits, name],
+  )
+  const undo = useCallback(() => {
+    const last = past.current.pop()
+    if (last) keep(last.name, JSON.stringify(last.edits))
+  }, [])
+  return { edits, change, undo }
 }

@@ -25,8 +25,8 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
   const clip = clips.find((c) => c.id === current) ?? null
   const list = useMemo(() => (alone && game && clip ? stretches(game, clip, start) : cut), [alone, game, clip, start, cut])
   const at = useRef(0)
-  /** Where the last jump was going, until the video gets there. */
-  const landing = useRef<{ to: number; until: number } | null>(null)
+  /** Where the last jump was going and where from, until the video gets there. */
+  const landing = useRef<{ from: number; to: number; until: number } | null>(null)
   const dragging = useRef(false)
   /** Whether it should be playing, whatever the video is still busy with. */
   const going = useRef(false)
@@ -42,9 +42,11 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
   const videoAt = (t: number) => Math.max(0, start + sinceStart(game!, t))
   const placeIn = (stretch: typeof cut, video: number) => stretch.findIndex((s) => video >= s.from - 0.1 && video < s.to)
 
+  const expect = (to: number) => (landing.current = { from: player.time(), to, until: Date.now() + 8000 })
+
   function jump(t: number, play = true) {
     const to = videoAt(t)
-    landing.current = { to, until: Date.now() + 8000 }
+    expect(to)
     clock.set(t)
     setDone(false)
     if (play) {
@@ -59,8 +61,9 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
     const video = player.time()
     const aim = landing.current
     if (aim) {
-      // Wait for the jump to land before judging where we are.
-      if (Math.abs(video - aim.to) > 3 && Date.now() < aim.until) return
+      // Wait for the jump to land before judging where we are. It can have played on a little by the time we look.
+      const landed = video > aim.to - 3 && video < aim.to + (aim.from > aim.to ? 3 : 30)
+      if (!landed && Date.now() < aim.until) return
       landing.current = null
     }
     const t = clockAt(game, video - start)
@@ -81,7 +84,7 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
         onEnd()
       }
     } else if ('seek' in move) {
-      landing.current = { to: move.seek, until: Date.now() + 8000 }
+      expect(move.seek)
       player.play(move.seek)
     }
   })

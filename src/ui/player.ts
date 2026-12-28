@@ -80,10 +80,10 @@ function problem(code: number): string {
 }
 
 /**
- * YouTube, inside `box`. The player is made once, starting at `at`. A game in another video is loaded into the same
- * player, because a new one would need a new tap on a phone.
+ * YouTube, inside `box`. The player is made once, as soon as `at` says where to start. A game in another video is loaded
+ * into the same player, because a new one would need a new tap on a phone. `off` takes it away.
  */
-export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string, at: number | null): Player {
+export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string, at: number | null, off = false): Player {
   const yt = useRef<YTPlayer | null>(null)
   const showing = useRef('')
   const settling = useRef(0)
@@ -92,7 +92,9 @@ export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string,
   const [error, setError] = useState<string | null>(null)
   const wanted = useRef({ video, at })
   wanted.current = { video, at }
-  const go = !!video && at !== null
+  const begun = useRef(false)
+  begun.current = !off && !!video && (begun.current || at !== null)
+  const go = begun.current
 
   useEffect(() => {
     if (!go || !box.current) return
