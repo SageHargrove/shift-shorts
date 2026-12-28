@@ -63,9 +63,9 @@ export function parseClock(text: string): number | null {
   return a * 3600 + b * 60 + c
 }
 
-/** Where the game starts in the video, from one look at the clock on screen. */
+/** Where the game starts in the video, from one look at the clock on screen. It shows whole seconds, so it's half a second late on average. */
 export function startFrom(game: Pick<Game, 'pauses'>, video: number, onScreen: number): number {
-  return Math.round((video - sinceStart(game, onScreen)) * 10) / 10
+  return Math.round((video - sinceStart(game, onScreen) - 0.5) * 10) / 10
 }
 
 /** 588-612.5_900-931 */

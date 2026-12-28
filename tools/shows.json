@@ -11,13 +11,14 @@
         "games": [
           {
             "match": 156392407,
-            "start": 1000,
+            "start": 998.9,
             "left": "OT",
             "right": "AUSKR",
             "twitch": {
               "video": "v2961968054",
-              "start": 1448.1
-            }
+              "start": 1447.8
+            },
+            "pauses": [232.6]
           }
         ]
       },
@@ -28,23 +29,24 @@
         "games": [
           {
             "match": 156407343,
-            "start": 670,
+            "start": 669,
             "left": "AUSKR",
             "right": "Team Focus",
             "twitch": {
               "video": "v2961968054",
-              "start": 5486.2
+              "start": 5485.6
             }
           },
           {
             "match": 156423701,
-            "start": 4052,
+            "start": 4050.9,
             "left": "Team Focus",
             "right": "AUSKR",
             "twitch": {
               "video": "v2961968054",
-              "start": 9664.3
-            }
+              "start": 9665.1
+            },
+            "pauses": [96.6, 36]
           }
         ]
       }
@@ -62,12 +64,12 @@
         "games": [
           {
             "match": 155550974,
-            "start": 1435,
+            "start": 1434.5,
             "left": "Kastalia",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2960648586",
-              "start": 2304.5
+              "start": 2304.4
             }
           }
         ]
@@ -79,13 +81,14 @@
         "games": [
           {
             "match": 155582309,
-            "start": 909,
+            "start": 907.5,
             "left": "Leviathan",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2960648586",
-              "start": 6290.6
-            }
+              "start": 6288.6
+            },
+            "pauses": [23, 105]
           },
           {
             "match": 155605424,
@@ -94,7 +97,7 @@
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2960648586",
-              "start": 9412.4
+              "start": 9412.1
             }
           }
         ]
@@ -106,7 +109,7 @@
         "games": [
           {
             "match": 155639809,
-            "start": 1237,
+            "start": 1236,
             "left": "New Legacy",
             "right": "Cloud9",
             "twitch": {
@@ -123,22 +126,23 @@
         "games": [
           {
             "match": 155670384,
-            "start": 976,
+            "start": 974.7,
             "left": "YFP",
             "right": "Cloud9",
             "twitch": {
               "video": "v2960648586",
-              "start": 17857.1
-            }
+              "start": 17856.4
+            },
+            "pauses": [56.3, 7.2, 26.7]
           },
           {
             "match": 155691241,
-            "start": 2894,
+            "start": 2893.5,
             "left": "YFP",
             "right": "Cloud9",
             "twitch": {
               "video": "v2960648586",
-              "start": 20417.6
+              "start": 20417.4
             }
           }
         ]
@@ -157,13 +161,14 @@
         "games": [
           {
             "match": 152306952,
-            "start": 978,
+            "start": 977,
             "left": "OT",
             "right": "Team Focus",
             "twitch": {
               "video": "v2955482993",
-              "start": 1464.5
-            }
+              "start": 1464.8
+            },
+            "pauses": [407.6]
           }
         ]
       },
@@ -174,22 +179,23 @@
         "games": [
           {
             "match": 152324662,
-            "start": 709,
+            "start": 707.8,
             "left": "AUSKR",
             "right": "Team Focus",
             "twitch": {
               "video": "v2955482993",
               "start": 5937.1
-            }
+            },
+            "pauses": [240.5, 10.3]
           },
           {
             "match": 152343093,
-            "start": 4244,
+            "start": 4242.5,
             "left": "AUSKR",
             "right": "Team Focus",
             "twitch": {
               "video": "v2955482993",
-              "start": 10374.7
+              "start": 10374.3
             }
           }
         ]
@@ -208,13 +214,14 @@
         "games": [
           {
             "match": 151515556,
-            "start": 1475,
+            "start": 1473,
             "left": "Kastalia",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2954139765",
-              "start": 307.5
-            }
+              "start": 306.9
+            },
+            "pauses": [24.5, 36.7, 32.5]
           }
         ]
       },
@@ -225,22 +232,23 @@
         "games": [
           {
             "match": 151543724,
-            "start": 923,
+            "start": 921.9,
             "left": "Buff Enjoyers",
             "right": "Leviathan",
             "twitch": {
               "video": "v2954139765",
-              "start": 4343.5
-            }
+              "start": 4343.4
+            },
+            "pauses": [41.2]
           },
           {
             "match": 151564134,
-            "start": 3675,
+            "start": 3674.5,
             "left": "Buff Enjoyers",
             "right": "Leviathan",
             "twitch": {
               "video": "v2954139765",
-              "start": 7425.5
+              "start": 7425.1
             }
           }
         ]
@@ -252,12 +260,12 @@
         "games": [
           {
             "match": 151593353,
-            "start": 1382,
+            "start": 1381.5,
             "left": "NTMR",
             "right": "YFP",
             "twitch": {
               "video": "v2954139765",
-              "start": 11859.5
+              "start": 11859.6
             }
           }
         ]
@@ -269,22 +277,22 @@
         "games": [
           {
             "match": 151622057,
-            "start": 1068,
+            "start": 1067.5,
             "left": "YFP",
             "right": "Cloud9",
             "twitch": {
               "video": "v2954139765",
-              "start": 15916.5
+              "start": 15917.4
             }
           },
           {
             "match": 151652821,
-            "start": 4706,
+            "start": 4705.5,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2954139765",
-              "start": 20035.5
+              "start": 20036.1
             }
           }
         ]
@@ -303,13 +311,14 @@
         "games": [
           {
             "match": 148439288,
-            "start": 985,
+            "start": 982.1,
             "left": "Glorp Stone",
             "right": "AUSKR",
             "twitch": {
               "video": "v2948758700",
-              "start": 1812.5
-            }
+              "start": 1811.1
+            },
+            "pauses": [341.6, 35, 7.6, 77.6, 107.5]
           }
         ]
       },
@@ -320,22 +329,22 @@
         "games": [
           {
             "match": 148454807,
-            "start": 546,
+            "start": 545,
             "left": "OT",
             "right": "AUSKR",
             "twitch": {
               "video": "v2948758700",
-              "start": 6033.6
+              "start": 6033.3
             }
           },
           {
             "match": 148469221,
-            "start": 3557,
+            "start": 3555.9,
             "left": "OT",
             "right": "AUSKR",
             "twitch": {
               "video": "v2948758700",
-              "start": 9815.5
+              "start": 9814.3
             }
           }
         ]
@@ -354,13 +363,14 @@
         "games": [
           {
             "match": 147644504,
-            "start": 1497,
+            "start": 1496.3,
             "left": "Kastalia",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2947391973",
-              "start": 2204.5
-            }
+              "start": 2204.6
+            },
+            "pauses": [55.5, 61.3]
           }
         ]
       },
@@ -371,32 +381,32 @@
         "games": [
           {
             "match": 147674328,
-            "start": 1102,
+            "start": 1101.8,
             "left": "Kastalia",
             "right": "Leviathan",
             "twitch": {
               "video": "v2947391973",
-              "start": 6324.5
+              "start": 6325.1
             }
           },
           {
             "match": 147697564,
-            "start": 4118,
+            "start": 4117.8,
             "left": "Kastalia",
             "right": "Leviathan",
             "twitch": {
               "video": "v2947391973",
-              "start": 9683.5
+              "start": 9683.6
             }
           },
           {
             "match": 147726071,
-            "start": 7971,
+            "start": 7970.5,
             "left": "Kastalia",
             "right": "Leviathan",
             "twitch": {
               "video": "v2947391973",
-              "start": 13839.6
+              "start": 13840.1
             }
           }
         ]
@@ -408,13 +418,14 @@
         "games": [
           {
             "match": 147754097,
-            "start": 1121,
+            "start": 1119.9,
             "left": "NTMR",
             "right": "YFP",
             "twitch": {
               "video": "v2947391973",
-              "start": 17623.5
-            }
+              "start": 17623.3
+            },
+            "pauses": [52.6]
           }
         ]
       },
@@ -425,22 +436,23 @@
         "games": [
           {
             "match": 147787526,
-            "start": 1443,
+            "start": 1441.5,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2947391973",
-              "start": 21909.5
-            }
+              "start": 21908.9
+            },
+            "pauses": [129.8, 27.5]
           },
           {
             "match": 147812257,
-            "start": 4358,
+            "start": 4357.5,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2947391973",
-              "start": 25131.5
+              "start": 25131.4
             }
           }
         ]
@@ -459,13 +471,14 @@
         "games": [
           {
             "match": 144477461,
-            "start": 1049,
+            "start": 1047.9,
             "left": "OT",
             "right": "Ego",
             "twitch": {
               "video": "v2942087989",
-              "start": 1924.5
-            }
+              "start": 1924.1
+            },
+            "pauses": [333.6]
           }
         ]
       },
@@ -476,32 +489,34 @@
         "games": [
           {
             "match": 144492230,
-            "start": 698,
+            "start": 696,
             "left": "AUSKR",
             "right": "OT",
             "twitch": {
               "video": "v2942087989",
-              "start": 5660.5
-            }
+              "start": 5660.1
+            },
+            "pauses": [142.5, 50.1, 25.1, 51.5]
           },
           {
             "match": 144508467,
-            "start": 3804,
+            "start": 3802.3,
             "left": "AUSKR",
             "right": "OT",
             "twitch": {
               "video": "v2942087989",
-              "start": 9678.5
-            }
+              "start": 9678.6
+            },
+            "pauses": [58.6, 166.3]
           },
           {
             "match": 144525386,
-            "start": 6916,
+            "start": 6914.7,
             "left": "AUSKR",
             "right": "OT",
             "twitch": {
               "video": "v2942087989",
-              "start": 13475.5
+              "start": 13475.3
             }
           }
         ]
@@ -520,13 +535,14 @@
         "games": [
           {
             "match": 143684336,
-            "start": 2019,
+            "start": 2017.6,
             "left": "Kastalia",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2940676750",
-              "start": 2958.5
-            }
+              "start": 2958.4
+            },
+            "pauses": [16.7]
           }
         ]
       },
@@ -537,33 +553,35 @@
         "games": [
           {
             "match": 143715272,
-            "start": 1206,
+            "start": 1204.5,
             "left": "Buff Enjoyers",
             "right": "Leviathan",
             "twitch": {
               "video": "v2940676750",
-              "start": 7176.5
+              "start": 7176.9
             }
           },
           {
             "match": 143741712,
-            "start": 4664,
+            "start": 4663.2,
             "left": "Buff Enjoyers",
             "right": "Leviathan",
             "twitch": {
               "video": "v2940676750",
-              "start": 11147.5
-            }
+              "start": 11148.1
+            },
+            "pauses": [26.2]
           },
           {
             "match": 143765824,
-            "start": 7753,
+            "start": 7751.1,
             "left": "Leviathan",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2940676750",
-              "start": 14815.5
-            }
+              "start": 14814.9
+            },
+            "pauses": [64.7, 55.2, 9.8]
           }
         ]
       },
@@ -574,13 +592,14 @@
         "games": [
           {
             "match": 143802104,
-            "start": 1027,
+            "start": 1025.9,
             "left": "YFP",
             "right": "NTMR",
             "twitch": {
               "video": "v2940676750",
-              "start": 20115.5
-            }
+              "start": 20115.3
+            },
+            "pauses": [235.6]
           }
         ]
       },
@@ -591,22 +610,22 @@
         "games": [
           {
             "match": 143834373,
-            "start": 1239,
+            "start": 1238.5,
             "left": "YFP",
             "right": "Cloud9",
             "twitch": {
               "video": "v2940676750",
-              "start": 24576.5
+              "start": 24576.9
             }
           },
           {
             "match": 143856448,
-            "start": 3811,
+            "start": 3810.5,
             "left": "YFP",
             "right": "Cloud9",
             "twitch": {
               "video": "v2940676750",
-              "start": 27667.5
+              "start": 27668.4
             }
           }
         ]
@@ -625,13 +644,14 @@
         "games": [
           {
             "match": 140616789,
-            "start": 1101,
+            "start": 1099.9,
             "left": "AUSKR",
             "right": "Pig8",
             "twitch": {
               "video": "v2934752630",
-              "start": 1587.5
-            }
+              "start": 1587.8
+            },
+            "pauses": [271.6]
           }
         ]
       },
@@ -642,33 +662,35 @@
         "games": [
           {
             "match": 140632375,
-            "start": 783,
+            "start": 781.9,
             "left": "OT",
             "right": "AUSKR",
             "twitch": {
               "video": "v2934752630",
-              "start": 5884.6
+              "start": 5884.1
             }
           },
           {
             "match": 140646694,
-            "start": 3460,
+            "start": 3458.3,
             "left": "OT",
             "right": "AUSKR",
             "twitch": {
               "video": "v2934752630",
-              "start": 9595.5
-            }
+              "start": 9594.8
+            },
+            "pauses": [69.5, 46.3, 19.5]
           },
           {
             "match": 140662219,
-            "start": 6426,
+            "start": 6424.9,
             "left": "AUSKR",
             "right": "OT",
             "twitch": {
               "video": "v2934752630",
-              "start": 13109.5
-            }
+              "start": 13109.8
+            },
+            "pauses": [271.6]
           }
         ]
       }
@@ -686,12 +708,12 @@
         "games": [
           {
             "match": 139846567,
-            "start": 1611,
+            "start": 1610.5,
             "left": "Kastalia",
             "right": "Leviathan",
             "twitch": {
               "video": "v2932692487",
-              "start": 2531.5
+              "start": 2531.6
             }
           }
         ]
@@ -703,22 +725,23 @@
         "games": [
           {
             "match": 139878037,
-            "start": 2200,
+            "start": 2199.3,
             "left": "Buff Enjoyers",
             "right": "Leviathan",
             "twitch": {
               "video": "v2932692487",
-              "start": 7567.5
-            }
+              "start": 7567.9
+            },
+            "pauses": [75.2, 126.5]
           },
           {
             "match": 139909077,
-            "start": 6045,
+            "start": 6044.5,
             "left": "Leviathan",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2932692487",
-              "start": 12053.5
+              "start": 12054.4
             }
           }
         ]
@@ -730,12 +753,12 @@
         "games": [
           {
             "match": 139939172,
-            "start": 1244,
+            "start": 1243.5,
             "left": "Aimerz+",
             "right": "YFP",
             "twitch": {
               "video": "v2932692487",
-              "start": 16243.5
+              "start": 16244.4
             }
           }
         ]
@@ -747,32 +770,33 @@
         "games": [
           {
             "match": 139972372,
-            "start": 1411,
+            "start": 1409.6,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2932692487",
-              "start": 20645.5
-            }
+              "start": 20645.6
+            },
+            "pauses": [60.7]
           },
           {
             "match": 139999621,
-            "start": 4613,
+            "start": 4612.5,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2932692487",
-              "start": 24245.5
+              "start": 24246.6
             }
           },
           {
             "match": 140025286,
-            "start": 7533,
+            "start": 7532.5,
             "left": "YFP",
             "right": "Cloud9",
             "twitch": {
               "video": "v2932692487",
-              "start": 27851.5
+              "start": 27852.1
             }
           }
         ]
@@ -791,13 +815,14 @@
         "games": [
           {
             "match": 136566543,
-            "start": 397,
+            "start": 395.9,
             "left": "Dog6",
             "right": "OT",
             "twitch": {
               "video": "v2927465485",
-              "start": 1191.6
-            }
+              "start": 1191.1
+            },
+            "pauses": [941.5, 27]
           }
         ]
       },
@@ -808,33 +833,34 @@
         "games": [
           {
             "match": 136585273,
-            "start": 612,
+            "start": 611,
             "left": "AUSKR",
             "right": "OT",
             "twitch": {
               "video": "v2927465485",
-              "start": 5899.6
+              "start": 5899.8
             }
           },
           {
             "match": 136601983,
-            "start": 3869,
+            "start": 3867.9,
             "left": "AUSKR",
             "right": "OT",
             "twitch": {
               "video": "v2927465485",
-              "start": 9865.5
+              "start": 9865.8
             }
           },
           {
             "match": 136618648,
-            "start": 6742,
+            "start": 6740.9,
             "left": "OT",
             "right": "AUSKR",
             "twitch": {
               "video": "v2927465485",
-              "start": 13458.6
-            }
+              "start": 13458.1
+            },
+            "pauses": [110.6]
           }
         ]
       }
@@ -852,12 +878,12 @@
         "games": [
           {
             "match": 135703465,
-            "start": 1571,
+            "start": 1570.5,
             "left": "Buff Enjoyers",
             "right": "Kastalia",
             "twitch": {
               "video": "v2926133475",
-              "start": 2603.5
+              "start": 2603.4
             }
           }
         ]
@@ -869,13 +895,14 @@
         "games": [
           {
             "match": 135739176,
-            "start": 1155,
+            "start": 1154,
             "left": "Buff Enjoyers",
             "right": "Leviathan",
             "twitch": {
               "video": "v2926133475",
-              "start": 7059.5
-            }
+              "start": 7060.4
+            },
+            "pauses": [35.2]
           },
           {
             "match": 135772053,
@@ -884,18 +911,19 @@
             "right": "Leviathan",
             "twitch": {
               "video": "v2926133475",
-              "start": 11190.5
+              "start": 11190.9
             }
           },
           {
             "match": 135801973,
-            "start": 7949,
+            "start": 7948,
             "left": "Leviathan",
             "right": "Buff Enjoyers",
             "twitch": {
               "video": "v2926133475",
-              "start": 14905.5
-            }
+              "start": 14906.6
+            },
+            "pauses": [25.1]
           }
         ]
       },
@@ -906,13 +934,14 @@
         "games": [
           {
             "match": 135842221,
-            "start": 1264,
+            "start": 1263.5,
             "left": "Aimerz+",
             "right": "YFP",
             "twitch": {
               "video": "v2926133475",
-              "start": 19628.6
-            }
+              "start": 19628.9
+            },
+            "pauses": [42]
           }
         ]
       },
@@ -923,22 +952,22 @@
         "games": [
           {
             "match": 135874317,
-            "start": 1082,
+            "start": 1081.5,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2926133475",
-              "start": 23386.6
+              "start": 23386.9
             }
           },
           {
             "match": 135900348,
-            "start": 3765,
+            "start": 3764.5,
             "left": "Cloud9",
             "right": "YFP",
             "twitch": {
               "video": "v2926133475",
-              "start": 26640.5
+              "start": 26640.9
             }
           }
         ]
@@ -957,7 +986,7 @@
         "games": [
           {
             "match": 132204644,
-            "start": 813,
+            "start": 811.4,
             "left": "OT",
             "right": "Pig8"
           }
@@ -970,19 +999,20 @@
         "games": [
           {
             "match": 132221982,
-            "start": 231,
+            "start": 229.4,
             "left": "AUSKR",
             "right": "OT"
           },
           {
             "match": 132243603,
-            "start": 4188,
+            "start": 4187,
             "left": "AUSKR",
-            "right": "OT"
+            "right": "OT",
+            "pauses": [180.5, 13.8]
           },
           {
             "match": 132266905,
-            "start": 7754,
+            "start": 7753,
             "left": "AUSKR",
             "right": "OT"
           }
@@ -1002,7 +1032,7 @@
         "games": [
           {
             "match": 131339108,
-            "start": 1616,
+            "start": 1615.5,
             "left": "Kastalia",
             "right": "Buff Enjoyers"
           }
@@ -1015,19 +1045,20 @@
         "games": [
           {
             "match": 131372855,
-            "start": 901,
+            "start": 899.5,
             "left": "Buff Enjoyers",
-            "right": "Leviathan"
+            "right": "Leviathan",
+            "pauses": [8.2, 38.7, 35.3]
           },
           {
             "match": 131404823,
-            "start": 4615,
+            "start": 4614.5,
             "left": "Leviathan",
             "right": "Buff Enjoyers"
           },
           {
             "match": 131432548,
-            "start": 7842,
+            "start": 7841,
             "left": "Buff Enjoyers",
             "right": "Leviathan"
           }
@@ -1040,7 +1071,7 @@
         "games": [
           {
             "match": 131470384,
-            "start": 1048,
+            "start": 1047.5,
             "left": "YFP",
             "right": "Pulsar Esports"
           }
@@ -1059,9 +1090,10 @@
           },
           {
             "match": 131528730,
-            "start": 3548,
+            "start": 3547,
             "left": "Melee Creeps",
-            "right": "Pulsar Esports"
+            "right": "Pulsar Esports",
+            "pauses": [19]
           }
         ]
       }
@@ -1079,9 +1111,10 @@
         "games": [
           {
             "match": 126695015,
-            "start": 1559,
+            "start": 1557.9,
             "left": "Leviathan",
-            "right": "Kastalia"
+            "right": "Kastalia",
+            "pauses": [87.6, 236.8]
           }
         ]
       },
@@ -1092,13 +1125,14 @@
         "games": [
           {
             "match": 126740473,
-            "start": 1488,
+            "start": 1486.9,
             "left": "Leviathan",
-            "right": "Buff Enjoyers"
+            "right": "Buff Enjoyers",
+            "pauses": [412.6, 91.5]
           },
           {
             "match": 126786518,
-            "start": 5991,
+            "start": 5990,
             "left": "Leviathan",
             "right": "Buff Enjoyers"
           }
@@ -1111,7 +1145,7 @@
         "games": [
           {
             "match": 126823012,
-            "start": 1226,
+            "start": 1225.5,
             "left": "Requiem",
             "right": "YFP"
           }
@@ -1124,15 +1158,17 @@
         "games": [
           {
             "match": 126859006,
-            "start": 962,
+            "start": 961.5,
             "left": "Melee Creeps",
-            "right": "YFP"
+            "right": "YFP",
+            "pauses": [42.5, 95]
           },
           {
             "match": 126889709,
-            "start": 3869,
+            "start": 3868.5,
             "left": "Melee Creeps",
-            "right": "YFP"
+            "right": "YFP",
+            "pauses": [63.2]
           }
         ]
       }

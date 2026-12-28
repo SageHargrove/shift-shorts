@@ -67,10 +67,8 @@ describe('finding the games', () => {
     const out: Look[] = []
     for (let at = start - 120.3; at < end + 200 && at < until; at += 4) {
       let clock: number | null = null
-      if (at >= start && at <= end) {
-        clock = Math.floor(at - start)
-        for (const p of g.pauses) if (sinceStart(g, p.t) < at - start) clock = Math.floor(Math.max(p.t, clock - p.d))
-      } else if (at > end + 40 && at < end + 52) clock = 700
+      if (at >= start && at <= end) clock = Math.floor(clockAt(g, at - start))
+      else if (at > end + 40 && at < end + 52) clock = 700
       out.push({ at, clock, number: numbers[out.length % numbers.length] ?? number })
     }
     return out

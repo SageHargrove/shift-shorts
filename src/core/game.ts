@@ -119,7 +119,8 @@ export function readGame(record: MatchRecord): Game {
       .sort((a, b) => a.t - b.t),
     pauses: (m.match_pauses ?? [])
       .filter((p) => p.pause_duration_s > 0)
-      .map((p) => ({ t: p.game_time_s, d: p.pause_duration_s }))
+      // The record drops the fraction. In 42 pauses timed on the broadcast that was half a second on average.
+      .map((p) => ({ t: p.game_time_s, d: p.pause_duration_s + 0.5 }))
       .sort((a, b) => a.t - b.t),
   }
 }

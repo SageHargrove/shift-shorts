@@ -4,7 +4,8 @@
  *   npm run library
  *
  * tools/shows.json is the list kept by hand: which video a match is in, and the second its clock starts. The same for the
- * show's own broadcast on Twitch, where clips can be cut from.
+ * show's own broadcast on Twitch, where clips can be cut from. `pauses` is how long each pause really was, timed on the
+ * clock in the video, because the match record only has whole seconds.
  * Match records come from deadlock-api.com and are kept in .records, so a second run is instant.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,7 +22,7 @@ interface Listed {
     region: Round['region']
     stage: Round['stage']
     video: string
-    games: { match: number; start: number; left: string; right: string; video?: string; twitch?: Place }[]
+    games: { match: number; start: number; left: string; right: string; video?: string; twitch?: Place; pauses?: number[] }[]
   }[]
 }
 
@@ -57,6 +58,11 @@ for (const s of listed) {
       try {
         const raw = await record(g.match)
         game = readGame(raw)
+        g.pauses?.forEach((d, i) => {
+          const pause = game.pauses[i]
+          if (pause && Math.abs(d - pause.d) <= 1) pause.d = d
+          else problems.push(`${s.name}: pause ${i + 1} of game ${g.match} can't be ${d} s`)
+        })
         for (const p of raw.match_info.players) {
           const known = p.account_id && teamOf[p.account_id]
           if (p.account_id && (!known || known.date <= s.date)) teamOf[p.account_id] = { date: s.date, team: p.team === 1 ? g.right : g.left }

@@ -6,9 +6,10 @@ import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord 
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
 import { clipAt, follow, lengthOf, step, stops } from './playback.ts'
 import { clock, inHours, neutral, outcome, type Names } from './story.ts'
+import type { Show } from '../ui/data.ts'
 
-const real = (id: number) =>
-  readGame(JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url), 'utf8')) as MatchRecord)
+const json = <T>(path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T
+const real = (id: number) => readGame(json<MatchRecord>(`./fixtures/${id}.json`))
 
 /** A small made-up game. Slots 1 to 6 are the Hidden King's side, 7 to 12 the Archmother's. */
 function game(over: Partial<Game> = {}): Game {
@@ -70,7 +71,27 @@ describe('the clock', () => {
     [1855, '13:10'],
   ])('puts video second %i at %s in a real game with three pauses', (video, onScreen) => {
     const g = real(155670384)
-    expect(Math.abs(startFrom(g, video, parseClock(onScreen)!) - 976)).toBeLessThanOrEqual(1)
+    expect(Math.abs(startFrom(g, video, parseClock(onScreen)!) - 974.7)).toBeLessThanOrEqual(1)
+  })
+
+  test('a pause was a bit longer than the record says', () => {
+    expect(real(155670384).pauses).toEqual([{ t: 60, d: 56.5 }, { t: 60, d: 7.5 }, { t: 177, d: 26.5 }])
+  })
+
+  // Every video in the list was stopped at a few places to read its clock: "1203=4:43 1633=9:57".
+  const seen = json<Record<string, Record<string, string>>>('./fixtures/clocks.json')
+  const listed = json<{ shows: Show[] }>('../../public/shows.json').shows.flatMap((s) => s.rounds.flatMap((r) => r.games))
+  test.each(listed)('says what the videos of game $match say', ({ match, video, start, twitch }) => {
+    const g = json<Game>(`../../public/games/${match}.json`)
+    for (const place of [{ video, start }, ...(twitch ? [twitch] : [])]) {
+      const looks = seen[match]![place.video]!.split(' ').map((x) => x.split('='))
+      expect(looks.length).toBeGreaterThan(1)
+      for (const [at, says] of looks) {
+        const into = clockAt(g, Number(at) - place.start) - parseClock(says!)!
+        expect(into, `${place.video} at ${at}`).toBeGreaterThan(-0.4)
+        expect(into, `${place.video} at ${at}`).toBeLessThan(1.4)
+      }
+    }
   })
 })
 
@@ -324,7 +345,7 @@ describe('playing the picks', () => {
     const g = real(152343093)
     const s = stops(g, clipsOf(g, pickBest(g, 10)), 4244)
     for (let i = 1; i < s.length; i++) expect(s[i]!.from).toBeGreaterThan(s[i - 1]!.to)
-    expect(s.at(-1)!.to).toBe(4244 + g.length + 340)
+    expect(s.at(-1)!.to).toBe(4244 + sinceStart(g, g.length))
     // Two that are close together play as one, so it's never shorter than the clips.
     expect(lengthOf(s)).toBeGreaterThanOrEqual(seconds(best(g, 10)) - 1)
   })
