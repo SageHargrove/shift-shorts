@@ -1215,6 +1215,16 @@ aside {
   display: grid;
   gap: 18px;
 }
+/* As wide as its column, and in view while you use the buttons further down. */
+.bench .screen {
+  justify-self: stretch;
+  margin-inline: 0;
+  max-height: none;
+}
+.bench .screen:not(.reading) {
+  position: sticky;
+  top: 12px;
+}
 .bench .button {
   justify-self: start;
 }
@@ -1265,6 +1275,22 @@ aside {
   align-content: start;
 }
 
+@media (max-width: 980px) {
+  .bench {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bench .screen {
+    order: -1;
+  }
+  .bench .screen:not(.reading) {
+    top: 0;
+    z-index: 5;
+    width: min(100%, 98vh);
+    align-self: center;
+  }
+}
 @media (max-width: 1080px) {
   .match {
     grid-template-columns: 1fr;
@@ -1291,12 +1317,8 @@ aside {
 }
 @media (max-width: 760px) {
   .hero,
-  .bench,
   .options {
     grid-template-columns: 1fr;
-  }
-  .bench .screen {
-    order: -1;
   }
   /* The picture stays at the top while you go down the list, so a tap on a fight shows it. */
   .match {
