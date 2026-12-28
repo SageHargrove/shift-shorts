@@ -459,8 +459,9 @@ progress {
   border: 3px solid var(--print);
 }
 .tip {
+  /* Under the bar, because nothing may cover YouTube's player. */
   position: absolute;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 6px);
   transform: translateX(-50%);
   padding: 6px 10px;
   border-radius: 4px;
@@ -1147,6 +1148,12 @@ aside {
   }
   .options canvas {
     max-height: 40vh;
+  }
+}
+@media (hover: none) {
+  /* A finger would hide it, and the clock and the line under the bar say the same. */
+  .tip {
+    display: none;
   }
 }
 @media (max-width: 480px) {
