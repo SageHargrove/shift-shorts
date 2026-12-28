@@ -1087,7 +1087,21 @@ aside {
   .bench .screen {
     order: -1;
   }
-  .match .screen {
+  /* The picture stays at the top while you go down the list, so a tap on a fight shows it. */
+  .match {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .work,
+  .stage:not(:fullscreen) {
+    display: contents;
+  }
+  .stage:not(:fullscreen) .screen {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     margin: 0 calc(-1 * var(--gap));
     border-radius: 0;
   }
@@ -1095,14 +1109,29 @@ aside {
     min-height: 2.4em;
     flex-wrap: wrap;
   }
+  .time {
+    margin-left: 0;
+  }
+  .controls .square {
+    margin-left: auto;
+  }
   .volume {
     margin-left: 0;
   }
   .edges > div {
     flex: 1 1 100%;
   }
+  .edges .middle {
+    order: 1;
+  }
   .edges span {
     width: 3em;
+  }
+  aside {
+    margin-top: 12px;
+  }
+  .rows {
+    max-height: none;
   }
   .options canvas {
     max-height: 40vh;

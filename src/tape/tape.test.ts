@@ -101,7 +101,19 @@ describe('finding the games', () => {
   test('a match nobody has a record of is left for you to type in', async () => {
     const { found, unread } = await findGames(looks(game, 500), () => Promise.reject(new Error('No.')))
     expect(found).toEqual([])
-    expect(startOf(game, unread[0]!.looks as Parameters<typeof startOf>[1], 1800)).toBeCloseTo(500, 0)
+    expect(unread[0]!.guess).toBe(game.id)
+    expect(startOf(game, unread[0]!.looks, 1800)).toBeCloseTo(500, 0)
+  })
+
+  test('a game that just ended is asked for properly once, after the guesses came up empty', async () => {
+    const asked: number[] = []
+    const { found } = await findGames(looks(game, 500), async (match, guess) => {
+      if (guess) throw new Error('Not yet.')
+      asked.push(match)
+      return service(match)
+    })
+    expect(found.map((f) => f.match)).toEqual([game.id])
+    expect(asked).toEqual([game.id])
   })
 
   test('the wrong match does not fit', () => {

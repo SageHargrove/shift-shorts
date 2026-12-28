@@ -12,18 +12,23 @@ export interface Look {
   number: Float32Array
 }
 
+type Read = Look & { clock: number }
+
+/** Looks up a match record, and fails when there is none. A `guess` only gets a quick look. */
+export type GetGame = (match: number, guess?: boolean) => Promise<Game>
+
 export interface Found {
   match: number
   /** The second in the recording where the game clock reads 0:00. */
   start: number
 }
 
-/** A game whose clock could be read but not its number. */
+/** A game that couldn't be matched to a record: its number is too blurry, or the record isn't out yet. */
 export interface Unread {
-  looks: Look[]
+  looks: Read[]
+  /** What the number looks like most. */
+  guess?: number
 }
-
-type Read = Look & { clock: number }
 
 /**
  * Splits the looks into games. In one game the clock keeps pace with the video or stands still (a pause). A replay on
@@ -71,17 +76,18 @@ export function startOf(game: Game, looks: Read[], end: number): number | null {
   return Math.round((middle - 0.5) * 100) / 100
 }
 
-/** Every game in the recording. `getGame` looks up a match record and fails when there is none. */
-export async function findGames(looks: Look[], getGame: (match: number) => Promise<Game>): Promise<{ found: Found[]; unread: Unread[] }> {
+/** Every game in the recording. */
+export async function findGames(looks: Look[], getGame: GetGame): Promise<{ found: Found[]; unread: Unread[] }> {
   const found: Found[] = []
   const unread: Unread[] = []
   const end = looks.at(-1)?.at ?? 0
   for (const game of group(looks)) {
     const step = Math.max(1, game.length / 80)
     const some = Array.from({ length: Math.min(80, game.length) }, (_, i) => game[Math.floor(i * step)]!.number)
+    const guesses = readNumber(some)
     let maybe: Found | null = null
-    for (const [i, match] of readNumber(some).entries()) {
-      const record = await getGame(match).catch(() => null)
+    for (const match of guesses) {
+      const record = await getGame(match, true).catch(() => null)
       const start = record && startOf(record, game, end)
       if (!record || start === null) continue
       // The record ends when the clock on screen does, so this is the one.
@@ -90,10 +96,16 @@ export async function findGames(looks: Look[], getGame: (match: number) => Promi
         break
       }
       // A recording that stops in the middle of a game: only the likeliest reading is trusted.
-      if (i === 0) maybe = { match, start }
+      if (match === guesses[0]) maybe = { match, start }
+    }
+    if (!maybe && guesses[0]) {
+      // Nobody has looked this one up yet, which is normal right after a game. Ask properly for the likeliest number.
+      const record = await getGame(guesses[0]).catch(() => null)
+      const start = record && startOf(record, game, end)
+      if (record && start !== null) maybe = { match: guesses[0], start }
     }
     if (maybe) found.push(maybe)
-    else unread.push({ looks: game })
+    else unread.push({ looks: game, guess: guesses[0] })
   }
   return { found, unread }
 }

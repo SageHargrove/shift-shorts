@@ -1,5 +1,6 @@
 /** What plays the video: YouTube's player or a file on this computer, reduced to the same few calls. */
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { CHANGED } from '../tape/tape.ts'
 
 export type Playing = 'waiting' | 'playing' | 'paused' | 'loading' | 'ended'
 
@@ -195,7 +196,7 @@ export function useFile(element: RefObject<HTMLVideoElement | null>, url: string
       pause: () => setState('paused'),
       ended: () => setState('ended'),
       waiting: () => setState('loading'),
-      error: () => setError("This browser can't play that file."),
+      error: () => setError(v.error?.code === MediaError.MEDIA_ERR_NETWORK ? CHANGED : "This browser can't play that file."),
       // While someone drags, the next picture is only asked for once the last one is up.
       seeked: () => {
         const to = next.current

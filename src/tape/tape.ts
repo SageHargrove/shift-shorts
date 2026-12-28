@@ -1,7 +1,6 @@
 /** The recording that is open, if any. It is read right here in the browser and never uploaded. */
 import { useSyncExternalStore } from 'react'
-import type { Game } from '../core/game.ts'
-import { findGames, type Found, type Unread } from './find.ts'
+import { findGames, type Found, type GetGame, type Unread } from './find.ts'
 
 export interface Tape {
   file: File
@@ -18,6 +17,14 @@ export type TapeState =
   | { state: 'reading'; name: string; done: number }
   | { state: 'ready'; tape: Tape }
   | { state: 'failed'; name: string; why: string }
+
+/** Browsers stop reading a file as soon as it changes, and all they say about it is "network error". */
+export const CHANGED = "That file changed after you opened it. If it's still being recorded, stop or split the recording, then open it again."
+export const whyNot = async (file: File, e: unknown): Promise<string> =>
+  file.slice(0, 1).arrayBuffer().then(
+    () => (e as Error).message,
+    () => CHANGED,
+  )
 
 let now: TapeState = { state: 'none' }
 let latest = 0
@@ -38,7 +45,7 @@ export const useTape = () =>
   )
 
 /** Opens a recording and finds every game in it. Opening another one, or closing, drops this one. */
-export async function openTape(file: File, getGame: (match: number) => Promise<Game>): Promise<void> {
+export async function openTape(file: File, getGame: GetGame): Promise<void> {
   const turn = ++latest
   set({ state: 'reading', name: file.name, done: 0 })
   try {
@@ -51,7 +58,8 @@ export async function openTape(file: File, getGame: (match: number) => Promise<G
     const { found, unread } = await findGames(looks, getGame)
     if (turn === latest) set({ state: 'ready', tape: { file, url: URL.createObjectURL(file), length, games: found, unread } })
   } catch (e) {
-    if (turn === latest) set({ state: 'failed', name: file.name, why: (e as Error).message })
+    const why = await whyNot(file, e)
+    if (turn === latest) set({ state: 'failed', name: file.name, why })
   }
 }
 

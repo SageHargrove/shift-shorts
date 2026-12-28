@@ -55,17 +55,20 @@ export const useShows = () => useLoad('shows', () => (shows ??= json<{ shows: Sh
 
 const games = new Map<number, Promise<Game>>()
 
-/** Shows on the list come with the site. Any other match is fetched from the public match service. */
-export function fetchGame(match: number): Promise<Game> {
+/**
+ * Shows on the list come with the site. Any other match is fetched from the public match service. When the service
+ * doesn't have it yet it can ask Steam, but only twice an hour for each of us, so a `guess` leaves Steam out of it.
+ */
+export function fetchGame(match: number, guess = false): Promise<Game> {
   let g = games.get(match)
   if (!g) {
     g = json<Game>(`./games/${match}.json`)
-      .catch(() => json<MatchRecord>(`https://api.deadlock-api.com/v1/matches/${match}/metadata`).then(readGame))
+      .catch(() => json<MatchRecord>(`https://api.deadlock-api.com/v1/matches/${match}/metadata${guess ? '?disable_steam=true' : ''}`).then(readGame))
       .catch((e: Error) => {
         games.delete(match)
         throw new Error(
-          /^(400|404)$/.test(e.message)
-            ? `There's no public record of match ${match} yet. They can take a while to show up after a game, so check the number and try again later.`
+          /^(400|404|429)$/.test(e.message)
+            ? `There's no public record of match ${match} yet. Check the number, or try again in a few minutes.`
             : 'The match service did not answer. Try again in a minute.',
         )
       })

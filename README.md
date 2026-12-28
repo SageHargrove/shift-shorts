@@ -65,6 +65,7 @@ To add a show to the front page, put its videos and start times in `tools/shows.
 ## Good to know
 
 - Save clips in Chrome or Edge. Other browsers may not be able to make MP4 files.
+- Open a finished recording, not one OBS is still writing. With Automatic File Splitting on, OBS has a "Split Recording File" hotkey: press it after a game and open that part while the show goes on.
 - It needs the public record of the match. For public matches that's up about 3 minutes after the game. The show plays in private lobbies, and I haven't been able to time one of those live.
 - Built for the [Night Shift Hackathon](https://hackathon.dlns.gg). Not affiliated with Night Shift or Valve.
 - Match records come from [deadlock-api.com](https://deadlock-api.com). Video reading and writing by [Mediabunny](https://mediabunny.dev) (MPL-2.0). Match numbers for older shows were found with [dlns-stats](https://github.com/Jonesyboy07/dlns-stats-site) and [aleon143's match list](https://github.com/aleon143/deadlock-night-shift) (both MIT).

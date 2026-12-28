@@ -117,6 +117,7 @@ export function Match({ show }: { show: Showing }) {
   }) // Runs until the next game's record is in, once.
 
   const stage = useRef<HTMLDivElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
   const [filled, setFilled] = useState(false)
   useEffect(() => {
     const changed = () => setFilled(!!document.fullscreenElement)
@@ -171,7 +172,7 @@ export function Match({ show }: { show: Showing }) {
     <main className="match">
       <div className="work">
         <div className={cut.playing ? 'stage' : 'stage still'} ref={stage}>
-          <div className="screen">
+          <div className="screen" ref={screen}>
             {file ? <video ref={element} className="video" playsInline onClick={cut.toggle} /> : <div className="video" ref={box} />}
             {player.error && (
               <p className="blocked" role="alert">
@@ -258,7 +259,11 @@ export function Match({ show }: { show: Showing }) {
           current={clip?.id ?? null}
           onGame={goTo}
           onNames={show.unnamed ? (n) => setTyped(JSON.stringify(entry.names[0] === show.games[0]!.names[0] ? n : [n[1], n[0]])) : undefined}
-          onOpen={(c) => cut.open(c)}
+          onOpen={(c) => {
+            cut.open(c)
+            // On small screens the list is far below the picture.
+            screen.current?.scrollIntoView({ block: 'nearest' })
+          }}
         >
           <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving(clips.filter((c) => c.on))}>
             Save clips

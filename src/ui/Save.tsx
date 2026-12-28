@@ -5,7 +5,7 @@ import type { Game } from '../core/game.ts'
 import { stretches } from '../core/playback.ts'
 import { neutral, outcome } from '../core/story.ts'
 import { draw, sizeOf, type Shape } from '../tape/shape.ts'
-import { useTape, type Tape } from '../tape/tape.ts'
+import { useTape, whyNot, type Tape } from '../tape/tape.ts'
 import { fetchGame } from './data.ts'
 import { useKept, useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
@@ -100,7 +100,7 @@ function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape
       await saveAll(tape.file, jobs, shape, folder, onProgress, signal)
       setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`} to ${folder?.name ?? 'your downloads'}.` })
     } catch (e) {
-      if (!signal.aborted) setSaid({ bad: (e as Error).message })
+      if (!signal.aborted) setSaid({ bad: await whyNot(tape.file, e) })
     }
     setProgress(null)
   }

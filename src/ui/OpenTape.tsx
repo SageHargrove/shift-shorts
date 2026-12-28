@@ -120,15 +120,14 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
   )
 }
 
-/** The clock could be read but the match number couldn't, so it has to be typed. */
+/** The clock could be read but there's no record for the match number, so someone has to check it or wait. */
 function NumberFor({ game: unread }: { game: Unread }) {
   const [bad, setBad] = useState('')
   const id = `n-${Math.round(unread.looks[0]!.at)}`
   const add = async (form: FormData) => {
     const match = Number(String(form.get('match')).replace(/\D/g, ''))
     try {
-      const looks = unread.looks as Parameters<typeof startOf>[1]
-      const start = startOf(await fetchGame(match), looks, looks.at(-1)!.at)
+      const start = startOf(await fetchGame(match), unread.looks, unread.looks.at(-1)!.at)
       if (start === null) return setBad(`Match ${match} doesn't fit the clock in this video.`)
       placeGame({ match, start }, unread)
     } catch (e) {
@@ -137,10 +136,12 @@ function NumberFor({ game: unread }: { game: Unread }) {
   }
   return (
     <form className="field" action={add}>
-      <label htmlFor={id}>There's a game at {clock(unread.looks[0]!.at)}, but its number is too blurry. Type it:</label>
+      <label htmlFor={id}>
+        There's a game at {clock(unread.looks[0]!.at)}, but {unread.guess ? 'no record of it yet. Is this its number?' : "its number can't be read. Type it:"}
+      </label>
       <div className="row">
-        <input id={id} name="match" inputMode="numeric" placeholder="155670384" required />
-        <button>Add</button>
+        <input id={id} name="match" inputMode="numeric" defaultValue={unread.guess} placeholder="155670384" required />
+        <button>Look it up</button>
       </div>
       {bad && (
         <p className="bad" role="alert">
