@@ -1,6 +1,7 @@
 /** The card on the right: every fight in the game. Tick the ones you want, press one to watch it. */
 import { useEffect, useMemo, useRef } from 'react'
 import { pickAll, pickBest, pickNone, type Clip, type Edits } from '../core/clips.ts'
+import { bySize } from '../core/cut.ts'
 import { isBare, type Game } from '../core/game.ts'
 import { clock, long, type Names } from '../core/story.ts'
 import { useSwitch } from './kept.ts'
@@ -28,7 +29,7 @@ interface Props {
 export function Fights({ show, index, onGame, names, onNames, game, edits, onEdit, clips, current, label, onOpen, length, children }: Props) {
   const [spoilers, setSpoilers] = useSwitch('spoilers')
   const [biggest, setBiggest] = useSwitch('biggest')
-  const rows = useMemo(() => (biggest ? [...clips].sort((a, b) => b.part.points - a.part.points || a.from - b.from) : clips), [clips, biggest])
+  const rows = useMemo(() => (biggest ? [...clips].sort((a, b) => bySize(a.part, b.part)) : clips), [clips, biggest])
   const picked = clips.filter((c) => c.on).length
 
   // Which of the quick picks is on right now, if any.
@@ -37,8 +38,8 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
     const same = (e: Edits) => e.on.length === edits.on.length && e.on.every((id) => edits.on.includes(id))
     const all = pickAll(game, edits)
     return [
-      { name: '5 min', to: pickBest(game, 5, edits) },
-      { name: '10 min', to: pickBest(game, 10, edits) },
+      { name: 'Best 5', to: pickBest(game, 5, edits) },
+      { name: 'Best 10', to: pickBest(game, 10, edits) },
       { name: 'All', to: all },
       { name: 'None', to: pickNone(edits) },
     ].map((q) => ({ ...q, now: same(q.to) && (q.to === all || !same(all)) }))
@@ -93,10 +94,7 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
         <div className="quick" role="group" aria-label="Pick for me">
           {quick.map((q) => (
             <button key={q.name} aria-pressed={q.now} onClick={() => onEdit(() => q.to)}>
-              <span>
-                {/^\d/.test(q.name) && <span className="best">Best </span>}
-                {q.name}
-              </span>
+              {q.name}
             </button>
           ))}
         </div>

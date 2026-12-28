@@ -5,8 +5,8 @@ import type { Game } from '../core/game.ts'
 import type { Entry } from '../core/link.ts'
 import { keep, kept, useKept } from './kept.ts'
 
-/** The cut you start with, in minutes. */
-export const USUAL = 10
+/** How many fights are picked when you open a game. */
+const USUAL = 10
 
 /** Picks that came in a link are kept apart from your own for the same match. */
 const nameOf = (e: Entry) => `clips:${e.match}${e.clips ? `:${e.clips.flat().join(',')}` : ''}`

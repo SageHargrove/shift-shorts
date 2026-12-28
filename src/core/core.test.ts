@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { add, clipsOf, fromRanges, pickAll, pickBest, pickNone, readEdits, remove, toRanges, trim, untrim, within, type Clip } from './clips.ts'
-import { cut, fights, moments, seconds, spans, spree, type Span } from './cut.ts'
+import { best, bySize, fights, moments, seconds, spans, spree, type Span } from './cut.ts'
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
 import { clipAt, follow, lengthOf, step, stops } from './playback.ts'
@@ -88,58 +88,50 @@ describe('fights', () => {
   })
 })
 
-describe('the cut', () => {
-  test('starts before the first death and stays for the reaction', () => {
-    const p = cut(game({ deaths: [died(600, 1, 7), died(606, 2, 8)] }))
+describe('moments', () => {
+  test('start before the first death and stay for the reaction', () => {
+    const p = moments(game({ deaths: [died(600, 1, 7), died(606, 2, 8)] }))
     expect(p[0]).toMatchObject({ from: 588, to: 612 })
   })
 
-  test('always shows the ending and the biggest fight', () => {
-    const big = [1, 2, 3, 4, 5, 6].map((who, i) => died(900 + i * 3, who, 7))
-    const small = [300, 400, 500, 1200].flatMap((t) => [died(t, 1, 7), died(t + 5, 8, 2)])
-    const p = cut(game({ deaths: [...small, ...big].sort((a, b) => a.t - b.t) }), 1)
-    expect(p[p.length - 1]).toMatchObject({ to: 1800, end: true })
-    expect(p.some((x) => x.from <= 900 && x.to >= 915)).toBe(true)
+  test('that overlap are one', () => {
+    const p = moments(game({ deaths: [died(600, 1, 7), died(604, 2, 7)], bosses: [{ t: 615, killed: 0, claimed: 0 }] }))
+    expect(p[0]).toMatchObject({ from: 588, to: 621, bosses: [{ t: 615 }] })
+    expect(p).toHaveLength(2)
   })
 
-  test('would rather show one long even fight than three quick picks', () => {
-    const long = [1, 7, 2, 8, 3, 9, 4, 10].map((who, i) => died(400 + i * 9, who, who < 7 ? 7 : 1))
-    const picks = [200, 600, 1000].flatMap((t) => [died(t, 1, 7), died(t + 3, 2, 8)])
-    const wipe = [1, 2, 3, 4, 5, 6].map((who, i) => died(800 + i * 3, who, 7))
-    const deaths = [...long, ...picks, ...wipe].sort((a, b) => a.t - b.t)
-    const p = cut(game({ length: 1200, deaths }), 160 / 60)
-    expect(p.map((x) => x.deaths.length)).toEqual([8, 6, 0])
+  test.each([152343093, 38787362, 155670384])('are in order, inside the game, and never overlap in real game %i', (id) => {
+    const p = moments(real(id))
+    expect(p[0]!.from).toBeGreaterThanOrEqual(0)
+    expect(p.at(-1)!.to).toBe(real(id).length)
+    for (let i = 1; i < p.length; i++) expect(p[i]!.from).toBeGreaterThan(p[i - 1]!.to)
+  })
+})
+
+describe('the best ones', () => {
+  const wipe = (t: number, down = 4) => [1, 2, 3, 4, 5, 6].slice(0, down).map((who, i) => died(t + i * 3, who, 7))
+
+  test('are the biggest, in the order they happened', () => {
+    const g = game({ deaths: [...wipe(300, 3), ...wipe(600, 6), ...wipe(900, 2), ...wipe(1200, 5)] })
+    expect(best(g, 2).map((p) => p.deaths.length)).toEqual([6, 5])
+    expect(best(g, 3).map((p) => p.deaths.length)).toEqual([3, 6, 5])
   })
 
-  test('fills the time that is left with lone kills', () => {
-    const g = game({ deaths: [died(300, 1, 7), died(700, 2, 7), died(1100, 8, 1)] })
-    expect(cut(g, 10).map((p) => p.deaths.length)).toEqual([1, 1, 1, 0])
+  test('never have a lone kill or an even trade in them, however few there are', () => {
+    const g = game({ deaths: [died(300, 1, 7), ...wipe(600), died(900, 2, 7), died(1100, 8, 1), died(1105, 1, 8)] })
+    expect(best(g, 10).map((p) => p.deaths.length)).toEqual([4, 0])
   })
 
-  test('does not skip seven minutes when something happened in them', () => {
-    const early = [died(200, 1, 7), died(205, 2, 7)]
-    const late = [700, 900, 1100, 1300, 1500].flatMap((t) => [1, 2, 3, 4].map((who, i) => died(t + i * 2, who, 8)))
-    const p = cut(game({ deaths: [...early, ...late] }), 2)
-    expect(p[0]!.from).toBeLessThan(200)
-  })
-
-  test('plays two close parts as one', () => {
-    const p = cut(game({ deaths: [died(600, 1, 7), died(604, 2, 7), died(622, 8, 1), died(626, 9, 1)] }))
-    expect(p[0]!.deaths).toHaveLength(4)
-  })
-
-  test.each([152343093, 38787362, 155670384])('is in order, inside the game, and never overlaps in real game %i', (id) => {
+  test.each([152343093, 38787362, 155670384])('are at the top of the list sorted by size in real game %i', (id) => {
     const g = real(id)
-    for (const minutes of [5, 10, Infinity]) {
-      const p = cut(g, minutes)
-      expect(p[0]!.from).toBeGreaterThanOrEqual(0)
-      expect(p[p.length - 1]!.to).toBe(g.length)
-      for (let i = 1; i < p.length; i++) expect(p[i]!.from).toBeGreaterThan(p[i - 1]!.to)
+    for (const n of [5, 10]) {
+      const top = moments(g).sort(bySize).slice(0, n).filter((p) => p.points >= 4)
+      expect(best(g, n)).toEqual(top.sort((a, b) => a.from - b.from))
     }
-    expect(seconds(cut(g, 10))).toBeLessThan(11 * 60)
-    expect(seconds(cut(g, 5))).toBeLessThanOrEqual(seconds(cut(g, 10)))
   })
+})
 
+describe('a part in the video', () => {
   test('steps over a pause in the middle of a part', () => {
     const g = game({ pauses: [{ t: 610, d: 100 }] })
     const s = spans(g, { from: 600, to: 630 }, 1000)
@@ -155,9 +147,9 @@ describe('picking and trimming', () => {
   const start = pickBest(g, 10)
   const at = (edits = start) => clipsOf(g, edits)
 
-  test('starts with the best ten minutes picked, out of every moment in the game', () => {
+  test('starts with the best ten picked, out of every moment in the game', () => {
     expect(at()).toHaveLength(moments(g).length)
-    expect(seconds(at().filter((c) => c.on))).toBeLessThan(11 * 60)
+    expect(at().filter((c) => c.on)).toHaveLength(best(g, 10).length)
     expect(at().every((c, i, all) => !i || c.from >= all[i - 1]!.from)).toBe(true)
   })
 
@@ -189,7 +181,7 @@ describe('picking and trimming', () => {
     expect(mine(trim(g, made.edits, mine()!, 'to', 305))).toMatchObject({ from: 290, to: 305 })
     expect(add(g, made.edits, 500).id).not.toBe(made.id)
     expect(mine(remove(made.edits, made.id))).toBeUndefined()
-    // Asking for the best five minutes keeps it.
+    // Asking for the best five keeps it.
     expect(mine(pickBest(g, 5, made.edits))).toMatchObject({ on: true })
   })
 
@@ -354,9 +346,8 @@ describe('playing the picks', () => {
     const s = stops(g, clipsOf(g, pickBest(g, 10)), 4244)
     for (let i = 1; i < s.length; i++) expect(s[i]!.from).toBeGreaterThan(s[i - 1]!.to)
     expect(s.at(-1)!.to).toBe(4244 + g.length + 340)
-    expect(lengthOf(s) / 60).toBeGreaterThan(8)
-    // The same cut the picking rules were measured with.
-    expect(lengthOf(s)).toBeCloseTo(cut(g, 10).flatMap((p) => spans(g, p, 4244)).reduce((n, x) => n + x.to - x.from, 0), 5)
+    // Two that are close together play as one, so it's never shorter than the clips.
+    expect(lengthOf(s)).toBeGreaterThanOrEqual(seconds(best(g, 10)) - 1)
   })
 })
 

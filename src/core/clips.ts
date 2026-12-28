@@ -4,7 +4,7 @@
  * Every moment in the game starts out as a clip. What you change is kept apart from the game as `Edits`, a small plain
  * object, so it can be saved, put in a link, or thrown away.
  */
-import { choose, moments, part, type Part } from './cut.ts'
+import { best, moments, part, type Part } from './cut.ts'
 import { sinceStart, type Game } from './game.ts'
 
 export interface Clip {
@@ -46,10 +46,10 @@ export const reach = (game: Pick<Game, 'length'>): Range => [-BEFORE, game.lengt
 const tenth = (t: number) => Math.round(t * 10) / 10
 const nameOf = (p: Part) => `m${Math.round(p.from)}`
 
-/** A fresh set of picks: the best `minutes` minutes. */
-export function pickBest(game: Game, minutes: number, edits?: Edits): Edits {
+/** A fresh set of picks: the `count` biggest moments. */
+export function pickBest(game: Game, count: number, edits?: Edits): Edits {
   const own = edits ? edits.on.filter((id) => id in edits.own) : []
-  return { trims: edits?.trims ?? {}, own: edits?.own ?? {}, on: [...choose(game, minutes).map(nameOf), ...own] }
+  return { trims: edits?.trims ?? {}, own: edits?.own ?? {}, on: [...best(game, count).map(nameOf), ...own] }
 }
 
 export function clipsOf(game: Game, edits: Edits): Clip[] {
@@ -122,12 +122,12 @@ export function fromRanges(game: Game, ranges: readonly Range[]): Edits {
     const [from, to] = [Math.max(first, a), Math.min(last, b)]
     if (!(to - from >= SHORTEST)) continue
     const shared = (p: Part) => Math.min(to, p.to) - Math.max(from, p.from)
-    const best = free.reduce<Part | null>((x, p) => (shared(p) > (x ? shared(x) : 0) ? p : x), null)
-    if (best && shared(best) >= Math.min(to - from, best.to - best.from) / 2) {
-      free.splice(free.indexOf(best), 1)
-      const id = nameOf(best)
+    const same = free.reduce<Part | null>((x, p) => (shared(p) > (x ? shared(x) : 0) ? p : x), null)
+    if (same && shared(same) >= Math.min(to - from, same.to - same.from) / 2) {
+      free.splice(free.indexOf(same), 1)
+      const id = nameOf(same)
       edits.on.push(id)
-      if (from !== tenth(best.from) || to !== tenth(best.to)) edits.trims[id] = [from, to]
+      if (from !== tenth(same.from) || to !== tenth(same.to)) edits.trims[id] = [from, to]
     } else {
       const id = `c${Object.keys(edits.own).length + 1}`
       edits.own[id] = [from, to]

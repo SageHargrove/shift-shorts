@@ -8,7 +8,7 @@
  * Match records come from deadlock-api.com and are kept in .records, so a second run is instant.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { cut, seconds } from '../src/core/cut.ts'
+import { best, seconds } from '../src/core/cut.ts'
 import { readGame, type Game, type MatchRecord } from '../src/core/game.ts'
 import type { Place } from '../src/core/link.ts'
 import type { Round, Show } from '../src/ui/data.ts'
@@ -67,7 +67,7 @@ for (const s of listed) {
       }
       writeFileSync(at(`public/games/${g.match}.json`), JSON.stringify(game))
       games++
-      minutes += seconds(cut(game, 10)) / 60
+      minutes += seconds(best(game, 10)) / 60
     }
     const first = r.games[0]!
     // Teams keep one order for the whole match, even when they swap sides.
@@ -94,6 +94,6 @@ writeFileSync(at('public/shows.json'), JSON.stringify({ shows }))
 writeFileSync(at('public/teams.json'), JSON.stringify(Object.fromEntries(Object.entries(teamOf).map(([id, { team }]) => [id, team]))))
 
 const size = readdirSync(at('public/games')).length
-console.log(`${shows.length} shows, ${size} games, ${(minutes / Math.max(1, games)).toFixed(1)} minutes a game on average`)
+console.log(`${shows.length} shows, ${size} games, ${(minutes / Math.max(1, games)).toFixed(1)} minutes for the best 10 of a game, on average`)
 for (const p of problems) console.log(`  problem: ${p}`)
 process.exitCode = problems.length ? 1 : 0

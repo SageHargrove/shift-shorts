@@ -1,10 +1,8 @@
 /**
  * Decides which parts of a game are worth watching.
  *
- * Every fight and mid boss gets points and a length. The ending and the biggest fight always make it. The rest go
- * in by points for the time they take until the time is used up, and no stretch of the game longer than SILENCE is
- * skipped if there was anything in it to show. Buildings aren't shown on their own: the line between two parts says
- * what fell.
+ * Every fight, every mid boss and the ending get points, and the ones with the most are the best. Buildings aren't shown
+ * on their own: the line between two parts says what fell.
  *
  * The numbers below were set against the show's own finals highlights, 32 games from shows 62 to 69.
  */
@@ -17,12 +15,10 @@ const LEAD_IN = 12
 const LINGER = 6
 /** Two parts this close are played as one instead of jumping. */
 export const JOIN = 12
-/** The end of the game, always shown. */
+/** The end of the game. */
 const ENDING = 45
-/** Show something at least this often (seconds of game time). */
-const SILENCE = 420
-/** Counted on top of every part's length, so three small trades don't push out one long fight. */
-const OVERHEAD = 40
+/** Anything with fewer points is a lone kill or an even trade, and never one of the best. */
+const WORTH = 4
 
 export interface Part {
   /** Seconds on the game clock. */
@@ -90,7 +86,6 @@ export function moments(game: Game): Part[] {
   return join(
     game,
     found.map((x) => part(game, Math.max(0, x.from), Math.min(game.length, x.to), x.points)),
-    0,
   )
 }
 
@@ -107,12 +102,12 @@ export function part(game: Game, from: number, to: number, points = 0): Part {
   }
 }
 
-/** Runs parts together when the gap between them is `gap` seconds or less. */
-function join(game: Game, parts: Part[], gap: number): Part[] {
+/** Runs parts together when they overlap. */
+function join(game: Game, parts: Part[]): Part[] {
   const out: Part[] = []
   for (const p of [...parts].sort((a, b) => a.from - b.from)) {
     const last = out[out.length - 1]
-    if (last && p.from <= last.to + gap) {
+    if (last && p.from <= last.to) {
       out[out.length - 1] = part(game, last.from, Math.max(last.to, p.to), last.points + p.points)
     } else out.push(p)
   }
@@ -121,57 +116,14 @@ function join(game: Game, parts: Part[], gap: number): Part[] {
 
 export const seconds = (parts: Pick<Part, 'from' | 'to'>[]) => parts.reduce((s, p) => s + p.to - p.from, 0)
 
-/** The moments that go in a cut of about `minutes` minutes. Leave `minutes` out to get every one. */
-export function choose(game: Game, minutes = Infinity): Part[] {
-  const all = moments(game)
-  const budget = minutes * 60
-  const worth = (p: Part) => p.points / (p.to - p.from + OVERHEAD)
+/** Biggest first, and the earlier one first when they're the same. */
+export const bySize = (a: Pick<Part, 'points' | 'from'>, b: Pick<Part, 'points' | 'from'>) => b.points - a.points || a.from - b.from
 
-  const biggest = all.reduce((a, b) => (b.points > a.points ? b : a))
-  const must = new Set(all.filter((p) => p.end || p === biggest))
-  const picked = new Set(must)
-  let used = seconds([...picked])
-  for (const p of [...all].sort((a, b) => worth(b) - worth(a))) {
-    const more = p.to - p.from
-    if (picked.has(p) || used + more > budget) continue
-    picked.add(p)
-    used += more
-  }
-
-  // Don't leave a long hole in the story when something in it was worth a look.
-  for (let guard = 0; guard < 12; guard++) {
-    const shown = [...picked].sort((a, b) => a.from - b.from)
-    let filled = false
-    let before = 0
-    for (const p of [...shown, null]) {
-      const next = p ? p.from : game.length
-      if (next - before > SILENCE) {
-        const best = all
-          .filter((x) => !picked.has(x) && x.from >= before && x.to <= next)
-          .reduce<Part | null>((a, b) => (!a || b.points > a.points ? b : a), null)
-        if (best) {
-          picked.add(best)
-          must.add(best)
-          used += best.to - best.from
-          for (const x of [...picked].filter((x) => !must.has(x)).sort((a, b) => worth(a) - worth(b))) {
-            if (used <= budget) break
-            picked.delete(x)
-            used -= x.to - x.from
-          }
-          filled = true
-          break
-        }
-      }
-      if (p) before = p.to
-    }
-    if (!filled) break
-  }
-
-  return all.filter((p) => picked.has(p))
+/** The `count` biggest moments, in the order they happened. A quiet game can have fewer that are worth it. */
+export function best(game: Game, count: number): Part[] {
+  const top = moments(game).filter((p) => p.points >= WORTH)
+  return top.sort(bySize).slice(0, count).sort((a, b) => a.from - b.from)
 }
-
-/** The same cut the way it plays: moments close to each other run together. */
-export const cut = (game: Game, minutes = Infinity): Part[] => join(game, choose(game, minutes), JOIN)
 
 export interface Span {
   /** Seconds into the video. */
