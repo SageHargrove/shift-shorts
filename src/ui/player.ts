@@ -205,9 +205,10 @@ export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string,
 
 /**
  * Twitch draws its name, title and buttons at one size, and on a small player they cover half the picture. So its player
- * gets this much width and is shrunk to fit, and they shrink with it. Fingers need them as big as they are.
+ * gets this much width and is shrunk to fit, and they shrink with it. Fingers need them as big as they are. It can't be
+ * wider: the still picture Twitch shows before you press play is 1280 pixels and doesn't grow.
  */
-const ROOMY = 1600
+const ROOMY = 1280
 function shrinkTo(spot: HTMLElement, width: number): void {
   const k = TOUCH || !width ? 1 : Math.max(1, ROOMY / width)
   Object.assign(spot.style, { width: `${k * 100}%`, height: `${k * 100}%`, transform: `scale(${1 / k})` })

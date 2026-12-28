@@ -1,4 +1,4 @@
-/** Finds out exactly where the games of a match start, by playing a few seconds of each and reading the clock on screen. */
+/** Finds out exactly where games start in a video, by playing a few seconds of each and reading the clock on screen. */
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { sinceStart, type Game } from '../core/game.ts'
 import type { Entry } from '../core/link.ts'
@@ -9,8 +9,6 @@ import { keep, kept } from './kept.ts'
 import { lineUpName } from './places.ts'
 import type { Player } from './player.ts'
 
-/** What the clock should say where it looks. The desk or a replay can be up at one of them. */
-const SPOTS = [75, 150, 240, 45, 360]
 const EVERY = 250
 /** Looks at one spot before trying the next. */
 const LOOKS = 30
@@ -18,11 +16,15 @@ const LOOKS = 30
 const AD = 45_000
 const JUMP = 8_000
 
-/** `about` is where the game starts, give or take. */
-async function findStart(game: Game, about: number, player: RefObject<Player>, tab: Watching, screen: Element, wait: number, gone: () => boolean): Promise<number | null> {
-  for (const spot of SPOTS) {
-    if (spot > game.length) break
-    const from = about + sinceStart(game, spot)
+export interface Search {
+  game: Game
+  /** The seconds of the video to look at, one after the other until the clock can be read. */
+  at: number[]
+  found: (start: number) => void
+}
+
+async function look({ game, at }: Search, player: RefObject<Player>, tab: Watching, screen: Element, wait: number, gone: () => boolean): Promise<number | null> {
+  for (const from of at) {
     const looks: { at: number; clock: number }[] = []
     player.current.play(from)
     const late = Date.now() + wait
@@ -44,7 +46,7 @@ async function findStart(game: Game, about: number, player: RefObject<Player>, t
   return null
 }
 
-export function useReading(games: Entry[], player: Player, screen: RefObject<HTMLElement | null>) {
+export function useReading(player: Player, screen: RefObject<HTMLElement | null>) {
   const [reading, setReading] = useState(false)
   const [failed, setFailed] = useState(false)
   const live = useRef(player)
@@ -55,27 +57,23 @@ export function useReading(games: Entry[], player: Player, screen: RefObject<HTM
     return () => void (stopped.current = true)
   }, [])
 
-  /** Has to be called right from a click. Says whether every game has its place now. */
-  async function read(): Promise<boolean> {
-    const tab = await watchTab().catch(() => null)
+  /** Has to be called right from a click. Says whether it found everything. */
+  async function read(searches: () => Promise<Search[]>): Promise<boolean> {
+    setFailed(false)
+    // Being told no is fine. Anything else means this browser can't, and typing it in is what's left.
+    const tab = await watchTab().catch((e: Error) => void setFailed(e.name !== 'NotAllowedError'))
     if (!tab || !screen.current) return false
     stopped.current = false
-    setFailed(false)
     setReading(true)
     live.current.sharp?.(true)
     const gone = () => stopped.current || tab.over
     let all = true
     let wait = AD
-    for (const e of games) {
-      if (!e.about || kept(lineUpName(e))) continue
-      const start = await fetchGame(e.match).then(
-        (game) => findStart(game, e.start, live, tab, screen.current!, wait, gone),
-        () => null,
-      )
+    for (const search of await searches().catch(() => ((all = false), []))) {
+      const start = gone() ? null : await look(search, live, tab, screen.current, wait, gone)
       if (start === null) all = false
-      else keep(lineUpName(e), String(start))
+      else search.found(start)
       wait = JUMP
-      if (gone()) break
     }
     tab.stop()
     live.current.sharp?.(false)
@@ -86,3 +84,18 @@ export function useReading(games: Entry[], player: Player, screen: RefObject<HTM
   }
   return { reading, failed, read, stop: () => void (stopped.current = true) }
 }
+
+/** What the clock should say where it looks. The desk or a replay can be up at one of them. */
+const SPOTS = [75, 150, 240, 45, 360]
+
+/** The games of a match whose place is only a guess so far. What it finds is remembered. */
+export const guessed = (games: Entry[]): Promise<Search[]> =>
+  Promise.all(
+    games
+      .filter((e) => e.about && !kept(lineUpName(e)))
+      .map(async (e) => {
+        const game = await fetchGame(e.match)
+        const at = SPOTS.filter((t) => t < game.length).map((t) => e.start + sinceStart(game, t))
+        return { game, at, found: (start) => keep(lineUpName(e), String(start)) }
+      }),
+  )

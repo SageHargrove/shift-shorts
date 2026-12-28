@@ -3,10 +3,13 @@ import { useMemo, useRef, useState } from 'react'
 import { sinceStart } from '../core/game.ts'
 import { parseClock, startFrom, toLink, videoId, SIDE_NAMES, type Entry } from '../core/link.ts'
 import { clock } from '../core/story.ts'
+import { canWatch } from '../tape/screen.ts'
 import { placeGame, useTape } from '../tape/tape.ts'
+import { Readbar } from './Check.tsx'
 import { useGame } from './data.ts'
 import { OpenTape } from './OpenTape.tsx'
 import { useFile, useOnline } from './player.ts'
+import { useReading } from './useReading.ts'
 
 export function Any({ hash }: { hash: string }) {
   const tape = useTape()
@@ -43,6 +46,8 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
   const [right, setRight] = useState('')
   const [reading, setReading] = useState('')
   const [seenAt, setSeenAt] = useState<number | null>(null)
+  /** Read off the screen, so there's nothing to type. */
+  const [found, setFound] = useState<number | null>(null)
   const [checked, setChecked] = useState(false)
   const [games, setGames] = useState<Entry[]>([])
 
@@ -52,13 +57,17 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
   const game = match && loaded.state === 'ready' ? loaded.value : null
 
   const box = useRef<HTMLDivElement>(null)
+  const screen = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
   const online = useOnline(box, video ?? '', 0, !!file || !video)
   const local = useFile(element, file)
   const player = file ? local : online
+  const clockReader = useReading(player, screen)
+  const readable = canWatch && !file
 
   const onScreen = parseClock(reading)
-  const start = game && seenAt !== null && onScreen !== null && onScreen <= game.length ? startFrom(game, seenAt, onScreen) : null
+  const typed = game && seenAt !== null && onScreen !== null && onScreen <= game.length ? startFrom(game, seenAt, onScreen) : null
+  const start = game ? (found ?? typed) : null
   const entry: Entry | null = video && game && start !== null ? { match: game.id, video, start, names: [left.trim() || SIDE_NAMES[0], right.trim() || SIDE_NAMES[1]] } : null
   const all = entry ? [...games.filter((g) => g.match !== entry.match), entry] : games
 
@@ -70,17 +79,24 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
     setNumber('')
     setReading('')
     setSeenAt(null)
+    setFound(null)
+    setChecked(false)
+  }
+  const stopHere = () => {
+    player.pause()
+    setSeenAt(player.time())
+    setFound(null)
     setChecked(false)
   }
 
   return (
     <div className="bench">
       <form onSubmit={(e) => e.preventDefault()}>
-        {!file && <Field label="Link to the video" value={address} onChange={setAddress} placeholder="https://www.youtube.com/watch?v=" bad={address && !video ? "That isn't a video on YouTube or Twitch." : ''} />}
+        {!file && <Field label="Link to the video" value={address} onChange={(v) => (setAddress(v), setFound(null))} placeholder="https://www.youtube.com/watch?v=" bad={address && !video ? "That isn't a video on YouTube or Twitch." : ''} />}
         <Field
           label="Match number"
           value={number}
-          onChange={setNumber}
+          onChange={(v) => (setNumber(v), setFound(null))}
           placeholder="155670384"
           hint="Bottom right corner of the show's screen."
           bad={number && !match ? 'Numbers only.' : match && loaded.state === 'failed' ? loaded.why : ''}
@@ -95,7 +111,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
 
         <fieldset disabled={!game || !player.ready}>
           <legend>Line up the clock</legend>
-          <p>Play until the game clock shows, then press Stop here.</p>
+          <p>Play until the game clock shows, then press {readable ? 'Read the clock' : 'Stop here'}.</p>
           <div className="row">
             <button type="button" onClick={() => player.play(Math.max(0, player.time() - 60))}>
               Back 1 min
@@ -103,18 +119,29 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
             <button type="button" onClick={() => player.play(player.time() + 300)}>
               Skip 5 min
             </button>
-            <button
-              type="button"
-              className="main"
-              onClick={() => {
-                player.pause()
-                setSeenAt(player.time())
-                setChecked(false)
-              }}
-            >
-              Stop here
+            {readable && (
+              <button
+                type="button"
+                className="main"
+                onClick={() => {
+                  const here = player.time()
+                  setSeenAt(null)
+                  setChecked(false)
+                  void clockReader.read(() => Promise.resolve([{ game: game!, at: [here, here + 40, here + 90], found: setFound }]))
+                }}
+              >
+                Read the clock
+              </button>
+            )}
+            <button type="button" className={readable ? 'link' : 'main'} onClick={stopHere}>
+              {readable ? 'Type it instead' : 'Stop here'}
             </button>
           </div>
+          {clockReader.failed && found === null && seenAt === null && (
+            <p className="bad" role="alert">
+              No game clock found here. Play to where it shows.
+            </p>
+          )}
           {seenAt !== null && (
             <Field
               label="The clock says"
@@ -158,7 +185,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
         )}
       </form>
 
-      <div className="screen">
+      <div className={clockReader.reading ? 'screen reading' : 'screen'} ref={screen}>
         {file ? <video ref={element} className="video" controls playsInline /> : <div className="video" ref={box} />}
         {!file && !video && <p className="blocked">Your video shows up here.</p>}
         {player.error && (
@@ -167,6 +194,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
           </p>
         )}
       </div>
+      {clockReader.reading && <Readbar onStop={clockReader.stop} />}
     </div>
   )
 }

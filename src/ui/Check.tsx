@@ -40,3 +40,13 @@ export function Check({ game, failed, onRead, onPause, onSay }: Props) {
     </form>
   )
 }
+
+/** What's under the big picture while the clock is being read. */
+export const Readbar = ({ onStop }: { onStop: () => void }) => (
+  <div className="readbar">
+    <p role="status">Reading the clock</p>
+    <button type="button" onClick={onStop}>
+      Stop
+    </button>
+  </div>
+)

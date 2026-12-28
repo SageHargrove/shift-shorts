@@ -6,7 +6,7 @@ import { isBare, sinceStart, type Game } from '../core/game.ts'
 import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
-import { Check } from './Check.tsx'
+import { Check, Readbar } from './Check.tsx'
 import { fetchGame, useGame, type Region } from './data.ts'
 import { Fights } from './Fights.tsx'
 import { Icon } from './Icon.tsx'
@@ -21,7 +21,7 @@ import { Trim } from './Trim.tsx'
 import { useCut, type CutPlayer } from './useCut.ts'
 import { savedEdits, useEdits } from './useEdits.ts'
 import { useKeys } from './useKeys.ts'
-import { useReading } from './useReading.ts'
+import { guessed, useReading } from './useReading.ts'
 
 export interface Showing {
   title: string
@@ -59,7 +59,7 @@ export function Match({ show }: { show: Showing }) {
   const online = useOnline(box, entry.video, game && firstPick ? start + sinceStart(game, firstPick.from) : null, !!file)
   const local = useFile(element, file)
   const player = file ? local : online
-  const clockReader = useReading(show.games, player, screen)
+  const clockReader = useReading(player, screen)
   const cut = useCut(
     game,
     clips,
@@ -107,7 +107,7 @@ export function Match({ show }: { show: Showing }) {
 
   /** Says whether it worked. Either way the clip you were on is up again, in its right place if that's known now. */
   const readClock = async () => {
-    const all = await clockReader.read()
+    const all = await clockReader.read(() => guessed(show.games))
     if (game && clip) cut.show(clip, Number(kept(lineUpName(entry)) ?? start))
     return all
   }
@@ -200,12 +200,7 @@ export function Match({ show }: { show: Showing }) {
               </p>
             )}
           </div>
-          {clockReader.reading && (
-            <div className="readbar">
-              <p role="status">Reading the clock</p>
-              <button onClick={clockReader.stop}>Stop</button>
-            </div>
-          )}
+          {clockReader.reading && <Readbar onStop={clockReader.stop} />}
           <div className="under">
             {unsure && game && (
               <Check
