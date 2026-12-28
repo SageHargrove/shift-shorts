@@ -697,7 +697,8 @@ aside {
 }
 .fights .games button,
 .fights .quick button {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
   justify-content: center;
   min-height: 36px;
   padding: 0 8px;
@@ -970,9 +971,9 @@ aside {
 }
 
 /* ---- any match ---- */
-.any h1 {
+.any > h1 {
   font-size: clamp(36px, 5vw, 60px);
-  padding: clamp(12px, 3vw, 32px) 0 4px;
+  padding: clamp(12px, 3vw, 32px) 0 10px;
 }
 .any > section {
   padding: 20px 0 28px;
@@ -993,6 +994,9 @@ aside {
 .bench form {
   display: grid;
   gap: 18px;
+}
+.bench .button {
+  justify-self: start;
 }
 .bench fieldset {
   border: 1px solid var(--edge);

@@ -23,23 +23,24 @@ const list = (parts: string[]) => (parts.length < 2 ? (parts[0] ?? '') : `${part
 
 const WORTH_SAYING: Building[] = ['shrine', 'base guardian', 'walker', 'guardian']
 
-/** "a walker and 2 guardians", for what one side lost. */
-const buildings = (falls: Fall[], side: Side) =>
-  list(
-    WORTH_SAYING.flatMap((what) => {
-      const n = falls.filter((f) => f.side === side && f.what === what).length
-      return n ? [n === 1 ? `a ${what}` : count(n, what)] : []
-    }),
-  )
-
-/** "Cloud9 took a walker", "Both took a guardian" */
-function taken(falls: Fall[], names: Names): string[] {
-  const [lost0, lost1] = [buildings(falls, 0), buildings(falls, 1)]
-  if (lost0 && lost0 === lost1) return [`Both took ${lost0}`]
-  return [...(lost1 ? [`${names[0]} took ${lost1}`] : []), ...(lost0 ? [`${names[1]} took ${lost0}`] : [])]
+/** What a side took: "mid boss", "a walker and 2 guardians". A mid boss that was stolen is a story of its own. */
+function took(side: Side, falls: Fall[], bosses: MidBoss[] = []): string {
+  const buildings = WORTH_SAYING.flatMap((what) => {
+    const n = falls.filter((f) => f.side !== side && f.what === what).length
+    return n ? [n === 1 ? `a ${what}` : count(n, what)] : []
+  })
+  return list([...(bosses.some((b) => b.claimed === side && b.killed === side) ? ['mid boss'] : []), ...buildings])
 }
 
-const midBoss = (b: MidBoss, names: Names) => `${names[b.claimed]} ${b.killed === b.claimed ? 'took' : 'stole'} mid boss`
+/** "Cloud9 took a walker", "Both took a guardian" */
+function taken(falls: Fall[], bosses: MidBoss[], names: Names): string[] {
+  const [a, b] = [took(0, falls, bosses), took(1, falls, bosses)]
+  if (a && a === b) return [`Both took ${a}`]
+  const said = [...(a ? [`${names[0]} took ${a}`] : []), ...(b ? [`${names[1]} took ${b}`] : [])]
+  return said.sort((x, y) => Number(y.includes('mid boss')) - Number(x.includes('mid boss')))
+}
+
+const stolen = (bosses: MidBoss[], names: Names) => bosses.filter((b) => b.killed !== b.claimed).map((b) => `${names[b.claimed]} stole mid boss`)
 
 /** Kills by each side. */
 function kills(game: Game, deaths: Death[]): [number, number] {
@@ -71,7 +72,7 @@ export interface Between {
 /** What happened between second `from` and second `to`. `from` is 0 before the first clip. */
 export function between(game: Game, from: number, to: number, names: Names): Between {
   const within = <T extends { t: number }>(xs: T[]) => xs.filter((x) => x.t > from && x.t < to)
-  const facts = [...within(game.bosses).map((b) => midBoss(b, names)), ...taken(within(game.falls), names)]
+  const facts = [...stolen(within(game.bosses), names), ...taken(within(game.falls), within(game.bosses), names)]
 
   const died = within(game.deaths)
   const [a, b] = kills(game, died)
@@ -103,20 +104,28 @@ export function neutral(game: Game, p: Part): string {
   return text[0]!.toUpperCase() + text.slice(1)
 }
 
-/** How a clip turned out. Falls back on `neutral` when nothing in it was won or lost. */
+/** How a clip turned out, in two facts at most. Falls back on `neutral` when nothing in it was won or lost. */
 export function outcome(game: Game, p: Part, names: Names): string {
-  const facts: string[] = []
-  if (p.end) facts.push(`${names[game.winner]} won`)
-
+  // Who came out ahead, and by how much.
   const [a, b] = kills(game, p.deaths)
-  if (p.deaths.length === 1) facts.push(`${p.deaths[0] === game.deaths[0] ? 'First blood, ' : ''}${kill(game, p.deaths[0]!)}`)
-  else if (p.deaths.length) facts.push(a === b ? `Even, ${a} for ${b}` : `${names[a > b ? 0 : 1]} ${Math.max(a, b)} for ${Math.min(a, b)}`)
+  const first: Side = a > b ? 0 : 1
+  const score = `${Math.max(a, b)} for ${Math.min(a, b)}`
+  const fight = p.deaths.length > 1
 
+  // "Cloud9 3 for 0 plus a walker" when the same side did both.
+  const second: Side = first ? 0 : 1
+  const loot = p.end || a === b || !fight || took(second, p.falls, p.bosses) ? '' : took(first, p.falls, p.bosses)
+
+  const facts: string[] = []
+  if (p.end) facts.push(`${names[game.winner]} won${fight && a !== b && first === game.winner ? `, ${score}` : ''}`)
+  if (p.deaths.length === 1) facts.push(`${p.deaths[0] === game.deaths[0] ? 'First blood, ' : ''}${kill(game, p.deaths[0]!)}`)
+  else if (fight && a === b) facts.push(`Even, ${score}`)
+  else if (fight && !(p.end && first === game.winner)) facts.push(`${names[first]} ${score}${loot && ` plus ${loot}`}`)
+
+  facts.push(...stolen(p.bosses, names))
   const best = spree(p.deaths)
   const hero = game.players.find((x) => x.slot === best.by)?.hero
   if (hero && best.kills >= 3) facts.push(`${hero} got ${best.kills}`)
-
-  facts.push(...p.bosses.map((x) => midBoss(x, names)))
-  if (!p.end) facts.push(...taken(p.falls, names))
-  return facts.length ? facts.slice(0, 3).join('. ') : neutral(game, p)
+  if (!p.end && !loot) facts.push(...taken(p.falls, p.bosses, names))
+  return facts.slice(0, 2).join('. ') || neutral(game, p)
 }

@@ -241,6 +241,20 @@ describe('the words', () => {
     expect(neutral(g, p)).toBe('3 kills')
   })
 
+  test('put a fight and what it won in one line', () => {
+    const won = game({
+      deaths: [died(500, 1, 7), died(505, 2, 8)],
+      falls: [{ t: 508, side: 0, what: 'walker' }],
+      bosses: [{ t: 510, killed: 1, claimed: 1 }],
+    })
+    expect(outcome(won, moments(won)[0]!, names)).toBe('YFP 2 for 0 plus mid boss and a walker')
+    const traded = { ...won, falls: [...won.falls, { t: 509, side: 1 as const, what: 'guardian' as const }] }
+    expect(outcome(traded, moments(traded)[0]!, names)).toBe('YFP 2 for 0. YFP took mid boss and a walker')
+    const last = game({ deaths: [died(1770, 1, 7), died(1775, 2, 8)] })
+    expect(outcome(last, moments(last)[0]!, names)).toBe('YFP won, 2 for 0')
+    expect(outcome({ ...last, winner: 0 }, moments(last)[0]!, names)).toBe('Cloud9 won. YFP 2 for 0')
+  })
+
   test('name the players when it was one kill', () => {
     const one = game({ deaths: [died(300, 8, 1)] })
     expect(outcome(one, moments(one)[0]!, names)).toBe('First blood, Hero 1 killed Hero 8')
