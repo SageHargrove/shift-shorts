@@ -1,8 +1,8 @@
 /**
  * Decides which parts of a game are worth watching.
  *
- * Every fight, every mid boss and the ending get points, and the ones with the most are the best. Buildings aren't shown
- * on their own: the line between two parts says what fell.
+ * Every fight, every mid boss and the ending get points, and the ones with the most are the best. A building that falls
+ * without a fight isn't a part of its own.
  *
  * The numbers below were set against the show's own finals highlights, 32 games from shows 62 to 69.
  */

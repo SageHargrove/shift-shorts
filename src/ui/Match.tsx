@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
 import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
-import { isBare, sinceStart, type Game } from '../core/game.ts'
-import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
+import { sinceStart } from '../core/game.ts'
+import { clock, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
 import { Check, Readbar } from './Check.tsx'
@@ -18,7 +18,7 @@ import { Save } from './Save.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 import { TOUCH } from './touch.ts'
 import { Trim } from './Trim.tsx'
-import { useCut, type CutPlayer } from './useCut.ts'
+import { useCut } from './useCut.ts'
 import { savedEdits, useEdits } from './useEdits.ts'
 import { useKeys } from './useKeys.ts'
 import { guessed, useReading } from './useReading.ts'
@@ -50,7 +50,6 @@ export function Match({ show }: { show: Showing }) {
   const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
   const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
   const clips = useMemo(() => (game && edits ? within(game, clipsOf(game, edits), start, length) : []), [game, edits, start, length])
-  const [won, setWon] = useState<Record<number, string>>({})
 
   const box = useRef<HTMLDivElement>(null)
   const screen = useRef<HTMLDivElement>(null)
@@ -65,11 +64,7 @@ export function Match({ show }: { show: Showing }) {
     clips,
     start,
     player,
-    () => {
-      if (!game) return
-      markSeen(game.id)
-      setWon((w) => ({ ...w, [index]: names[game.winner] }))
-    },
+    () => game && markSeen(game.id),
     clockReader.reading,
   )
 
@@ -176,6 +171,16 @@ export function Match({ show }: { show: Showing }) {
   }, [asleep])
 
   const last = index === show.games.length - 1
+  const message =
+    loaded.state === 'failed'
+      ? loaded.why
+      : missing
+        ? `There was no game ${show.games.length + 1}.`
+        : stuck
+          ? 'Tap the video to start it.'
+          : game
+            ? ''
+            : 'Loading the match.'
   /** Every game with its picks, the ones you haven't opened too. */
   const link = async () => {
     const games = await Promise.all(
@@ -190,7 +195,7 @@ export function Match({ show }: { show: Showing }) {
   return (
     <main className="match">
       <div className="work">
-        <div className={cut.playing ? 'stage' : 'stage still'} ref={stage}>
+        <div className="stage" ref={stage}>
           <div className={clockReader.reading ? 'screen reading' : 'screen'} ref={screen}>
             {file ? <video ref={element} className="video" playsInline onClick={cut.toggle} /> : <div className="video" ref={box} />}
             {player.error && (
@@ -244,27 +249,8 @@ export function Match({ show }: { show: Showing }) {
                 </button>
               )}
             </div>
-            <p className="line" aria-live="polite">
-              <span>
-                {loaded.state === 'failed' ? (
-                  loaded.why
-                ) : missing ? (
-                  `There was no game ${show.games.length + 1}.`
-                ) : cut.done ? (
-                  <EndLine show={show} won={won} index={index} last={last} winner={game && !isBare(game) ? names[game.winner] : ''} />
-                ) : stuck ? (
-                  'Tap the video to start it.'
-                ) : game ? (
-                  <Line {...{ game, clips, names, cut }} otherwise={clip ? label(clip) : ''} />
-                ) : (
-                  'Loading the match.'
-                )}
-              </span>
-              {clip && (
-                <small>
-                  {exact(clip.from)} to {exact(clip.to)}, <b>{long(clip.to - clip.from)}</b>
-                </small>
-              )}
+            <p className="line" role="status">
+              {message}
             </p>
           </div>
         </div>
@@ -335,31 +321,6 @@ function Time({ ticker, of }: { ticker: Ticker; of: number }) {
       {clock(useTick(ticker))} / {clock(of)}
     </span>
   )
-}
-
-/** What you skipped to get here. When there's nothing to say, what you're looking at. */
-function Line({ game, clips, names, cut, otherwise }: { game: Game; clips: Clip[]; names: Names; cut: CutPlayer; otherwise: string }) {
-  const picked = clips.filter((c) => c.on)
-  if (!cut.started) return <>{picked.length ? otherwise : 'Tick a fight first.'}</>
-  const i = cut.alone ? -1 : picked.findIndex((c) => c.id === cut.clip?.id)
-  const skipped = i < 0 ? null : between(game, i ? picked[i - 1]!.to : 0, picked[i]!.from, names)
-  if (!skipped?.facts.length) return <>{otherwise}</>
-  return (
-    <>
-      <b>{skipped.when}:</b> {skipped.facts.join('. ')}.
-    </>
-  )
-}
-
-function EndLine({ show, won, index, last, winner }: { show: Showing; won: Record<number, string>; index: number; last: boolean; winner: string }) {
-  if (!winner) return <b>No more fights.</b>
-  if (!last) return <b>{`${winner} won game ${index + 1}.`}</b>
-  // Without real names there's no telling who switched sides.
-  const names = show.unnamed ? [] : Object.values(won)
-  const tally = [...new Set(names)].map((n) => ({ n, w: names.filter((x) => x === n).length })).sort((a, b) => b.w - a.w)
-  // Someone who skipped a game hasn't seen who won it, so don't add them up.
-  if (show.games.length === 1 || names.length < show.games.length || !tally[0]) return <b>{winner} won.</b>
-  return <b>{`${tally[0].n} won ${tally[0].w}-${tally[1]?.w ?? 0}.`}</b>
 }
 
 function CopyLink({ link }: { link: () => Promise<string> }) {

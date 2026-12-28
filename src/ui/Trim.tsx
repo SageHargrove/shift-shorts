@@ -2,7 +2,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { reach, type Clip } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
-import { exact } from '../core/story.ts'
+import { exact, long } from '../core/story.ts'
 import { letGo } from './letGo.ts'
 import { useTick, type Ticker } from './ticker.ts'
 
@@ -90,7 +90,9 @@ export function Trim({ game, clip, ticker, onMove, onScrub, onPlay, onReset, onS
   return (
     <section className="trim" aria-label="This clip" onClick={letGo}>
       <div className="close" ref={track} {...drag(onScrub)}>
-        <div className="kept" style={{ left: place(clip.from), right: `calc(100% - ${place(clip.to)})` }} />
+        <div className="kept" style={{ left: place(clip.from), right: `calc(100% - ${place(clip.to)})` }}>
+          {long(clip.to - clip.from)}
+        </div>
         {game.deaths
           .filter((d) => d.t > a && d.t < b)
           .map((d) => (

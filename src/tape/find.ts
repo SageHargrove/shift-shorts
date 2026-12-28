@@ -105,7 +105,7 @@ export function byClock(match: number, looks: Read[]): { game: Game; start: numb
     else pauses.push({ t: l.clock, d: more })
     lag += more
   }
-  return { start, game: { id: match, played: 0, length: Math.max(...looks.map((l) => l.clock)), winner: 0, players: [], deaths: [], falls: [], bosses: [], pauses, lead: [] } }
+  return { start, game: { id: match, played: 0, length: Math.max(...looks.map((l) => l.clock)), winner: 0, players: [], deaths: [], falls: [], bosses: [], pauses } }
 }
 
 /** Every game in the recording. */

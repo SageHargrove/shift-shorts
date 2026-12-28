@@ -212,8 +212,8 @@ export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string,
  * and browsers never say that about something a transform makes smaller.
  */
 const ROOMY = 1280
-/** Any smaller and nobody can read or press its buttons. */
-const FINE_PRINT = 0.6
+/** Any smaller and its buttons are hard to read and to hit. */
+const FINE_PRINT = 0.8
 /** The smallest player Twitch allows is 400 by 300 pixels. Near that, its real size is what it gets to see. */
 const SMALL = 534
 const zoomOut = (spot: HTMLElement, width: number) => void (spot.style.zoom = TOUCH || width < SMALL ? '1' : `${Math.min(1, Math.max(FINE_PRINT, width / ROOMY))}`)
@@ -234,6 +234,9 @@ function twitch(): Promise<TwitchApi> {
   })
   return loadingTwitch
 }
+
+/** Where Twitch says the video is, is this old by the time it says so. */
+const OLD = 0.2
 
 /** A broadcast on Twitch, inside `box`. It's made the same way as YouTube's, and again for another broadcast. */
 export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, at: number | null, off = false): Player {
@@ -292,7 +295,7 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
   const time = () => {
     const now = player.current?.getCurrentTime() ?? 0
     if (now !== heard.current.time) heard.current = { time: now, at: Date.now() }
-    return state === 'playing' ? now + Math.min(1.5, (Date.now() - heard.current.at) / 1000) : now
+    return state === 'playing' ? now + OLD + Math.min(1.5, (Date.now() - heard.current.at) / 1000) : now
   }
   const settling = useRef(0)
   const seek = (second: number, wait = 0) => {

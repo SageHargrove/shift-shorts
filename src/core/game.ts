@@ -2,7 +2,7 @@
  * One finished game, boiled down to what the cut needs.
  *
  * The full public match record is about a megabyte. This is a few kilobytes: who was in it, who fell and when,
- * which buildings went down, the mid bosses, the pauses and the soul lead over time.
+ * which buildings went down, the mid bosses and the pauses.
  */
 import { HEROES } from './heroes.ts'
 
@@ -51,8 +51,6 @@ export interface Game {
   bosses: MidBoss[]
   /** Time the game clock stood still: at game second `t`, for `d` seconds. */
   pauses: { t: number; d: number }[]
-  /** Souls the Hidden King's side is ahead by (negative when behind), at each point the record keeps. */
-  lead: { t: number; by: number }[]
 }
 
 /** What the match service answers. Only the parts read here. */
@@ -68,7 +66,6 @@ export interface MatchRecord {
       team: number
       hero_id: number
       death_details?: { game_time_s: number; killer_player_slot?: number | null }[] | null
-      stats?: { time_stamp_s: number; net_worth: number }[] | null
     }[]
     objectives?: { team: number; team_objective_id: number | string; destroyed_time_s?: number | null }[] | null
     mid_boss?: { team_killed: number; team_claimed: number; destroyed_time_s: number }[] | null
@@ -109,15 +106,6 @@ export function readGame(record: MatchRecord): Game {
   }
   falls.sort((a, b) => a.t - b.t)
 
-  const souls = new Map<number, [number, number]>()
-  for (const p of m.players) {
-    for (const s of p.stats ?? []) {
-      const at = souls.get(s.time_stamp_s) ?? [0, 0]
-      at[side(p.team)] += s.net_worth
-      souls.set(s.time_stamp_s, at)
-    }
-  }
-
   return {
     id: m.match_id,
     played: m.start_time,
@@ -133,7 +121,6 @@ export function readGame(record: MatchRecord): Game {
       .filter((p) => p.pause_duration_s > 0)
       .map((p) => ({ t: p.game_time_s, d: p.pause_duration_s }))
       .sort((a, b) => a.t - b.t),
-    lead: [...souls].map(([t, [a, b]]) => ({ t, by: a - b })).sort((a, b) => a.t - b.t),
   }
 }
 

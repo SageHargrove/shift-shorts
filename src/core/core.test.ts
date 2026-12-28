@@ -5,7 +5,7 @@ import { best, bySize, fights, moments, seconds, spans, spree, type Span } from 
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
 import { clipAt, follow, lengthOf, step, stops } from './playback.ts'
-import { between, clock, inHours, leadAt, neutral, outcome, type Names } from './story.ts'
+import { clock, inHours, neutral, outcome, type Names } from './story.ts'
 
 const real = (id: number) =>
   readGame(JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url), 'utf8')) as MatchRecord)
@@ -22,7 +22,6 @@ function game(over: Partial<Game> = {}): Game {
     falls: [],
     bosses: [],
     pauses: [],
-    lead: [],
     ...over,
   }
 }
@@ -219,29 +218,6 @@ describe('the words', () => {
       { t: 430, side: 1, what: 'guardian' },
     ],
     bosses: [{ t: 600, killed: 0, claimed: 1 }],
-    lead: [{ t: 180, by: 500 }, { t: 720, by: 6200 }],
-  })
-
-  test('say what was skipped, most important first, and never more than three things', () => {
-    const b = between(g, 200, 888, names)
-    expect(b.when).toBe('11 min later')
-    expect(b.facts).toEqual(['YFP stole mid boss', 'Cloud9 up 6k'])
-  })
-
-  test('name a team once when it did the most and is ahead', () => {
-    const g = game({ falls: [{ t: 300, side: 1, what: 'walker' }], lead: [{ t: 400, by: 5200 }] })
-    expect(between(g, 200, 420, names).facts).toEqual(['Cloud9 took a walker, up 5k'])
-    expect(between({ ...g, lead: [{ t: 400, by: -5200 }] }, 200, 420, names).facts).toEqual(['Cloud9 took a walker', 'YFP up 5k'])
-    expect(between({ ...g, lead: [{ t: 400, by: 300 }] }, 200, 420, names).facts).toEqual(['Cloud9 took a walker', 'Souls even'])
-  })
-
-  test('never mention anything from the clip about to play', () => {
-    expect(between(g, 880, 888, names)).toEqual({ when: 'Right after', facts: [] })
-  })
-
-  test('leave the soul count out when it is old', () => {
-    expect(leadAt(g, 700)).toBeNull()
-    expect(leadAt(g, 730)).toEqual({ side: 0, by: 6200 })
   })
 
   test('say how a fight ended and who stood out, or nothing about it', () => {
@@ -271,8 +247,11 @@ describe('the words', () => {
   })
 
   test('say it once when both sides took the same building', () => {
-    const both = game({ falls: [{ t: 600, side: 0, what: 'guardian' }, { t: 605, side: 1, what: 'guardian' }] })
-    expect(between(both, 0, 700, names).facts).toEqual(['Both took a guardian'])
+    const both = game({
+      deaths: [died(600, 1, 7), died(604, 8, 1)],
+      falls: [{ t: 602, side: 0, what: 'guardian' }, { t: 605, side: 1, what: 'guardian' }],
+    })
+    expect(outcome(both, moments(both)[0]!, names)).toBe('Even, 1 for 1. Both took a guardian')
   })
 
   test('only name the winner at the end', () => {

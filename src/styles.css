@@ -417,13 +417,14 @@ progress {
 .match {
   display: grid;
   /* The bar, the buttons and the clip below should fit on the screen with the picture. The card gets what's left. */
-  grid-template-columns: minmax(0, max(680px, (100vh - 304px) * 16 / 9)) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, max(680px, (100vh - 282px) * 16 / 9)) minmax(340px, 1fr);
   gap: var(--gap);
   align-items: start;
 }
 .work {
   container: work / inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }
@@ -437,7 +438,7 @@ progress {
   position: relative;
   aspect-ratio: 16 / 9;
   /* On a short screen the picture gives way, so the clip buttons stay in reach. */
-  max-height: max(300px, 100vh - 304px);
+  max-height: max(300px, 100vh - 282px);
   margin-inline: auto;
   background: #000;
   border-radius: 4px;
@@ -489,8 +490,10 @@ progress {
 }
 .under {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding-top: 11px;
+  /* Enough that nobody takes the bar for a part of the video. */
+  padding-top: 26px;
 }
 
 /* The bar and the strip under it are made of the same card as the list. */
@@ -569,22 +572,11 @@ progress {
 }
 
 .line {
-  display: flex;
-  gap: 4px 20px;
-  align-items: baseline;
-  justify-content: space-between;
-  font: 600 23px/1.2 'Barlow Condensed', sans-serif;
-  color: var(--chalk-dim);
-}
-.line small {
-  flex: none;
-  font: 400 16px/1.2 'Barlow', sans-serif;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.line b {
+  font-weight: 600;
   color: var(--chalk);
-  font-weight: 700;
+}
+.line:empty {
+  display: none;
 }
 .time {
   margin-left: 6px;
@@ -636,7 +628,14 @@ progress {
 .kept {
   position: absolute;
   inset-block: 0;
+  padding: 4px 8px;
+  overflow: hidden;
   background: var(--na);
+  color: var(--print);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
 .close i {
   position: absolute;
@@ -716,11 +715,10 @@ progress {
   }
 }
 
-/* Full screen: the picture gets everything but the bar and one line. The line says what you skipped, and brings up the
-   buttons when you point at it, tap it or pause. Nothing ever covers the video. */
+/* Full screen: the picture gets everything but the bar and the buttons. Nothing ever covers the video. */
 .stage:fullscreen {
   display: block;
-  --under: 74px;
+  --under: 82px;
   --thin: 20px;
 }
 .stage:fullscreen .screen {
@@ -732,8 +730,8 @@ progress {
 }
 .stage:fullscreen .under {
   height: var(--under);
-  padding: 0 14px;
-  grid-template: var(--thin) 1fr / auto 1fr;
+  padding: 8px 14px 0;
+  grid-template: var(--thin) 1fr / minmax(0, 1fr) auto;
   gap: 0 20px;
   align-items: center;
 }
@@ -744,39 +742,13 @@ progress {
 .stage:fullscreen .bar .head::before {
   top: 4px;
 }
-.stage:fullscreen .line {
-  grid-column: 1 / -1;
-  min-width: 0;
-  font-size: 22px;
-}
-.stage:fullscreen .line > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.stage:fullscreen .line small {
-  display: none;
-}
 .stage:fullscreen .controls {
-  position: absolute;
   flex-wrap: nowrap;
-  opacity: 0;
-  pointer-events: none;
 }
 .stage:fullscreen .controls > button {
   min-height: 40px;
   padding-block: 0;
   white-space: nowrap;
-}
-.stage.still:fullscreen .controls,
-.stage:fullscreen .under:is(:hover, :focus-within) .controls {
-  position: static;
-  opacity: 1;
-  pointer-events: auto;
-}
-.stage.still:fullscreen .line,
-.stage:fullscreen .under:is(:hover, :focus-within) .line {
-  grid-column: 2;
 }
 
 /* ---- the card with every fight ---- */
@@ -1306,15 +1278,6 @@ aside {
     max-height: 70vh;
   }
 }
-@media (min-width: 761px) {
-  /* One line, so nothing under it ever moves. */
-  .line > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
 @media (max-width: 760px) {
   .hero,
   .options {
@@ -1337,10 +1300,6 @@ aside {
     z-index: 5;
     margin: 0 calc(-1 * var(--gap));
     border-radius: 0;
-  }
-  .line {
-    min-height: 2.4em;
-    flex-wrap: wrap;
   }
   .time {
     margin-left: 0;
@@ -1371,7 +1330,7 @@ aside {
   }
 }
 @media (hover: none) {
-  /* A finger would hide it, and the clock and the line under the bar say the same. */
+  /* A finger would hide it. */
   .tip {
     display: none;
   }
@@ -1383,14 +1342,11 @@ aside {
 }
 @media (max-height: 480px) {
   .stage:fullscreen {
-    --under: 60px;
+    --under: 66px;
     --thin: 16px;
   }
   .stage:fullscreen .volume {
     display: none;
-  }
-  .stage:fullscreen .line {
-    font-size: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

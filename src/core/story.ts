@@ -1,6 +1,5 @@
 /**
- * The few words around the clips: what a clip is, how it turned out, and what was skipped between two of them.
- * Everything here is meant to be read in a second.
+ * The few words about a clip: what it is, and how it turned out. Everything here is meant to be read in a second.
  */
 import { spree, type Part } from './cut.ts'
 import { isBare, type Building, type Death, type Fall, type Game, type MidBoss, type Side } from './game.ts'
@@ -56,44 +55,6 @@ function kills(game: Game, deaths: Death[]): [number, number] {
 function kill(game: Game, d: Death): string {
   const hero = (slot: number) => game.players.find((p) => p.slot === slot)?.hero
   return hero(d.by) ? `${hero(d.by)} killed ${hero(d.who)}` : `${hero(d.who)} died`
-}
-
-/** Who was ahead on souls at time `t`, from the last count before it. Null when the count is too old to trust. */
-export function leadAt(game: Game, t: number): { side: Side; by: number } | null {
-  const last = [...game.lead].reverse().find((x) => x.t <= t)
-  if (!last || t - last.t > 240) return null
-  return { side: last.by >= 0 ? 0 : 1, by: Math.abs(last.by) }
-}
-
-export interface Between {
-  /** "2 min later" */
-  when: string
-  /** The biggest thing that happened, and who's ahead now. */
-  facts: string[]
-}
-
-/** What happened between second `from` and second `to`. `from` is 0 before the first clip. */
-export function between(game: Game, from: number, to: number, names: Names): Between {
-  const within = <T extends { t: number }>(xs: T[]) => xs.filter((x) => x.t > from && x.t < to)
-  const facts = [...stolen(within(game.bosses), names), ...taken(within(game.falls), within(game.bosses), names)]
-
-  const died = within(game.deaths)
-  const [a, b] = kills(game, died)
-  const ahead = a >= b ? 0 : 1
-  if (died.length === 1) facts.push(kill(game, died[0]!))
-  else if (a === b && a) facts.push(`${count(a, 'kill')} each`)
-  else if (died.length) facts.push(`${names[ahead]} got ${count(Math.max(a, b), 'kill')}${Math.min(a, b) ? ` to ${Math.min(a, b)}` : ''}`)
-
-  const gap = to - from
-  const when = from === 0 ? `${clock(to)} in` : gap < 40 ? 'Right after' : `${Math.max(1, Math.round(gap / 60))} min later`
-  const lead = gap > 60 ? leadAt(game, to) : null
-  if (!lead) return { when, facts: facts.slice(0, 2) }
-  const most = facts.slice(0, 1)
-  if (lead.by < 2000) return { when, facts: [...most, 'Souls even'] }
-  const leader = names[lead.side]
-  const up = `up ${Math.round(lead.by / 1000)}k`
-  // "Cloud9 took a walker, up 5k" reads better than naming them twice.
-  return { when, facts: most[0]?.startsWith(`${leader} `) ? [`${most[0]}, ${up}`] : [...most, `${leader} ${up}`] }
 }
 
 /** What a clip is, without saying who came out ahead. */
