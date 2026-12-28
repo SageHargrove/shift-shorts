@@ -11,17 +11,14 @@ import { Fights } from './Fights.tsx'
 import { Icon } from './Icon.tsx'
 import { markSeen, useKept, useSwitch } from './kept.ts'
 import { letGo } from './letGo.ts'
-import { doneBy, useNow } from './now.ts'
 import { useFile, useYouTube } from './player.ts'
 import { Save } from './Save.tsx'
 import { useTick, type Ticker } from './ticker.ts'
+import { TOUCH } from './touch.ts'
 import { Trim } from './Trim.tsx'
 import { useCut, type CutPlayer } from './useCut.ts'
 import { savedEdits, useEdits } from './useEdits.ts'
 import { useKeys } from './useKeys.ts'
-
-/** Phones and tablets have their own volume buttons, and iPhones ignore a page that tries to change the sound. */
-const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches
 
 export interface Showing {
   title: string
@@ -250,7 +247,6 @@ export function Match({ show }: { show: Showing }) {
             onSave={() => setSaving([clip])}
           />
         )}
-        {!TOUCH && <p className="keys">Space plays, ← → go fight by fight, , . go second by second. I and O set the start and end, N makes a clip, F is full screen, Ctrl Z undoes.</p>}
       </div>
 
       <aside>
@@ -299,9 +295,8 @@ function Time({ ticker, of }: { ticker: Ticker; of: number }) {
 
 /** What you skipped to get here. When there's nothing to say, what you're looking at. */
 function Line({ game, clips, names, cut, otherwise }: { game: Game; clips: Clip[]; names: Names; cut: CutPlayer; otherwise: string }) {
-  const now = useNow()
   const picked = clips.filter((c) => c.on)
-  if (!cut.started) return <>{picked.length ? `Done by ${doneBy(now, cut.length)}.` : 'Tick a fight on the card.'}</>
+  if (!cut.started) return <>{picked.length ? otherwise : 'Tick a fight first.'}</>
   const i = cut.alone ? -1 : picked.findIndex((c) => c.id === cut.clip?.id)
   const skipped = i < 0 ? null : between(game, i ? picked[i - 1]!.to : 0, picked[i]!.from, names)
   if (!skipped?.facts.length) return <>{otherwise}</>

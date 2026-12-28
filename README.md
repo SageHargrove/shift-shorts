@@ -1,51 +1,40 @@
 # Shift Shorts
 
-**Night Shift, just the fights.** Every fight in a match, in a list. Tick the ones you want, trim them, then watch them back to back, share a link, or save them as clips.
+Every fight in a Deadlock Night Shift match, in a list. Tick the ones you want, trim them, save them as clips.
 
-Try it: https://sagehargrove.github.io/shift-shorts/
+https://sagehargrove.github.io/shift-shorts/
 
-![A Night Shift match in Shift Shorts: the video with a bar that shows every fight, the clip being trimmed under it, and the list of fights on the right](docs/match.jpg)
+![A Night Shift match: the video with a bar of every fight under it, the clip being trimmed, and the list of fights on the right](docs/match.jpg)
 
-## Clips right after a game
+## Making clips
 
-1. **Open the recording.** It finds the games in it by itself, by reading the clock and the match number off the screen.
-2. **Tick the fights you want.** Make each one longer or shorter by dragging its ends, or make your own clip of anything else.
-3. **Save.** One MP4 each, or all in one video. Wide, or tall like the show's own shorts.
+Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall.
 
-The recording never leaves your computer. All of it happens in the browser, so there's nothing to install.
+It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" on the front page opens a drawn recording if you don't have one.
 
-No recording at hand? Press "Try the sample" on the front page. It's a drawing, not footage, with the real clock, match number and kills of one game.
+You can also just watch. Shows on the front page play from Night Shift's YouTube and jump from pick to pick. Copy link shares your picks.
 
-## Everything else
+## How it finds the fights
 
-- **Watch a match in 10 minutes.** Shows on the front page play from Night Shift's own YouTube videos, so the views still count for the show. Between two fights it says what you skipped.
-- **Share your cut.** The link holds your picks and trims.
-- **No spoilers.** The list says how big a fight was, not who won it, until you've watched it or ticked "Show spoilers".
-- **Any other match.** A recording, or a YouTube link and one look at the clock.
+Every match has a public record of who died and when. Deaths within 18 seconds of each other are one fight. Bigger fights, one-sided fights, full wipes and mid bosses score higher, and "Best 10 min" takes the best ones until the time is full.
 
-## How it knows where the fights are
+Night Shift cuts highlights of its finals by hand, so I checked against seven of those videos (32 games):
 
-Every Deadlock match has a public record of who died and when. Deaths within 18 seconds of each other are one fight. Bigger fights, one-sided fights, a player on a roll, full wipes and mid bosses score higher, and "Best 10 min" fills the time with the best of them.
-
-Night Shift cuts highlights of its finals by hand, so there's an answer key. I read the clock off seven of those videos (32 games) and compared:
-
-| | Deaths in the show's highlights that it also picked | Length a game |
+| | Deaths in their highlights that it also picked | Length per game |
 |---|---|---|
 | Best 10 min | 95% | 9.6 min |
 | Best 5 min | 68% | 5.1 min |
-| The show's own cut | | 6.1 min |
+| Their own cut | | 6.1 min |
 
-`npm run highlights` prints these numbers. On all 534 Night Shift games with a public record, the 10 minute cut kept 99% of the fights with five or more deaths.
+`npm run highlights` prints these numbers.
 
-## How it finds games in a recording
+## How it reads a recording
 
-It looks at one picture every four seconds and reads two spots that never move on the show: the game clock and the match number. Each digit is compared with a stored picture of that digit. The match number is tiny, so it's averaged over many pictures first, then checked against the public record. If it can't be read, you type it in.
+It looks at one picture every four seconds and compares the digits with stored ones. The match number is tiny, so it averages many pictures first and then checks the number against the match record. If it still can't tell, you type it in.
 
-A recording of almost three hours takes less than a minute.
+## Running it
 
-## Run it
-
-You need Node 22.12 or newer.
+Needs Node 22.12 or newer.
 
 ```sh
 npm install
@@ -53,21 +42,20 @@ npm run dev
 npm test
 ```
 
-To add a show to the front page, put its videos and start times in `tools/shows.json` and run `npm run library`.
+To add a show, put its videos and start times in `tools/shows.json` and run `npm run library`.
 
 | Folder | What's in it |
 |---|---|
 | `src/core` | Fights, picks, trims, links, wording. No browser code. |
-| `src/tape` | Reading a recording and saving clips. |
-| `src/ui` | The pages. |
-| `tools` | Building the list of shows, and the check against the show's highlights. |
+| `src/tape` | Reading a recording and saving clips |
+| `src/ui` | The pages |
+| `tools` | The list of shows, and the check against the show's highlights |
 
-## Good to know
+## Notes
 
-- Save clips in Chrome or Edge. Other browsers may not be able to make MP4 files.
-- Open a finished recording, not one OBS is still writing. With Automatic File Splitting on, OBS has a "Split Recording File" hotkey: press it after a game and open that part while the show goes on.
-- It needs the public record of the match. For public matches that's up about 3 minutes after the game. The show plays in private lobbies, and I haven't been able to time one of those live.
-- Built for the [Night Shift Hackathon](https://hackathon.dlns.gg). Not affiliated with Night Shift or Valve.
-- Match records come from [deadlock-api.com](https://deadlock-api.com). Video reading and writing by [Mediabunny](https://mediabunny.dev) (MPL-2.0). Match numbers for older shows were found with [dlns-stats](https://github.com/Jonesyboy07/dlns-stats-site) and [aleon143's match list](https://github.com/aleon143/deadlock-night-shift) (both MIT).
-- An AI assistant (Claude) helped write the code and polish the interface. No generated art.
-- MIT license. Night Shift is welcome to use it, change it, or host it.
+- Saving needs Chrome or Edge.
+- It can't open a recording OBS is still writing. Turn on Automatic File Splitting in OBS and set a key for "Split Recording File". Then you can open game 1 while game 2 is on.
+- It needs the public match record. For public matches that's up about 3 minutes after the game. I haven't been able to time the show's private lobbies.
+- Match records: [deadlock-api.com](https://deadlock-api.com). Video: [Mediabunny](https://mediabunny.dev) (MPL-2.0). Older match numbers: [dlns-stats](https://github.com/Jonesyboy07/dlns-stats-site) and [aleon143's list](https://github.com/aleon143/deadlock-night-shift) (both MIT).
+- Claude helped write the code and polish the interface. No generated art.
+- Made for the [Night Shift Hackathon](https://hackathon.dlns.gg). Not affiliated with Night Shift or Valve. MIT license, so Night Shift can use it, change it or host it.

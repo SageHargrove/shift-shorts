@@ -46,7 +46,7 @@ export function Save(props: Props) {
         <Options {...props} tape={now.tape} />
       ) : (
         <>
-          <p>YouTube videos can't be saved, so clips are cut from your own recording. It never leaves this computer.</p>
+          <p>YouTube videos can't be saved. Open the recording instead. Nothing gets uploaded.</p>
           {now.state === 'ready' && (
             <p className="bad" role="alert">
               This game isn't in {now.tape.file.name}. If it should be, <a href={`#/any?match=${game.id}`}>line it up by hand</a>.

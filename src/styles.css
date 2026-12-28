@@ -86,6 +86,65 @@ nav .tape {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+nav .tape + .hotkeys {
+  margin-left: 0;
+}
+.hotkeys {
+  margin-left: auto;
+  align-self: center;
+  min-height: 36px;
+  padding: 8px 14px;
+}
+#hotkeys {
+  position: fixed;
+  inset: 62px max(var(--gap), 50vw - 820px + var(--gap)) auto auto;
+  margin: 0;
+  padding: 18px 22px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--wall-deep);
+  color: var(--chalk);
+  box-shadow: 0 12px 32px #0008;
+}
+@media (max-width: 1080px) {
+  /* The video is right under it here, so that moves down. Nothing may cover YouTube's player. */
+  nav:has(#hotkeys:popover-open) {
+    margin-bottom: 480px;
+  }
+}
+#hotkeys dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 10px 22px;
+  margin: 0;
+}
+#hotkeys dt {
+  display: flex;
+  gap: 5px;
+}
+#hotkeys dd {
+  margin: 0;
+}
+kbd {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 10px;
+  font: 700 17px/1 'Barlow', sans-serif;
+  color: var(--print);
+  background: var(--na);
+  border-radius: 4px;
+}
+/* Arrows, commas and periods are tiny at the size of the letters. */
+kbd.arrow {
+  font-size: 24px;
+}
+kbd.dot {
+  padding-bottom: 8px;
+  font-size: 30px;
+}
 nav .mark {
   font: 700 26px/1 'Barlow Condensed', sans-serif;
   color: var(--chalk);
@@ -613,12 +672,6 @@ progress {
   padding: 0 12px;
   min-height: 40px;
   white-space: nowrap;
-}
-
-.keys {
-  margin-top: 8px;
-  font-size: 15px;
-  color: var(--chalk-dim);
 }
 
 /* Full screen: the picture gets everything but the bar and one line. The line says what you skipped, and brings up the

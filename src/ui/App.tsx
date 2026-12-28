@@ -3,9 +3,11 @@ import { fromLink, SIDE_NAMES } from '../core/link.ts'
 import { openTape, useTape } from '../tape/tape.ts'
 import { Any } from './Any.tsx'
 import { fetchGame, useShows } from './data.ts'
+import { Hotkeys } from './Hotkeys.tsx'
 import { Match, type Showing } from './Match.tsx'
 import { useMatches } from './OpenTape.tsx'
 import { Rack } from './Rack.tsx'
+import { TOUCH } from './touch.ts'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -52,15 +54,14 @@ export function App() {
           Any other match
         </a>
         <TapeName />
+        {!TOUCH && /^#\/(shift|watch|tape)/.test(hash) && <Hotkeys />}
       </nav>
       <Page hash={hash} />
       <footer>
         <p>
-          Videos play from <a href="https://www.youtube.com/@DeadlockNightShift">Night Shift's YouTube</a>, so they get the views. Match
-          records from <a href="https://deadlock-api.com">deadlock-api.com</a>.
-        </p>
-        <p>
-          Fan project, not affiliated with Night Shift or Valve. <a href="https://github.com/SageHargrove/shift-shorts">Code on GitHub</a>
+          Videos: <a href="https://www.youtube.com/@DeadlockNightShift">Night Shift on YouTube</a>. Match data:{' '}
+          <a href="https://deadlock-api.com">deadlock-api.com</a>. Fan project, not affiliated with Night Shift or Valve.{' '}
+          <a href="https://github.com/SageHargrove/shift-shorts">Code on GitHub</a>
         </p>
       </footer>
     </>
@@ -122,7 +123,7 @@ function FromTape() {
   return <Match key={others.join()} show={{ title: tape.file.name.replace(/\.\w+$/, ''), games, unnamed: true }} />
 }
 
-function Lost({ what, to = '#/', then = 'Back to the rack' }: { what: string; to?: string; then?: string }) {
+function Lost({ what, to = '#/', then = 'All shows' }: { what: string; to?: string; then?: string }) {
   return (
     <main className="lost">
       <p>{what}</p>

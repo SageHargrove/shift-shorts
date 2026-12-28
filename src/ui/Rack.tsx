@@ -15,12 +15,12 @@ export function Rack() {
       <section className="hero">
         <div>
           <h1>Night Shift, just the fights</h1>
-          <p>Pick the ones you want. Watch them back to back, share a link, or save them as clips.</p>
+          <p>Pick fights, trim them, save the clips.</p>
         </div>
         <div className="card any">
           <OpenTape>
             <h2>Got the recording?</h2>
-            <p>Open it and every fight in it is ready to save. Nothing gets uploaded.</p>
+            <p>Open it to save clips. Nothing gets uploaded.</p>
           </OpenTape>
         </div>
       </section>
