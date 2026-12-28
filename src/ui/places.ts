@@ -14,7 +14,7 @@ export function placeOf(shows: Show[], video: string, match: number): Place | nu
 /** Null when it isn't there, or when nobody has checked the clock yet. */
 export function onTwitch(e: Entry): Place | null {
   if (!isTwitch(e.video)) return e.twitch ?? null
+  if (!e.about) return { video: e.video, start: e.start }
   const said = kept(lineUpName(e))
-  if (said) return { video: e.video, start: Number(said) }
-  return e.about ? null : { video: e.video, start: e.start }
+  return said ? { video: e.video, start: Number(said) } : null
 }

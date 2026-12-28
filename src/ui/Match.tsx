@@ -43,9 +43,10 @@ export function Match({ show }: { show: Showing }) {
   const tape = useTape()
   const onTape = tape.state === 'ready' ? tape.tape.games.find((g) => g.match === entry.match) : undefined
   const file = onTape && tape.state === 'ready' ? tape.tape.url : null
-  const [checked, setChecked] = useKept(lineUpName(entry), '')
-  const start = onTape?.start ?? (checked ? Number(checked) : entry.start)
-  const unsure = !file && !!entry.about && !checked
+  // What you typed in only counts while our own list can't say.
+  const [said, setSaid] = useKept(lineUpName(entry), '')
+  const start = onTape?.start ?? (entry.about && said ? Number(said) : entry.start)
+  const unsure = !file && !!entry.about && !said
 
   const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
   const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
@@ -213,7 +214,7 @@ export function Match({ show }: { show: Showing }) {
                 failed={clockReader.failed}
                 onRead={() => void readClock()}
                 onPause={player.pause}
-                onSay={(t) => setChecked(String(startFrom(game, player.time(), t)))}
+                onSay={(t) => setSaid(String(startFrom(game, player.time(), t)))}
               />
             )}
             {game ? <Bar game={game} clips={clips} current={clip?.id ?? null} ticker={cut.clock} label={label} onScrub={cut.scrub} /> : <div className="bar" />}
