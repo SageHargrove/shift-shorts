@@ -1,4 +1,5 @@
-/** Games of the show found by who was playing in them, before anyone has written them down. */
+/** Games found by who was playing in them, before anyone has written them down. */
+import { HEROES } from './heroes.ts'
 import { SIDE_NAMES } from './link.ts'
 import type { Names } from './story.ts'
 
@@ -43,4 +44,38 @@ export function inMatches(games: Played[]): Played[][] {
     else out.push([g])
   }
   return out
+}
+
+/** A game somebody played on his own channel. */
+export interface Own {
+  match: number
+  played: number
+  length: number
+  hero: string
+  won: boolean
+}
+
+/** One line of a player's match list, the way the match service writes it. */
+export interface HistoryLine {
+  match_id: number
+  hero_id: number
+  start_time: number
+  match_duration_s: number
+  player_team: number
+  /** The side that won. */
+  match_result: number
+}
+
+/** The games he started between two moments, oldest first. */
+export function ownDuring(lines: readonly HistoryLine[], from: number, to: number): Own[] {
+  return lines
+    .filter((m) => m.start_time >= from && m.start_time < to)
+    .map((m) => ({
+      match: m.match_id,
+      played: m.start_time,
+      length: m.match_duration_s,
+      hero: HEROES[m.hero_id] ?? 'Unknown hero',
+      won: m.match_result === m.player_team,
+    }))
+    .sort((a, b) => a.played - b.played)
 }

@@ -8,9 +8,13 @@ import { broadcastAt, broadcastsOf, type Broadcast } from '../twitch/broadcasts.
 import { fetchGame, gamesDuring, useLoad } from './data.ts'
 import { useKept } from './kept.ts'
 import { Match } from './Match.tsx'
+import { OwnGames } from './Own.tsx'
 
 /** Seconds from when a match starts to when its clock starts and that reaches the stream. It was 112 to 129 in 54 of 60 games, and up to 174 in the rest. */
 const UNTIL_CLOCK = 122
+
+/** On its own channel a broadcast is the show. On anyone else's it's somebody playing. */
+const isShow = (b: Broadcast) => b.name.toLowerCase() === 'deadlocknightshift'
 
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -108,7 +112,7 @@ function useBroadcast(account: Account, video: string) {
   useEffect(() => {
     let gone = false
     broadcastAt(account, video)
-      .then(async (broadcast) => ({ broadcast, games: await gamesDuring(broadcast.began, broadcast.began + broadcast.length) }))
+      .then(async (broadcast) => ({ broadcast, games: isShow(broadcast) ? await gamesDuring(broadcast.began, broadcast.began + broadcast.length) : [] }))
       .then(
         (all) => !gone && (setHeld(all), setWhy('')),
         (e: Error) => !gone && setWhy(e.message),
@@ -141,19 +145,25 @@ function Matches({ account, video }: { account: Account; video: string }) {
       {held && (
         <>
           {held.broadcast.live && <p>Live now. A game shows up here a few minutes after it ends.</p>}
-          {!matches.length && !held.broadcast.live && <p>None of the show's teams played during this one.</p>}
-          <ul className="list">
-            {matches.map(([first, ...more]) => (
-              <li key={first!.match}>
-                <a href={`#/twitch/${video}/${first!.match}`}>
-                  <b>{first!.names.join(' v ')}</b>
-                  <small>
-                    {clock(first!.played - held.broadcast.began)}, {more.length ? `${more.length + 1} games` : long(first!.length)}
-                  </small>
-                </a>
-              </li>
-            ))}
-          </ul>
+          {isShow(held.broadcast) ? (
+            <>
+              {!matches.length && !held.broadcast.live && <p>None of the show's teams played during this one.</p>}
+              <ul className="list">
+                {matches.map(([first, ...more]) => (
+                  <li key={first!.match}>
+                    <a href={`#/twitch/${video}/${first!.match}`}>
+                      <b>{first!.names.join(' v ')}</b>
+                      <small>
+                        {clock(first!.played - held.broadcast.began)}, {more.length ? `${more.length + 1} games` : long(first!.length)}
+                      </small>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <OwnGames broadcast={held.broadcast} />
+          )}
           <form
             className="field"
             action={(form) => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { inMatches, named, type Played } from '../core/found.ts'
+import { HEROES } from '../core/heroes.ts'
+import { inMatches, named, ownDuring, type HistoryLine, type Played } from '../core/found.ts'
 import { readAnswer } from './account.ts'
 import { readLength } from './broadcasts.ts'
 import { ordersFor } from './clip.ts'
@@ -69,5 +70,20 @@ describe('games found by who played', () => {
     const game = (match: number, a: string, b: string): Played => ({ match, played: match, length: 1, names: [a, b] })
     const games = [game(1, 'A', 'B'), game(2, 'B', 'A'), game(3, 'C', 'A'), game(4, 'A', 'B'), game(5, 'Hidden King', 'B'), game(6, 'Hidden King', 'B')]
     expect(inMatches(games).map((m) => m.map((g) => g.match))).toEqual([[1, 2], [3], [4], [5], [6]])
+  })
+})
+
+describe("the games on someone's own channel", () => {
+  const line = (over: Partial<HistoryLine>): HistoryLine => ({
+    match_id: 1, hero_id: 13, start_time: 1000, match_duration_s: 1800, player_team: 0, match_result: 0, ...over,
+  })
+  test('only the ones that started while it was on, oldest first', () => {
+    const lines = [line({ match_id: 4, start_time: 5000 }), line({ match_id: 3, start_time: 3000 }), line({ match_id: 2, start_time: 1000 }), line({ match_id: 1, start_time: 999 })]
+    expect(ownDuring(lines, 1000, 5000).map((g) => g.match)).toEqual([2, 3])
+  })
+  test('says who he played and whether his side won', () => {
+    const [won, lost] = ownDuring([line({ player_team: 1, match_result: 1 }), line({ start_time: 1001, player_team: 1, match_result: 0, hero_id: 99999 })], 0, 9999)
+    expect(won).toEqual({ match: 1, played: 1000, length: 1800, hero: HEROES[13], won: true })
+    expect(lost).toMatchObject({ hero: 'Unknown hero', won: false })
   })
 })

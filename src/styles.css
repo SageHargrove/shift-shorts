@@ -1091,7 +1091,8 @@ aside {
   display: grid;
   gap: 8px;
 }
-.list a {
+.list a,
+.people button {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -1102,8 +1103,20 @@ aside {
   color: var(--print);
   text-decoration: none;
 }
-.list a:hover {
+.list a:hover,
+.people button:hover {
   background: #fff;
+}
+.people button {
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 8px 16px 8px 8px;
+  font: inherit;
+  text-align: left;
+}
+.people small {
+  margin-left: auto;
 }
 .list small {
   flex: none;

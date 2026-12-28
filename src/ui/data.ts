@@ -1,7 +1,7 @@
 /** Loads the list of shows, and one game at a time. */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { readGame, type Game, type MatchRecord } from '../core/game.ts'
-import { named, type Listed, type Played } from '../core/found.ts'
+import { named, ownDuring, type HistoryLine, type Listed, type Own, type Played } from '../core/found.ts'
 import type { Entry } from '../core/link.ts'
 
 export type Region = 'EU' | 'NA' | 'APAC'
@@ -109,6 +109,32 @@ export async function gamesDuring(from: number, to: number): Promise<Played[]> {
   })
   return found.map((m) => named(m, teamOf)).sort((a, b) => a.played - b.played)
 }
+
+export interface Person {
+  id: number
+  name: string
+  picture: string
+  /** Games in the last 30 days, to tell people with the same name apart. */
+  lately: number
+}
+
+const orNone = <T,>(e: Error): T[] => {
+  if (e.message === '404') return []
+  throw new Error('The match service did not answer. Try again in a minute.')
+}
+
+/** People on Steam who go by this name. */
+export async function findPeople(name: string): Promise<Person[]> {
+  const q = new URLSearchParams({ search_query: name, limit: '6' })
+  const found = await json<{ account_id: number; personaname: string; avatarmedium: string; matches_played_last_30d: number }[]>(
+    `https://api.deadlock-api.com/v1/players/steam-search?${q}`,
+  ).catch(orNone<never>)
+  return found.map((p) => ({ id: p.account_id, name: p.personaname, picture: p.avatarmedium, lately: p.matches_played_last_30d }))
+}
+
+/** What one person played between two moments. */
+export const gamesOf = async (player: number, from: number, to: number): Promise<Own[]> =>
+  ownDuring(await json<HistoryLine[]>(`https://api.deadlock-api.com/v1/players/${player}/match-history`).catch(orNone<HistoryLine>), from, to)
 
 export function useGame(match: number | null): Loaded<Game> {
   const waiting = useSyncExternalStore(
