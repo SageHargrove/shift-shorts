@@ -22,6 +22,9 @@ export function Rack() {
             <h2>Got the recording?</h2>
             <p>Open it to save clips. Nothing gets uploaded.</p>
           </OpenTape>
+          <p>
+            Night Shift staff? <a href="#/twitch">Cut clips right from Twitch</a>, no recording needed.
+          </p>
         </div>
       </section>
 

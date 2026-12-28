@@ -14,6 +14,7 @@ const real = (id: number) =>
 function game(over: Partial<Game> = {}): Game {
   return {
     id: 1,
+    played: 0,
     length: 1800,
     winner: 1,
     players: Array.from({ length: 12 }, (_, i) => ({ slot: i + 1, side: i < 6 ? 0 : 1, hero: `Hero ${i + 1}` })),
@@ -41,7 +42,7 @@ describe('reading a match record', () => {
   })
 
   test('refuses a record with nothing in it', () => {
-    expect(() => readGame({ match_info: { match_id: 1, duration_s: 0, winning_team: 0, players: [] } })).toThrow()
+    expect(() => readGame({ match_info: { match_id: 1, start_time: 0, duration_s: 0, winning_team: 0, players: [] } })).toThrow()
   })
 })
 
@@ -365,6 +366,9 @@ describe('links', () => {
     ['youtu.be/xtm7R74Z6iU?si=abc', 'xtm7R74Z6iU'],
     ['https://www.youtube.com/live/Rw7dSjhC8lY?si=-A', 'Rw7dSjhC8lY'],
     ['xtm7R74Z6iU', 'xtm7R74Z6iU'],
+    ['https://www.twitch.tv/videos/2960648586?t=4h55m38s', 'v2960648586'],
+    ['twitch.tv/deadlocknightshift/v/2960648586', 'v2960648586'],
+    ['https://www.twitch.tv/deadlocknightshift', null],
     ['https://example.com/watch?v=xtm7R74Z6iU', null],
     ['nonsense', null],
   ])('finds the video in %s', (text, id) => expect(videoId(text)).toBe(id))

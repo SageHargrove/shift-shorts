@@ -1,5 +1,6 @@
-/** What plays the video: YouTube's player or a file on this computer, reduced to the same few calls. */
+/** What plays the video: YouTube's player, Twitch's, or a file on this computer, reduced to the same few calls. */
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { isTwitch } from '../core/link.ts'
 import { CHANGED } from '../tape/tape.ts'
 
 export type Playing = 'waiting' | 'playing' | 'paused' | 'loading' | 'ended'
@@ -48,10 +49,32 @@ interface YTApi {
   ) => YTPlayer
 }
 
+interface TwitchPlayer {
+  play(): void
+  pause(): void
+  isPaused(): boolean
+  seek(seconds: number): void
+  getCurrentTime(): number
+  setVolume(v: number): void
+  setMuted(on: boolean): void
+  addEventListener(name: string, f: () => void): void
+}
+
+interface TwitchApi {
+  Player: {
+    new (el: HTMLElement, o: { video: string; width: string; height: string; parent: string[]; autoplay: boolean; time: string }): TwitchPlayer
+    READY: string
+    PLAYING: string
+    PAUSE: string
+    ENDED: string
+  }
+}
+
 declare global {
   interface Window {
     YT?: YTApi
     onYouTubeIframeAPIReady?: () => void
+    Twitch?: TwitchApi
   }
 }
 
@@ -174,6 +197,117 @@ export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string,
       }
     },
   }
+}
+
+let loadingTwitch: Promise<TwitchApi> | undefined
+
+function twitch(): Promise<TwitchApi> {
+  loadingTwitch ??= new Promise((resolve, reject) => {
+    if (window.Twitch) return resolve(window.Twitch)
+    const s = document.createElement('script')
+    s.src = 'https://player.twitch.tv/js/embed/v1.js'
+    s.onload = () => resolve(window.Twitch!)
+    s.onerror = () => {
+      loadingTwitch = undefined
+      reject(new Error('Twitch did not load.'))
+    }
+    document.head.append(s)
+  })
+  return loadingTwitch
+}
+
+/** A broadcast on Twitch, inside `box`. It's made the same way as YouTube's, and again for another broadcast. */
+export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, at: number | null, off = false): Player {
+  const player = useRef<TwitchPlayer | null>(null)
+  const [ready, setReady] = useState(false)
+  const [state, setState] = useState<Playing>('waiting')
+  const [error, setError] = useState<string | null>(null)
+  /** Twitch only says where the video is about once a second. In between it's counted along from here. */
+  const heard = useRef({ time: 0, at: 0 })
+  const first = useRef(at)
+  first.current = at
+  /** While it's still loading it can miss being told to play, so it's told again until it does. */
+  const asking = useRef(0)
+  const go = !off && at !== null
+
+  useEffect(() => {
+    if (!go || !box.current) return
+    let gone = false
+    const spot = document.createElement('div')
+    spot.className = 'spot'
+    box.current.replaceChildren(spot)
+    setReady(false)
+    setState('waiting')
+    setError(null)
+    twitch().then(
+      ({ Player }) => {
+        if (gone) return
+        const p = new Player(spot, { video, width: '100%', height: '100%', parent: [location.hostname], autoplay: false, time: `${Math.max(0, Math.floor(first.current ?? 0))}s` })
+        player.current = p
+        const on = (name: string, f: () => void) => p.addEventListener(name, () => !gone && f())
+        on(Player.READY, () => setReady(true))
+        on(Player.PLAYING, () => {
+          clearTimeout(asking.current)
+          setState('playing')
+        })
+        on(Player.ENDED, () => setState('ended'))
+        // Every jump starts with a pause that is over in a moment.
+        on(Player.PAUSE, () => setTimeout(() => !gone && p.isPaused() && setState('paused'), 600))
+      },
+      (e: Error) => !gone && setError(e.message),
+    )
+    return () => {
+      gone = true
+      clearTimeout(asking.current)
+      player.current = null
+      spot.remove()
+    }
+  }, [box, video, go])
+
+  const time = () => {
+    const now = player.current?.getCurrentTime() ?? 0
+    if (now !== heard.current.time) heard.current = { time: now, at: Date.now() }
+    return state === 'playing' ? now + Math.min(1.5, (Date.now() - heard.current.at) / 1000) : now
+  }
+  const settling = useRef(0)
+  const seek = (second: number, wait = 0) => {
+    clearTimeout(settling.current)
+    settling.current = window.setTimeout(() => player.current?.seek(second), wait)
+  }
+  const begin = (tries = 4) => {
+    clearTimeout(asking.current)
+    player.current?.play()
+    if (tries) asking.current = window.setTimeout(() => begin(tries - 1), 3000)
+  }
+  return {
+    ready,
+    state,
+    error,
+    time,
+    play(second) {
+      seek(second)
+      begin()
+    },
+    show: (second, rough) => seek(second, rough ? 250 : 0),
+    resume: () => begin(),
+    pause() {
+      clearTimeout(asking.current)
+      player.current?.pause()
+      setState('paused')
+    },
+    volume(v) {
+      player.current?.setMuted(v <= 0)
+      player.current?.setVolume(v / 100)
+    },
+  }
+}
+
+/** Whichever of the two sites the video is on. */
+export function useOnline(box: RefObject<HTMLDivElement | null>, video: string, at: number | null, off = false): Player {
+  const there = isTwitch(video)
+  const onYouTube = useYouTube(box, video, at, off || there)
+  const onTwitch = useTwitch(box, video, at, off || !there)
+  return there ? onTwitch : onYouTube
 }
 
 /** A file on this computer, in the page's own video element. */

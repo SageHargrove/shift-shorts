@@ -3,24 +3,36 @@ import type { Range } from './clips.ts'
 import { sinceStart, type Game } from './game.ts'
 import type { Names } from './story.ts'
 
-export interface Entry {
-  match: number
-  /** The YouTube id of the video this game is in. Empty when all there is is a recording. */
+/** Where a game is in a video. */
+export interface Place {
+  /** A YouTube id, or a "v" and the number of a broadcast on Twitch. Empty when all there is is a recording. */
   video: string
   /** Seconds into the video when the game clock reads 0:00. Can be before the video starts. */
   start: number
+}
+
+export interface Entry extends Place {
+  match: number
   /** Left side of the broadcast first (the Hidden King's side), then the right. */
   names: Names
   /** The picks someone sent along, as seconds on the game clock. */
   clips?: Range[]
+  /** The same game in the show's own broadcast, which clips can be cut from. */
+  twitch?: Place
+  /** `start` is only a guess that can be some seconds off. */
+  about?: true
 }
 
+const TWITCH = /^v\d{6,12}$/
 const VIDEO = /^[\w-]{11}$/
 
-/** Reads any way of writing a YouTube address, or a bare id. */
+export const isTwitch = (video: string) => TWITCH.test(video)
+const isVideo = (video: string) => isTwitch(video) || VIDEO.test(video)
+
+/** Reads any way of writing the address of a YouTube video or a Twitch broadcast, or a bare id. */
 export function videoId(text: string): string | null {
   const s = text.trim()
-  if (VIDEO.test(s)) return s
+  if (isVideo(s)) return s
   let url: URL
   try {
     url = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`)
@@ -33,8 +45,12 @@ export function videoId(text: string): string | null {
   if (host === 'youtu.be') id = parts[0]
   else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
     id = url.searchParams.get('v') ?? (['live', 'embed', 'shorts', 'v'].includes(parts[0] ?? '') ? parts[1] : null)
+  } else if (host === 'twitch.tv') {
+    // twitch.tv/videos/123 and twitch.tv/somechannel/v/123
+    const number = /(?:^videos|\/v(?:ideo)?)\/(\d+)$/.exec(parts.join('/'))?.[1]
+    id = number && `v${number}`
   }
-  return id && VIDEO.test(id) ? id : null
+  return id && isVideo(id) ? id : null
 }
 
 /** "18:58" or "1:02:03" or "75", in seconds. */
@@ -79,7 +95,7 @@ export function fromLink(hash: string): { title: string; games: Entry[] } {
   const games = q.getAll('g').flatMap((text): Entry[] => {
     const [match, start, video, a, b, clips] = text.split('~')
     const entry = { match: Number(match), start: Number(start), video: video ?? '', names: [name(a, 0), name(b, 1)] as const }
-    const ok = Number.isInteger(entry.match) && entry.match > 0 && Number.isFinite(entry.start) && VIDEO.test(entry.video)
+    const ok = Number.isInteger(entry.match) && entry.match > 0 && Number.isFinite(entry.start) && isVideo(entry.video)
     const picked = readRanges(clips ?? '')
     return ok ? [{ ...entry, ...(picked.length && { clips: picked }) }] : []
   })

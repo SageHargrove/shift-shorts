@@ -41,6 +41,8 @@ export interface MidBoss {
 
 export interface Game {
   id: number
+  /** When it was played, in seconds since 1970. */
+  played: number
   length: number
   winner: Side
   players: Player[]
@@ -57,9 +59,11 @@ export interface Game {
 export interface MatchRecord {
   match_info: {
     match_id: number
+    start_time: number
     duration_s: number
     winning_team: number
     players: {
+      account_id?: number
       player_slot: number
       team: number
       hero_id: number
@@ -116,6 +120,7 @@ export function readGame(record: MatchRecord): Game {
 
   return {
     id: m.match_id,
+    played: m.start_time,
     length: m.duration_s,
     winner: side(m.winning_team),
     players,

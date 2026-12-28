@@ -1,6 +1,7 @@
 /** Loads the list of shows, and one game at a time. */
 import { useEffect, useState } from 'react'
 import { readGame, type Game, type MatchRecord } from '../core/game.ts'
+import { named, type Listed, type Played } from '../core/found.ts'
 import type { Entry } from '../core/link.ts'
 
 export type Region = 'EU' | 'NA' | 'APAC'
@@ -32,7 +33,7 @@ async function json<T>(url: string): Promise<T> {
   return (await r.json()) as T
 }
 
-function useLoad<T>(key: string | null, load: () => Promise<T>): Loaded<T> {
+export function useLoad<T>(key: string | null, load: () => Promise<T>): Loaded<T> {
   const [held, setHeld] = useState<{ key: string | null; got: Loaded<T> }>({ key: null, got: { state: 'loading' } })
   useEffect(() => {
     if (key === null) return
@@ -75,6 +76,26 @@ export function fetchGame(match: number, guess = false): Promise<Game> {
     games.set(match, g)
   }
   return g
+}
+
+let teams: Promise<Record<string, string>> | undefined
+
+/** The private games that players from past shows were in between two moments, oldest first. */
+export async function gamesDuring(from: number, to: number): Promise<Played[]> {
+  const teamOf = await (teams ??= json<Record<string, string>>('./teams.json'))
+  const q = new URLSearchParams({
+    match_mode: 'private_lobby',
+    include_info: 'true',
+    include_player_info: 'true',
+    min_unix_timestamp: String(Math.floor(from)),
+    max_unix_timestamp: String(Math.ceil(to)),
+    account_ids: Object.keys(teamOf).join(','),
+  })
+  const found = await json<Listed[]>(`https://api.deadlock-api.com/v1/matches/metadata?${q}`).catch((e: Error) => {
+    if (e.message === '404') return []
+    throw new Error('The match service did not answer. Try again in a minute.')
+  })
+  return found.map((m) => named(m, teamOf)).sort((a, b) => a.played - b.played)
 }
 
 export const useGame = (match: number | null) => useLoad(match === null ? null : String(match), () => fetchGame(match!))

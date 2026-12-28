@@ -3,12 +3,14 @@
  *
  *   npm run library
  *
- * tools/shows.json is the list kept by hand: which video a match is in, and the second its clock starts.
+ * tools/shows.json is the list kept by hand: which video a match is in, and the second its clock starts. The same for the
+ * show's own broadcast on Twitch, where clips can be cut from.
  * Match records come from deadlock-api.com and are kept in .records, so a second run is instant.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { cut, seconds } from '../src/core/cut.ts'
 import { readGame, type Game, type MatchRecord } from '../src/core/game.ts'
+import type { Place } from '../src/core/link.ts'
 import type { Round, Show } from '../src/ui/data.ts'
 
 interface Listed {
@@ -19,7 +21,7 @@ interface Listed {
     region: Round['region']
     stage: Round['stage']
     video: string
-    games: { match: number; start: number; left: string; right: string; video?: string }[]
+    games: { match: number; start: number; left: string; right: string; video?: string; twitch?: Place }[]
   }[]
 }
 
@@ -40,6 +42,9 @@ async function record(match: number): Promise<MatchRecord> {
   return JSON.parse(readFileSync(file, 'utf8')) as MatchRecord
 }
 
+/** Each player's team in the last show they were in, to put names on games that aren't listed here yet. */
+const teamOf: Record<string, { date: string; team: string }> = {}
+
 const problems: string[] = []
 const shows: Show[] = []
 let games = 0
@@ -50,7 +55,12 @@ for (const s of listed) {
     for (const g of r.games) {
       let game: Game
       try {
-        game = readGame(await record(g.match))
+        const raw = await record(g.match)
+        game = readGame(raw)
+        for (const p of raw.match_info.players) {
+          const known = p.account_id && teamOf[p.account_id]
+          if (p.account_id && (!known || known.date <= s.date)) teamOf[p.account_id] = { date: s.date, team: p.team === 1 ? g.right : g.left }
+        }
       } catch (e) {
         problems.push(`${s.name}: ${(e as Error).message}`)
         continue
@@ -75,12 +85,13 @@ for (const s of listed) {
       bestOf: r.stage === 'Finals' ? 3 : 1,
       ...(holder.length === 1 && { holder: holder[0]! }),
       teams,
-      games: r.games.map((g) => ({ match: g.match, video: g.video ?? r.video, start: g.start, names: [g.left, g.right] })),
+      games: r.games.map((g) => ({ match: g.match, video: g.video ?? r.video, start: g.start, names: [g.left, g.right], ...(g.twitch && { twitch: g.twitch }) })),
     })
   }
   shows.push({ id: s.id, name: s.name, date: s.date, rounds })
 }
 writeFileSync(at('public/shows.json'), JSON.stringify({ shows }))
+writeFileSync(at('public/teams.json'), JSON.stringify(Object.fromEntries(Object.entries(teamOf).map(([id, { team }]) => [id, team]))))
 
 const size = readdirSync(at('public/games')).length
 console.log(`${shows.length} shows, ${size} games, ${(minutes / Math.max(1, games)).toFixed(1)} minutes a game on average`)

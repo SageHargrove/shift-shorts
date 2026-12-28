@@ -1,17 +1,19 @@
 /** One match: the video, the bar, the clip you're on, and every fight on the right. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
-import { toLink, type Entry } from '../core/link.ts'
+import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
 import { sinceStart, type Game } from '../core/game.ts'
 import { between, clock, exact, long, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
+import { Check } from './Check.tsx'
 import { fetchGame, useGame, type Region } from './data.ts'
 import { Fights } from './Fights.tsx'
 import { Icon } from './Icon.tsx'
 import { markSeen, useKept, useSwitch } from './kept.ts'
 import { letGo } from './letGo.ts'
-import { useFile, useYouTube } from './player.ts'
+import { lineUpName, onTwitch } from './places.ts'
+import { useFile, useOnline } from './player.ts'
 import { Save } from './Save.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 import { TOUCH } from './touch.ts'
@@ -40,7 +42,9 @@ export function Match({ show }: { show: Showing }) {
   const tape = useTape()
   const onTape = tape.state === 'ready' ? tape.tape.games.find((g) => g.match === entry.match) : undefined
   const file = onTape && tape.state === 'ready' ? tape.tape.url : null
-  const start = onTape?.start ?? entry.start
+  const [checked, setChecked] = useKept(lineUpName(entry), '')
+  const start = onTape?.start ?? (checked ? Number(checked) : entry.start)
+  const unsure = !file && !!entry.about && !checked
 
   const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
   const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
@@ -50,9 +54,9 @@ export function Match({ show }: { show: Showing }) {
   const box = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
   const firstPick = clips.find((c) => c.on) ?? clips.find((c) => !c.missing) ?? clips[0]
-  const youtube = useYouTube(box, entry.video, game && firstPick ? start + sinceStart(game, firstPick.from) : null, !!file)
+  const online = useOnline(box, entry.video, game && firstPick ? start + sinceStart(game, firstPick.from) : null, !!file)
   const local = useFile(element, file)
-  const player = file ? local : youtube
+  const player = file ? local : online
   const cut = useCut(game, clips, start, player, () => {
     if (!game) return
     markSeen(game.id)
@@ -161,7 +165,7 @@ export function Match({ show }: { show: Showing }) {
     const games = await Promise.all(
       show.games.map(async (g) => {
         const record = await fetchGame(g.match)
-        return { ...g, clips: toRanges(clipsOf(record, savedEdits(g, record))) }
+        return { ...g, ...(isTwitch(g.video) && onTwitch(g)), clips: toRanges(clipsOf(record, savedEdits(g, record))) }
       }),
     )
     return `${location.origin}${location.pathname}#${toLink(games, show.title)}`
@@ -175,11 +179,19 @@ export function Match({ show }: { show: Showing }) {
             {file ? <video ref={element} className="video" playsInline onClick={cut.toggle} /> : <div className="video" ref={box} />}
             {player.error && (
               <p className="blocked" role="alert">
-                {player.error} {!file && <a href={`https://www.youtube.com/watch?v=${entry.video}`}>Watch it on YouTube</a>}
+                {player.error}{' '}
+                {!file && (isTwitch(entry.video) ? <a href={`https://www.twitch.tv/videos/${entry.video.slice(1)}`}>Watch it on Twitch</a> : <a href={`https://www.youtube.com/watch?v=${entry.video}`}>Watch it on YouTube</a>)}
               </p>
             )}
           </div>
           <div className="under">
+            {unsure && game && (
+              <Check
+                game={game}
+                onPause={player.pause}
+                onSay={(t) => setChecked(String(startFrom(game, player.time(), t)))}
+              />
+            )}
             {game ? <Bar game={game} clips={clips} current={clip?.id ?? null} ticker={cut.clock} label={label} onScrub={cut.scrub} /> : <div className="bar" />}
             <div className="controls" onClick={letGo} onPointerUp={letGo}>
               {cut.done && !last ? (
@@ -266,7 +278,7 @@ export function Match({ show }: { show: Showing }) {
           <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving(clips.filter((c) => c.on))}>
             Save clips
           </button>
-          {entry.video && <CopyLink link={link} />}
+          {entry.video && !unsure && <CopyLink link={link} />}
         </Fights>
       </aside>
 

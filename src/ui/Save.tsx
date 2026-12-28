@@ -1,9 +1,13 @@
-/** The window where clips become MP4 files, cut from the recording that is open. */
+/** The window where clips become MP4 files, cut from the recording that is open or from the broadcast on Twitch. */
 import { useEffect, useRef, useState } from 'react'
 import { clipsOf, within, type Clip } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
+import { isTwitch, type Entry } from '../core/link.ts'
 import { stretches } from '../core/playback.ts'
 import { neutral, outcome } from '../core/story.ts'
+import { useAccount, type Account } from '../twitch/account.ts'
+import { broadcastAt } from '../twitch/broadcasts.ts'
+import { cutFrom, whyNoClip } from '../twitch/clip.ts'
 import { draw, sizeOf, type Shape } from '../tape/shape.ts'
 import { useTape, whyNot, type Tape } from '../tape/tape.ts'
 import { fetchGame } from './data.ts'
@@ -11,6 +15,8 @@ import { useKept, useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
 import { OpenTape } from './OpenTape.tsx'
 import { allInOne, askFolder, oneEach, saveAll, type Picks } from './saving.ts'
+import { onTwitch } from './places.ts'
+import { SignIn } from './Twitch.tsx'
 import { savedEdits } from './useEdits.ts'
 
 interface Props {
@@ -29,24 +35,39 @@ const SHAPES: { shape: Shape; name: string }[] = [
 ]
 
 export function Save(props: Props) {
-  const { game, clips, onClose } = props
+  const { show, index, game, clips, onClose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
   const now = useTape()
+  const who = useAccount()
   const here = now.state === 'ready' && now.tape.games.some((g) => g.match === game.id)
+  const entry = show.games[index]!
+  const place = onTwitch(entry)
   return (
     <dialog ref={dialog} className="save" onClose={onClose} aria-labelledby="save-title">
       <header>
         <h2 id="save-title">{clips.length === 1 ? 'Save this clip' : 'Save clips'}</h2>
         <button onClick={() => dialog.current?.close()}>Close</button>
       </header>
-      {here ? (
-        <Options {...props} tape={now.tape} />
+      {!here && !place && isTwitch(entry.video) ? (
+        <p>Type in the game clock under the video first, so the clips start on the right second.</p>
+      ) : here ? (
+        <Options {...props} from={now.tape} />
+      ) : place && who.state === 'in' ? (
+        <Options {...props} from={who.account} />
       ) : (
         <>
-          <p>YouTube videos can't be saved. Open the recording instead. Nothing gets uploaded.</p>
+          {place && (
+            <section>
+              <h3>From Twitch</h3>
+              <p>No recording needed, and it works while the show is still on. For the channel and its editors.</p>
+              <SignIn why={who.state === 'out' ? who.why : undefined} />
+            </section>
+          )}
+          {place && <h3>From a recording</h3>}
+          {!place && <p>YouTube videos can't be saved. Open the recording instead.</p>}
           {now.state === 'ready' && (
             <p className="bad" role="alert">
               This game isn't in {now.tape.file.name}. If it should be, <a href={`#/any?match=${game.id}`}>line it up by hand</a>.
@@ -59,7 +80,8 @@ export function Save(props: Props) {
   )
 }
 
-function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape }) {
+function Options({ show, index, game, clips, label, from }: Props & { from: Tape | Account }) {
+  const tape = 'file' in from ? from : null
   const [shape, setShape] = useKept('shape', 'wide') as [Shape, (s: string) => void]
   const [spoilers] = useSwitch('spoilers')
   const [title, setTitle] = useState(label(clips[0]!))
@@ -72,17 +94,22 @@ function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape
   useEffect(() => () => stop.current?.abort(), [])
 
   const single = clips.length === 1
-  const startOf = (match: number) => tape.games.find((g) => g.match === match)?.start
-  const start = startOf(game.id) ?? 0
-  const others = show.games.map((g, i) => ({ g, i, at: startOf(g.match) })).filter(({ i, at }) => i !== index && at !== undefined)
+  const { video } = onTwitch(show.games[index]!) ?? { video: '' }
+  const startOf = (g: Entry) => {
+    if (tape) return tape.games.find((x) => x.match === g.match)?.start
+    const place = onTwitch(g)
+    return place?.video === video ? place.start : undefined
+  }
+  const start = startOf(show.games[index]!) ?? 0
+  const others = show.games.map((g, i) => ({ g, i, at: startOf(g) })).filter(({ i, at }) => i !== index && at !== undefined)
   const mine: Picks = { number: index + 1, game, start, clips, name: single ? () => title.trim() || label(clips[0]!) : label }
 
-  /** The picks of every game of this match that is in the recording. */
+  /** The picks of every game of this match that is in the same video. */
   const wholeMatch = async (): Promise<Picks[]> => {
     const rest = others.map(async ({ g, i, at }): Promise<Picks> => {
       const record = await fetchGame(g.match)
       const name = (c: Clip) => (spoilers ? outcome(record, c.part, g.names) : neutral(record, c.part))
-      return { number: i + 1, game: record, start: at!, clips: within(record, clipsOf(record, savedEdits(g, record)), at!, tape.length).filter((c) => c.on), name }
+      return { number: i + 1, game: record, start: at!, clips: within(record, clipsOf(record, savedEdits(g, record)), at!, tape?.length ?? Infinity).filter((c) => c.on), name }
     })
     return [...(await Promise.all(rest)), mine].sort((a, b) => a.number - b.number)
   }
@@ -95,12 +122,14 @@ function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape
     try {
       const picks = everyGame ? await wholeMatch() : [mine]
       const jobs = together ? [allInOne(show.title, picks)] : oneEach(show.title, picks, print && shape !== 'wide')
-      const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
+      const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done > 0 && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
       onProgress(0, 0)
-      await saveAll(tape.file, jobs, shape, folder, onProgress, signal)
+      const pieces = 'file' in from ? (job: number) => jobs[job]!.parts.map((p) => ({ file: from.file, ...p })) : cutFrom(from, (await broadcastAt(from, video)).channel, video, jobs, signal)
+      await saveAll(jobs, pieces, shape, folder, onProgress, signal)
       setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`} to ${folder?.name ?? 'your downloads'}.` })
     } catch (e) {
-      if (!signal.aborted) setSaid({ bad: await whyNot(tape.file, e) })
+      if (!signal.aborted) setSaid({ bad: tape ? await whyNot(tape.file, e) : whyNoClip(e) })
+      stop.current.abort()
     }
     setProgress(null)
   }
@@ -113,7 +142,7 @@ function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape
         if (!progress) void run()
       }}
     >
-      <Preview url={tape.url} at={(stretches(game, clips[0]!, start)[0]?.from ?? 0) + (clips[0]!.to - clips[0]!.from) / 2} shape={shape} title={print && shape !== 'wide' && !together ? mine.name(clips[0]!) : ''} />
+      {tape && <Preview url={tape.url} at={(stretches(game, clips[0]!, start)[0]?.from ?? 0) + (clips[0]!.to - clips[0]!.from) / 2} shape={shape} title={print && shape !== 'wide' && !together ? mine.name(clips[0]!) : ''} />}
       <div className="choices">
         <fieldset disabled={!!progress}>
           <legend>Shape</legend>
@@ -166,7 +195,9 @@ function Options({ show, index, game, clips, label, tape }: Props & { tape: Tape
         ) : (
           <button className="main">Save</button>
         )}
-        <p role="status">{progress ? `Saving ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : ''}</p>
+        <p role="status">
+          {progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : !tape && !said ? `Twitch makes ${single ? 'it first, so it also shows' : 'them first, so they also show'} up on the channel.` : ''}
+        </p>
         {said && 'bad' in said && (
           <p className="bad" role="alert">
             {said.bad}

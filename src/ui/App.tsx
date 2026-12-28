@@ -8,6 +8,7 @@ import { Match, type Showing } from './Match.tsx'
 import { useMatches } from './OpenTape.tsx'
 import { Rack } from './Rack.tsx'
 import { TOUCH } from './touch.ts'
+import { Twitch } from './Twitch.tsx'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -53,8 +54,11 @@ export function App() {
         <a href="#/any" aria-current={hash.startsWith('#/any') ? 'page' : undefined}>
           Any other match
         </a>
+        <a href="#/twitch" aria-current={hash.startsWith('#/twitch') ? 'page' : undefined}>
+          From Twitch
+        </a>
         <TapeName />
-        {!TOUCH && /^#\/(shift|watch|tape)/.test(hash) && <Hotkeys />}
+        {!TOUCH && /^#\/(shift|watch|tape|twitch\/v\d+\/\d)/.test(hash) && <Hotkeys />}
       </nav>
       <Page hash={hash} />
       <footer>
@@ -85,6 +89,7 @@ function Page({ hash }: { hash: string }) {
   const link = useMemo(() => (page === 'watch' ? fromLink(hash) : null), [page, hash])
   if (page === 'shift' && a && b) return <FromShift show={a} round={b} key={`${a}/${b}`} />
   if (page === 'any') return <Any hash={hash} />
+  if (page === 'twitch') return <Twitch hash={hash} />
   if (page === 'tape') return <FromTape />
   if (link) {
     if (!link.games.length) return <Lost what="That link is missing its match or its video." />

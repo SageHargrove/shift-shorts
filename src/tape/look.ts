@@ -7,7 +7,7 @@ import type { Look } from './find.ts'
 /** Seconds between two looks. Only whole pictures (keyframes) are used, so it can be a little more. */
 const EVERY = 4
 
-export const openFile = (file: File) => new Input({ formats: [MP4, MATROSKA, QTFF, WEBM, MPEG_TS], source: new BlobSource(file) })
+export const openFile = (file: Blob) => new Input({ formats: [MP4, MATROSKA, QTFF, WEBM, MPEG_TS], source: new BlobSource(file) })
 
 export async function lookThrough(file: File, onProgress: (done: number) => void): Promise<{ looks: Look[]; length: number }> {
   const input = openFile(file)

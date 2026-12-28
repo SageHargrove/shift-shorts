@@ -1,4 +1,4 @@
-/** A match that isn't on the rack: from a recording, or from YouTube with one look at the clock. */
+/** A match that isn't on the rack: from a recording, or from a video online with one look at the clock. */
 import { useMemo, useRef, useState } from 'react'
 import { sinceStart } from '../core/game.ts'
 import { parseClock, startFrom, toLink, videoId, SIDE_NAMES, type Entry } from '../core/link.ts'
@@ -6,7 +6,7 @@ import { clock } from '../core/story.ts'
 import { placeGame, useTape } from '../tape/tape.ts'
 import { useGame } from './data.ts'
 import { OpenTape } from './OpenTape.tsx'
-import { useFile, useYouTube } from './player.ts'
+import { useFile, useOnline } from './player.ts'
 
 export function Any({ hash }: { hash: string }) {
   const tape = useTape()
@@ -26,7 +26,7 @@ export function Any({ hash }: { hash: string }) {
             </OpenTape>
           </section>
           <section>
-            <h2>From YouTube</h2>
+            <h2>From YouTube or Twitch</h2>
             <LineUp file={null} match="" />
           </section>
         </>
@@ -53,9 +53,9 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
 
   const box = useRef<HTMLDivElement>(null)
   const element = useRef<HTMLVideoElement>(null)
-  const youtube = useYouTube(box, video ?? '', 0, !!file)
+  const online = useOnline(box, video ?? '', 0, !!file || !video)
   const local = useFile(element, file)
-  const player = file ? local : youtube
+  const player = file ? local : online
 
   const onScreen = parseClock(reading)
   const start = game && seenAt !== null && onScreen !== null && onScreen <= game.length ? startFrom(game, seenAt, onScreen) : null
@@ -76,7 +76,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
   return (
     <div className="bench">
       <form onSubmit={(e) => e.preventDefault()}>
-        {!file && <Field label="YouTube link" value={address} onChange={setAddress} placeholder="https://www.youtube.com/watch?v=" bad={address && !video ? "That isn't a YouTube video." : ''} />}
+        {!file && <Field label="Link to the video" value={address} onChange={setAddress} placeholder="https://www.youtube.com/watch?v=" bad={address && !video ? "That isn't a video on YouTube or Twitch." : ''} />}
         <Field
           label="Match number"
           value={number}

@@ -114,7 +114,10 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
     open,
 
     toggle() {
-      if (playing) return player.pause()
+      if (playing) {
+        going.current = false
+        return player.pause()
+      }
       const first = clips.find((c) => c.on)
       if (done || !started) return first ? open(first) : jump(0)
       // At the end of a clip that played alone, go on with the next pick.

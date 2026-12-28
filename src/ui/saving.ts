@@ -4,6 +4,7 @@ import type { Span } from '../core/cut.ts'
 import type { Game } from '../core/game.ts'
 import { stops, stretches } from '../core/playback.ts'
 import { clock } from '../core/story.ts'
+import type { Piece } from '../tape/save.ts'
 import type { Shape } from '../tape/shape.ts'
 
 /** The picks of one game. */
@@ -11,7 +12,7 @@ export interface Picks {
   /** Which game of the match, counting from 1. */
   number: number
   game: Game
-  /** The second in the recording where its clock starts. */
+  /** The second in the video where its clock starts. */
   start: number
   clips: Clip[]
   name: (c: Clip) => string
@@ -65,13 +66,16 @@ export async function askFolder(): Promise<Folder | null | undefined> {
   return window.showDirectoryPicker({ id: 'clips', mode: 'readwrite' }).catch(() => undefined)
 }
 
-export async function saveAll(tape: File, jobs: Job[], shape: Shape, folder: Folder | null, onProgress: (at: number, done: number) => void, signal: AbortSignal): Promise<void> {
+/** Saves them one after another. `pieces` gives the files a job is cut from. */
+export async function saveAll(jobs: Job[], pieces: (job: number) => Piece[] | Promise<Piece[]>, shape: Shape, folder: Folder | null, onProgress: (at: number, done: number) => void, signal: AbortSignal): Promise<void> {
   const { save } = await import('../tape/save.ts')
   await document.fonts.load("700 100px 'Barlow Condensed'")
-  for (const [i, { file, parts, title }] of jobs.entries()) {
+  for (const [i, { file, title }] of jobs.entries()) {
+    const parts = await pieces(i)
+    onProgress(i, 0)
     const to = folder && (await (await folder.getFileHandle(file, { create: true })).createWritable())
     try {
-      const made = await save(tape, { parts, shape, title }, to, (done) => onProgress(i, done), signal)
+      const made = await save({ parts, shape, title }, to, (done) => onProgress(i, done), signal)
       if (made) download(made, file)
     } catch (e) {
       // Half a clip is worse than none.
