@@ -1,53 +1,62 @@
-/** Turns the cut into stops in the video, and says when to jump. Nothing here touches the player itself. */
-import { spans, type Part } from './cut.ts'
+/** Turns the picked clips into stretches of the video, and says when to jump. Nothing here touches the player itself. */
+import type { Clip } from './clips.ts'
+import { JOIN, spans, type Span } from './cut.ts'
 import type { Game } from './game.ts'
 
-export interface Stop {
-  /** Index of the part this stretch belongs to. */
-  part: number
-  from: number
-  to: number
+/**
+ * The stretches to play, in order, as seconds in the video. Clips that touch run together, and so do clips a few
+ * seconds apart, because a jump that short only looks like a glitch. An edge you moved by hand stays where you put it.
+ */
+export function stops(game: Pick<Game, 'pauses'>, clips: Clip[], start: number): Span[] {
+  const runs: { from: number; to: number; tail: Clip }[] = []
+  for (const c of clips) {
+    if (!c.on) continue
+    const run = runs[runs.length - 1]
+    const near = run && !run.tail.moved.to && !c.moved.from ? JOIN : 0
+    if (run && c.from <= run.to + near) {
+      if (c.to > run.to) Object.assign(run, { to: c.to, tail: c })
+    } else runs.push({ from: c.from, to: c.to, tail: c })
+  }
+  return runs.flatMap((r) => stretches(game, r, start))
 }
 
-export function stops(game: Game, parts: Part[], start: number): Stop[] {
-  return parts.flatMap((p, part) =>
-    spans(game, p, start)
-      .map((s) => ({ part, from: Math.max(0, s.from), to: s.to }))
-      .filter((s) => s.to > s.from),
-  )
-}
+/** One clip on its own. */
+export const stretches = (game: Pick<Game, 'pauses'>, c: { from: number; to: number }, start: number): Span[] =>
+  spans(game, c, start)
+    .map((s) => ({ from: Math.max(0, s.from), to: s.to }))
+    .filter((s) => s.to > s.from)
 
+/** `at` is the stretch we are in, or -1 when the video is somewhere outside the picks. */
 export type Move = { at: number } | { at: number; seek: number } | { at: number; done: true }
 
 /**
- * Called several times a second with the video's position. `at` is the stop we believe we are in.
- * The video can only be somewhere else if someone moved it, so a stray position is followed, not fought.
+ * Called many times a second with the video's position. At the end of a stretch it says where to jump. If someone
+ * dragged the video somewhere else it lets them watch, and picks the cut up again when the video runs into a pick.
  */
-export function follow(list: Stop[], at: number, now: number): Move {
+export function follow(list: Span[], at: number, now: number): Move {
   const here = list[at]
-  if (!here) return { at, done: true }
-  if (now >= here.from - 1 && now < here.to) return { at }
-  if (now >= here.to && now < here.to + 3) {
+  if (here && now >= here.from - 1 && now < here.to) return { at }
+  if (here && now >= here.to && now < here.to + 3) {
     const next = list[at + 1]
     return next ? { at: at + 1, seek: next.from } : { at, done: true }
   }
-  const landed = list.findIndex((s) => now >= s.from - 1 && now < s.to)
-  if (landed >= 0) return { at: landed }
-  const next = list.findIndex((s) => s.from > now)
-  return next >= 0 ? { at: next, seek: list[next]!.from } : { at: list.length - 1, done: true }
+  return { at: list.findIndex((s) => now >= s.from && now < s.to) }
 }
 
-/** The stop to go to for "next fight" and "back". Back restarts the part unless it has only just begun. */
-export function skip(list: Stop[], at: number, now: number, by: 1 | -1): number | null {
-  const here = list[at]
-  if (!here) return null
-  const first = list.findIndex((s) => s.part === here.part)
-  if (by === 1) {
-    const next = list.findIndex((s) => s.part > here.part)
-    return next >= 0 ? next : null
-  }
-  if (now - list[first]!.from > 4 || here.part === list[0]!.part) return first
-  return list.findIndex((s) => s.part === list[first - 1]!.part)
+/** The clip to go to for "next" and "back". Back restarts the clip you're in unless it has only just begun. */
+export function step(clips: Clip[], now: number, by: 1 | -1): Clip | null {
+  const on = clips.filter((c) => c.on)
+  if (by === 1) return on.find((c) => c.from > now + 0.5) ?? null
+  const begun = on.filter((c) => c.from <= now)
+  const here = begun[begun.length - 1]
+  if (!here) return on[0] ?? null
+  return now - here.from > 4 ? here : (begun[begun.length - 2] ?? here)
 }
 
-export const lengthOf = (list: Stop[]) => list.reduce((sum, s) => sum + s.to - s.from, 0)
+/** The clip at a second of the game. A picked one wins over one that isn't, and then the one that began last. */
+export function clipAt(clips: Clip[], t: number): Clip | null {
+  const here = clips.filter((c) => t >= c.from && t < c.to)
+  return here.filter((c) => c.on).at(-1) ?? here.at(-1) ?? null
+}
+
+export const lengthOf = (list: Span[]) => list.reduce((sum, s) => sum + s.to - s.from, 0)

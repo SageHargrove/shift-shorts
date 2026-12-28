@@ -1,5 +1,21 @@
-/** The YouTube player, reduced to what the cut needs: go there, play, pause, and where are we now. */
-import { useEffect, useRef, useState } from 'react'
+/** What plays the video: YouTube's player or a file on this computer, reduced to the same few calls. */
+import { useEffect, useRef, useState, type RefObject } from 'react'
+
+export type Playing = 'waiting' | 'playing' | 'paused' | 'loading' | 'ended'
+
+export interface Player {
+  ready: boolean
+  state: Playing
+  error: string | null
+  time(): number
+  /** Goes to a second and plays from there. */
+  play(at: number): void
+  /** Goes to a second and leaves it playing or paused as it was. `rough` while a finger is still moving. */
+  show(at: number, rough?: boolean): void
+  resume(): void
+  pause(): void
+  volume(v: number): void
+}
 
 interface YTPlayer {
   playVideo(): void
@@ -9,7 +25,6 @@ interface YTPlayer {
   cueVideoById(o: { videoId: string; startSeconds: number }): void
   getCurrentTime(): number
   setVolume(v: number): void
-  getVolume(): number
   mute(): void
   unMute(): void
   destroy(): void
@@ -20,7 +35,6 @@ interface YTApi {
     el: HTMLElement,
     o: {
       videoId: string
-      host?: string
       width: string
       height: string
       playerVars: Record<string, string | number>
@@ -57,41 +71,31 @@ function api(): Promise<YTApi> {
   return loading
 }
 
-export type Playing = 'waiting' | 'playing' | 'paused' | 'loading' | 'ended'
-
 const STATES: Record<number, Playing> = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'loading' }
 
 function problem(code: number): string {
   if (code === 100) return 'This video was taken down or made private.'
-  if (code === 101 || code === 150) return "This video's owner doesn't let it play on other sites."
-  return 'YouTube could not play this video here.'
+  if (code === 101 || code === 150) return "This video doesn't play on other sites."
+  return "YouTube can't play this video here."
 }
 
-export interface Player {
-  ready: boolean
-  state: Playing
-  error: string | null
-  time(): number
-  /** Goes to a second in a video and plays. Changes video when it has to. */
-  play(video: string, at: number): void
-  resume(): void
-  pause(): void
-  volume(v: number): void
-}
-
-/** Puts a player inside `box`. The element is replaced by YouTube's frame, so give it a wrapper of its own. */
-export function usePlayer(box: React.RefObject<HTMLDivElement | null>, first: { video: string; at: number } | null): Player {
+/**
+ * YouTube, inside `box`. The player is made once, starting at `at`. A game in another video is loaded into the same
+ * player, because a new one would need a new tap on a phone.
+ */
+export function useYouTube(box: RefObject<HTMLDivElement | null>, video: string, at: number | null): Player {
   const yt = useRef<YTPlayer | null>(null)
   const showing = useRef('')
+  const settling = useRef(0)
   const [ready, setReady] = useState(false)
   const [state, setState] = useState<Playing>('waiting')
   const [error, setError] = useState<string | null>(null)
-  const video = first?.video
-  const at = useRef(0)
-  at.current = first?.at ?? 0
+  const wanted = useRef({ video, at })
+  wanted.current = { video, at }
+  const go = !!video && at !== null
 
   useEffect(() => {
-    if (!video || !box.current) return
+    if (!go || !box.current) return
     let gone = false
     const spot = document.createElement('div')
     box.current.replaceChildren(spot)
@@ -101,13 +105,14 @@ export function usePlayer(box: React.RefObject<HTMLDivElement | null>, first: { 
     api().then(
       (YT) => {
         if (gone) return
-        showing.current = video
+        const first = wanted.current
+        showing.current = first.video
         yt.current = new YT.Player(spot, {
-          videoId: video,
+          videoId: first.video,
           width: '100%',
           height: '100%',
-          // The show's own progress bar would give away how much is left, so its controls are off and ours are below.
-          playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, start: Math.floor(at.current) },
+          // The bar under the video knows where the fights are, so YouTube's own controls are off.
+          playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, start: Math.max(0, Math.floor(first.at ?? 0)) },
           events: {
             onReady: () => !gone && setReady(true),
             onStateChange: (e) => !gone && setState(STATES[e.data] ?? 'waiting'),
@@ -119,26 +124,40 @@ export function usePlayer(box: React.RefObject<HTMLDivElement | null>, first: { 
     )
     return () => {
       gone = true
+      clearTimeout(settling.current)
       yt.current?.destroy()
       yt.current = null
     }
-  }, [box, video])
+  }, [box, go])
 
   return {
     ready,
     state,
     error,
     time: () => yt.current?.getCurrentTime?.() ?? 0,
-    play(id, second) {
+    play(second) {
       const p = yt.current
       if (!p) return
-      if (showing.current !== id) {
-        showing.current = id
-        p.loadVideoById({ videoId: id, startSeconds: second })
+      clearTimeout(settling.current)
+      if (showing.current !== video) {
+        showing.current = video
+        setError(null)
+        p.loadVideoById({ videoId: video, startSeconds: second })
       } else {
         p.seekTo(second, true)
         p.playVideo()
       }
+    },
+    show(second, rough) {
+      const p = yt.current
+      if (!p) return
+      clearTimeout(settling.current)
+      if (showing.current !== video) {
+        if (rough) return
+        showing.current = video
+        p.cueVideoById({ videoId: video, startSeconds: second })
+      } else if (rough) settling.current = window.setTimeout(() => p.seekTo(second, true), 180)
+      else p.seekTo(second, true)
     },
     resume: () => yt.current?.playVideo(),
     pause: () => yt.current?.pauseVideo(),
@@ -150,6 +169,71 @@ export function usePlayer(box: React.RefObject<HTMLDivElement | null>, first: { 
         p.unMute()
         p.setVolume(v)
       }
+    },
+  }
+}
+
+/** A file on this computer, in the page's own video element. */
+export function useFile(element: RefObject<HTMLVideoElement | null>, url: string | null): Player {
+  const [ready, setReady] = useState(false)
+  const [state, setState] = useState<Playing>('waiting')
+  const [error, setError] = useState<string | null>(null)
+  const next = useRef<number | null>(null)
+
+  useEffect(() => {
+    const v = element.current
+    if (!v || !url) return
+    setReady(false)
+    setState('waiting')
+    setError(null)
+    next.current = null
+    const on = {
+      loadeddata: () => setReady(true),
+      playing: () => setState('playing'),
+      pause: () => setState('paused'),
+      ended: () => setState('ended'),
+      waiting: () => setState('loading'),
+      error: () => setError("This browser can't play that file."),
+      // While someone drags, the next picture is only asked for once the last one is up.
+      seeked: () => {
+        const to = next.current
+        next.current = null
+        if (to !== null) v.currentTime = to
+      },
+    }
+    for (const [name, f] of Object.entries(on)) v.addEventListener(name, f)
+    v.src = url
+    return () => {
+      for (const [name, f] of Object.entries(on)) v.removeEventListener(name, f)
+      v.removeAttribute('src')
+      v.load()
+    }
+  }, [element, url])
+
+  const show = (at: number, rough?: boolean) => {
+    const v = element.current
+    if (!v) return
+    if (rough && v.seeking) next.current = at
+    else {
+      next.current = null
+      v.currentTime = at
+    }
+  }
+  const resume = () => void element.current?.play().catch(() => {})
+  return {
+    ready,
+    state,
+    error,
+    time: () => element.current?.currentTime ?? 0,
+    play(at) {
+      show(at)
+      resume()
+    },
+    show,
+    resume,
+    pause: () => element.current?.pause(),
+    volume(v) {
+      if (element.current) element.current.volume = v / 100
     },
   }
 }

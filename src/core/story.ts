@@ -1,57 +1,51 @@
 /**
- * The short lines around the cut: what you missed between two parts, and how a fight ended.
- *
- * A line only ever talks about something you have already passed, so reading it never spoils the next part.
+ * The few words around the clips: what a clip is, how it turned out, and what was skipped between two of them.
+ * Everything here is meant to be read in a second.
  */
-import { fights, spree, type Part } from './cut.ts'
-import type { Building, Death, Fall, Game, Side } from './game.ts'
+import { spree, type Part } from './cut.ts'
+import type { Building, Death, Fall, Game, MidBoss, Side } from './game.ts'
 
 export type Names = readonly [string, string]
 
-const COUNT = ['no', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-const many = (n: number, one: string) => (n === 1 ? `a ${one}` : `${COUNT[n] ?? n} ${one}s`)
-
-export const clock = (t: number) => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`
-
-function list(parts: string[]): string {
-  if (parts.length < 2) return parts[0] ?? ''
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+export const clock = (t: number) => {
+  const s = Math.floor(Math.abs(t))
+  return `${t < 0 && s ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+const list = (parts: string[]) => (parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`)
 
 const WORTH_SAYING: Building[] = ['shrine', 'base guardian', 'walker', 'guardian']
 
-/** "a walker and two guardians", for what one side lost. */
-function buildings(falls: Fall[], side: Side): string {
-  return list(
+/** "a walker and 2 guardians", for what one side lost. */
+const buildings = (falls: Fall[], side: Side) =>
+  list(
     WORTH_SAYING.flatMap((what) => {
       const n = falls.filter((f) => f.side === side && f.what === what).length
-      return n ? [many(n, what)] : []
+      return n ? [n === 1 ? `a ${what}` : count(n, what)] : []
     }),
   )
-}
 
-/** "Cloud9 took a walker.", "Each side took a guardian." */
+/** "Cloud9 took a walker", "Both took a guardian" */
 function taken(falls: Fall[], names: Names): string[] {
   const [lost0, lost1] = [buildings(falls, 0), buildings(falls, 1)]
-  if (lost0 && lost0 === lost1) return [`Each side took ${lost0}.`]
-  return [...(lost1 ? [`${names[0]} took ${lost1}.`] : []), ...(lost0 ? [`${names[1]} took ${lost0}.`] : [])]
+  if (lost0 && lost0 === lost1) return [`Both took ${lost0}`]
+  return [...(lost1 ? [`${names[0]} took ${lost1}`] : []), ...(lost0 ? [`${names[1]} took ${lost0}`] : [])]
 }
 
-const owned = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`)
+const midBoss = (b: MidBoss, names: Names) => `${names[b.claimed]} ${b.killed === b.claimed ? 'took' : 'stole'} mid boss`
 
-/** "Cloud9's Shiv killed Rem." */
-function kill(game: Game, d: Death, names: Names): string {
-  const who = game.players.find((p) => p.slot === d.who)
-  const by = game.players.find((p) => p.slot === d.by)
-  if (!who) return ''
-  return by ? `${owned(names[by.side])} ${by.hero} killed ${who.hero}.` : `${owned(names[who.side])} ${who.hero} died.`
+/** Kills by each side. */
+function kills(game: Game, deaths: Death[]): [number, number] {
+  const out: [number, number] = [0, 0]
+  for (const d of deaths) out[game.players.find((p) => p.slot === d.who)?.side ? 0 : 1]++
+  return out
 }
 
-function later(seconds: number): string {
-  if (seconds < 40) return 'Moments later'
-  if (seconds < 90) return 'A minute later'
-  const minutes = Math.round(seconds / 60)
-  return `${(COUNT[minutes] ?? String(minutes)).replace(/^\w/, (c) => c.toUpperCase())} minutes later`
+/** "Shiv killed Rem" */
+function kill(game: Game, d: Death): string {
+  const hero = (slot: number) => game.players.find((p) => p.slot === slot)?.hero
+  return hero(d.by) ? `${hero(d.by)} killed ${hero(d.who)}` : `${hero(d.who)} died`
 }
 
 /** Who was ahead on souls at time `t`, from the last count before it. Null when the count is too old to trust. */
@@ -62,83 +56,61 @@ export function leadAt(game: Game, t: number): { side: Side; by: number } | null
 }
 
 export interface Between {
-  /** "Three minutes later" */
+  /** "2 min later" */
   when: string
-  /** Up to three short facts, most important first. */
+  /** Up to three things, most important first. */
   facts: string[]
 }
 
-/** What happened between the end of one part and the start of the next. `from` is 0 before the first part. */
-export function between(game: Game, from: number, next: Part, names: Names): Between {
-  const within = <T extends { t: number }>(xs: T[]) => xs.filter((x) => x.t > from && x.t < next.from)
-  const facts: string[] = []
+/** What happened between second `from` and second `to`. `from` is 0 before the first clip. */
+export function between(game: Game, from: number, to: number, names: Names): Between {
+  const within = <T extends { t: number }>(xs: T[]) => xs.filter((x) => x.t > from && x.t < to)
+  const facts = [...within(game.bosses).map((b) => midBoss(b, names)), ...taken(within(game.falls), names)]
 
-  for (const b of within(game.bosses)) {
-    facts.push(
-      b.killed === b.claimed
-        ? `${names[b.claimed]} took the mid boss.`
-        : `${names[b.killed]} killed the mid boss, but ${names[b.claimed]} stole the Rejuvenator.`,
-    )
-  }
-
-  facts.push(...taken(within(game.falls), names))
-
-  const down: [number, number] = [0, 0]
-  const sideOf = new Map(game.players.map((p) => [p.slot, p.side]))
   const died = within(game.deaths)
-  for (const d of died) down[sideOf.get(d.who) ?? 0]++
-  const [k0, k1] = [down[1], down[0]]
-  if (k0 + k1 === 1) facts.push(kill(game, died[0]!, names))
-  else if (k0 + k1 > 1) {
-    if (k0 === k1) facts.push(`${k0} kills each.`)
-    else if (Math.min(k0, k1) === 0) facts.push(`${names[k0 > k1 ? 0 : 1]} got ${Math.max(k0, k1)} kills.`)
-    else facts.push(`${names[k0 > k1 ? 0 : 1]} got ${Math.max(k0, k1)} kills to ${Math.min(k0, k1)}.`)
-  }
+  const [a, b] = kills(game, died)
+  const ahead = a >= b ? 0 : 1
+  if (died.length === 1) facts.push(kill(game, died[0]!))
+  else if (a === b && a) facts.push(`${count(a, 'kill')} each`)
+  else if (died.length) facts.push(`${names[ahead]} got ${count(Math.max(a, b), 'kill')}${Math.min(a, b) ? ` to ${Math.min(a, b)}` : ''}`)
 
-  const lead = leadAt(game, next.from)
-  if (lead && next.from - from > 60) {
-    facts.push(
-      lead.by < 2000 ? 'Souls were about even.' : `${names[lead.side]} led by about ${Math.round(lead.by / 1000)}k souls.`,
-    )
-  }
+  const lead = leadAt(game, to)
+  if (lead && to - from > 60) facts.push(lead.by < 2000 ? 'Souls even' : `${names[lead.side]} up ${Math.round(lead.by / 1000)}k`)
 
+  const gap = to - from
   return {
-    when: from === 0 ? `${clock(next.from)} into the game` : later(next.from - from),
-    facts: facts.length > 3 ? [...facts.slice(0, 2), facts[facts.length - 1]!] : facts,
+    when: from === 0 ? `${clock(to)} in` : gap < 40 ? 'Right after' : `${Math.max(1, Math.round(gap / 60))} min later`,
+    facts: facts.length > 3 ? [...facts.slice(0, 2), facts.at(-1)!] : facts,
   }
 }
 
-/** How a part turned out, for after it has played. */
+/** What a clip is, without saying who came out ahead. */
+export function neutral(game: Game, p: Part): string {
+  const n = p.deaths.length
+  const facts = [
+    ...(p.end ? ['The end'] : []),
+    ...(n && p.deaths[0] === game.deaths[0] ? ['First blood'] : []),
+    ...(n && !(n === 1 && p.deaths[0] === game.deaths[0]) ? [count(n, 'kill')] : []),
+    ...(p.bosses.length ? ['mid boss'] : []),
+  ]
+  const text = facts.join(', ') || 'Clip'
+  return text[0]!.toUpperCase() + text.slice(1)
+}
+
+/** How a clip turned out. Falls back on `neutral` when nothing in it was won or lost. */
 export function outcome(game: Game, p: Part, names: Names): string {
   const facts: string[] = []
-  if (p.end) facts.push(`${names[game.winner]} won the game.`)
+  if (p.end) facts.push(`${names[game.winner]} won`)
 
-  const inPart = fights(game).filter((f) => f.deaths.some((d) => d.t >= p.from && d.t <= p.to))
-  if (inPart.length) {
-    const down: [number, number] = [0, 0]
-    for (const f of inPart) {
-      down[0] += f.down[0]
-      down[1] += f.down[1]
-    }
-    const [k0, k1] = [down[1], down[0]]
-    const only = k0 + k1 === 1 ? inPart[0]!.deaths[0]! : null
-    if (only) facts.push(`${only === game.deaths[0] ? 'First blood. ' : ''}${kill(game, only, names)}`)
-    else if (k0 === k1) facts.push(`Even trade, ${k0} for ${k1}.`)
-    else facts.push(`${names[k0 > k1 ? 0 : 1]} won it ${Math.max(k0, k1)} for ${Math.min(k0, k1)}.`)
+  const [a, b] = kills(game, p.deaths)
+  if (p.deaths.length === 1) facts.push(`${p.deaths[0] === game.deaths[0] ? 'First blood, ' : ''}${kill(game, p.deaths[0]!)}`)
+  else if (p.deaths.length) facts.push(a === b ? `Even, ${a} for ${b}` : `${names[a > b ? 0 : 1]} ${Math.max(a, b)} for ${Math.min(a, b)}`)
 
-    const best = spree(inPart.flatMap((f) => f.deaths))
-    const hero = game.players.find((x) => x.slot === best.by)?.hero
-    if (hero && best.kills >= 3) facts.push(`${hero} got ${best.kills} in 20 seconds.`)
-  }
+  const best = spree(p.deaths)
+  const hero = game.players.find((x) => x.slot === best.by)?.hero
+  if (hero && best.kills >= 3) facts.push(`${hero} got ${best.kills}`)
 
-  for (const b of p.bosses) {
-    facts.push(
-      b.killed === b.claimed
-        ? `${names[b.claimed]} took the mid boss.`
-        : `${names[b.claimed]} stole the Rejuvenator.`,
-    )
-  }
-
+  facts.push(...p.bosses.map((x) => midBoss(x, names)))
   if (!p.end) facts.push(...taken(p.falls, names))
-  return facts.slice(0, 3).join(' ')
+  return facts.length ? facts.slice(0, 3).join('. ') : neutral(game, p)
 }

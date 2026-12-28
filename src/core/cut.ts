@@ -16,7 +16,7 @@ const FIGHT_GAP = 18
 const LEAD_IN = 12
 const LINGER = 6
 /** Two parts this close are played as one instead of jumping. */
-const JOIN = 12
+export const JOIN = 12
 /** The end of the game, always shown. */
 const ENDING = 45
 /** Show something at least this often (seconds of game time). */
@@ -78,7 +78,8 @@ function fightPoints(f: Fight): number {
 
 const inside = <T extends { t: number }>(list: T[], from: number, to: number) => list.filter((x) => x.t >= from && x.t <= to)
 
-function candidates(game: Game): Part[] {
+/** Everything worth a clip, in order: each fight, each mid boss, and the end of the game. */
+export function moments(game: Game): Part[] {
   const found = fights(game).map((f, i) => ({
     from: f.deaths[0]!.t - LEAD_IN,
     to: f.deaths[f.deaths.length - 1]!.t + LINGER,
@@ -93,7 +94,8 @@ function candidates(game: Game): Part[] {
   )
 }
 
-function part(game: Game, from: number, to: number, points: number): Part {
+/** Whatever the record has between two seconds of the game clock. */
+export function part(game: Game, from: number, to: number, points = 0): Part {
   return {
     from,
     to,
@@ -119,9 +121,9 @@ function join(game: Game, parts: Part[], gap: number): Part[] {
 
 export const seconds = (parts: Pick<Part, 'from' | 'to'>[]) => parts.reduce((s, p) => s + p.to - p.from, 0)
 
-/** The parts to play, in order, in about `minutes` minutes. Leave `minutes` out to get every one. */
-export function cut(game: Game, minutes = Infinity): Part[] {
-  const all = candidates(game)
+/** The moments that go in a cut of about `minutes` minutes. Leave `minutes` out to get every one. */
+export function choose(game: Game, minutes = Infinity): Part[] {
+  const all = moments(game)
   const budget = minutes * 60
   const worth = (p: Part) => p.points / (p.to - p.from + OVERHEAD)
 
@@ -165,8 +167,11 @@ export function cut(game: Game, minutes = Infinity): Part[] {
     if (!filled) break
   }
 
-  return join(game, [...picked], JOIN)
+  return all.filter((p) => picked.has(p))
 }
+
+/** The same cut the way it plays: moments close to each other run together. */
+export const cut = (game: Game, minutes = Infinity): Part[] => join(game, choose(game, minutes), JOIN)
 
 export interface Span {
   /** Seconds into the video. */

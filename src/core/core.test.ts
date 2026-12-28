@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { cut, fights, seconds, spans, spree } from './cut.ts'
-import { cutList, timecode } from './editor.ts'
+import { add, clipsOf, fromRanges, pickAll, pickBest, pickNone, readEdits, remove, toRanges, trim, untrim, type Clip } from './clips.ts'
+import { cut, fights, moments, seconds, spans, spree, type Span } from './cut.ts'
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
-import { follow, lengthOf, skip, stops, type Stop } from './playback.ts'
-import { between, leadAt, outcome, type Names } from './story.ts'
+import { clipAt, follow, lengthOf, step, stops } from './playback.ts'
+import { between, clock, leadAt, neutral, outcome, type Names } from './story.ts'
 
 const real = (id: number) =>
   readGame(JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url), 'utf8')) as MatchRecord)
@@ -149,7 +149,66 @@ describe('the cut', () => {
   })
 })
 
-describe('the lines in between', () => {
+describe('picking and trimming', () => {
+  const g = real(155670384)
+  const start = pickBest(g, 10)
+  const at = (edits = start) => clipsOf(g, edits)
+
+  test('starts with the best ten minutes picked, out of every moment in the game', () => {
+    expect(at()).toHaveLength(moments(g).length)
+    expect(seconds(at().filter((c) => c.on))).toBeLessThan(11 * 60)
+    expect(at().every((c, i, all) => !i || c.from >= all[i - 1]!.from)).toBe(true)
+  })
+
+  test('all and none', () => {
+    expect(at(pickAll(g, start)).every((c) => c.on)).toBe(true)
+    expect(at(pickNone(start)).some((c) => c.on)).toBe(false)
+  })
+
+  test('moving an edge changes what is in the clip, and picks it', () => {
+    const c = at()[3]!
+    const e = trim(g, pickNone(start), c, 'from', c.part.deaths[0]!.t + 1)
+    const after = at(e).find((x) => x.id === c.id)!
+    expect(after).toMatchObject({ on: true, to: c.to, moved: { from: true, to: false } })
+    expect(after.part.deaths).toHaveLength(c.part.deaths.length - 1)
+    expect(at(untrim(e, c.id)).find((x) => x.id === c.id)).toMatchObject({ from: c.from, moved: { from: false } })
+  })
+
+  test('an edge stops a second before the other one, and a minute after the game', () => {
+    const c = at().at(-1)!
+    expect(at(trim(g, start, c, 'from', 9999)).at(-1)!.from).toBe(c.to - 1)
+    expect(at(trim(g, start, c, 'to', 9999)).at(-1)!.to).toBe(g.length + 60)
+    expect(at(trim(g, start, at()[0]!, 'from', -9999))[0]!.from).toBe(-15)
+  })
+
+  test('a clip made by hand is picked, can be trimmed, and can be removed', () => {
+    const made = add(g, start, 300)
+    const mine = (e = made.edits) => at(e).find((c) => c.id === made.id)
+    expect(mine()).toMatchObject({ from: 290, to: 310, on: true, own: true })
+    expect(mine(trim(g, made.edits, mine()!, 'to', 305))).toMatchObject({ from: 290, to: 305 })
+    expect(add(g, made.edits, 500).id).not.toBe(made.id)
+    expect(mine(remove(made.edits, made.id))).toBeUndefined()
+    // Asking for the best five minutes keeps it.
+    expect(mine(pickBest(g, 5, made.edits))).toMatchObject({ on: true })
+  })
+
+  test('survive a trip through a link, trims and all', () => {
+    const c = at()[2]!
+    const e = add(g, trim(g, pickBest(g, 5), c, 'to', c.to + 3.5), 300).edits
+    const back = clipsOf(g, fromRanges(g, toRanges(at(e))))
+    expect(toRanges(back)).toEqual(toRanges(at(e)))
+    expect(back.find((x) => x.id === c.id)).toMatchObject({ to: c.to + 3.5, on: true })
+    expect(back.filter((x) => x.own)).toHaveLength(1)
+  })
+
+  test('nonsense in a link or in storage is dropped', () => {
+    expect(fromRanges(g, [[5, 5], [99999, 99999.5]]).on).toEqual([])
+    expect(readEdits(JSON.stringify(start))).toEqual(start)
+    for (const bad of [null, '', '{', '[]', '{"on":[1]}', '{"on":[],"trims":{"a":[1]},"own":{}}']) expect(readEdits(bad)).toBeNull()
+  })
+})
+
+describe('the words', () => {
   const g = game({
     deaths: [died(100, 1, 7), died(300, 8, 1), died(310, 9, 1), died(900, 1, 7), died(905, 2, 7), died(908, 3, 7)],
     falls: [
@@ -160,22 +219,15 @@ describe('the lines in between', () => {
     bosses: [{ t: 600, killed: 0, claimed: 1 }],
     lead: [{ t: 180, by: 500 }, { t: 720, by: 6200 }],
   })
-  const next = { ...cut(g)[0]!, from: 888 }
 
   test('say what was skipped, most important first, and never more than three things', () => {
-    const b = between(g, 200, next, names)
-    expect(b.when).toBe('11 minutes later')
-    expect(b.facts).toEqual([
-      'Cloud9 killed the mid boss, but YFP stole the Rejuvenator.',
-      'Cloud9 took a walker and two guardians.',
-      'Cloud9 led by about 6k souls.',
-    ])
+    const b = between(g, 200, 888, names)
+    expect(b.when).toBe('11 min later')
+    expect(b.facts).toEqual(['YFP stole mid boss', 'Cloud9 took a walker and 2 guardians', 'Cloud9 up 6k'])
   })
 
-  test('never mention anything from the part about to play', () => {
-    const b = between(g, 880, next, names)
-    expect(b.when).toBe('Moments later')
-    expect(b.facts).toEqual([])
+  test('never mention anything from the clip about to play', () => {
+    expect(between(g, 880, 888, names)).toEqual({ when: 'Right after', facts: [] })
   })
 
   test('leave the soul count out when it is old', () => {
@@ -183,74 +235,97 @@ describe('the lines in between', () => {
     expect(leadAt(g, 730)).toEqual({ side: 0, by: 6200 })
   })
 
-  test('say how a fight ended and who stood out', () => {
-    const p = { ...next, to: 920, deaths: g.deaths.slice(3), falls: [], bosses: [], end: false }
-    expect(outcome(g, p, names)).toBe('YFP won it 3 for 0. Hero 7 got 3 in 20 seconds.')
+  test('say how a fight ended and who stood out, or nothing about it', () => {
+    const p = moments(g).find((x) => x.deaths.length === 3)!
+    expect(outcome(g, p, names)).toBe('YFP 3 for 0. Hero 7 got 3')
+    expect(neutral(g, p)).toBe('3 kills')
   })
 
   test('name the players when it was one kill', () => {
     const one = game({ deaths: [died(300, 8, 1)] })
-    expect(outcome(one, cut(one)[0]!, names)).toBe("First blood. Cloud9's Hero 1 killed Hero 8.")
-    expect(outcome(one, cut(one)[0]!, ["POPPERS' PUPILS", 'YFP'])).toContain("PUPILS' Hero 1 killed")
+    expect(outcome(one, moments(one)[0]!, names)).toBe('First blood, Hero 1 killed Hero 8')
+    expect(neutral(one, moments(one)[0]!)).toBe('First blood')
   })
 
   test('say it once when both sides took the same building', () => {
     const both = game({ falls: [{ t: 600, side: 0, what: 'guardian' }, { t: 605, side: 1, what: 'guardian' }] })
-    const p = { from: 580, to: 640, points: 1, deaths: [], falls: both.falls, bosses: [], end: false }
-    expect(outcome(both, p, names)).toBe('Each side took a guardian.')
+    expect(between(both, 0, 700, names).facts).toEqual(['Both took a guardian'])
   })
 
-  test('only name the winner after the last part', () => {
-    const p = cut(g)
-    expect(p.slice(0, -1).every((x) => !outcome(g, x, names).includes('won the game'))).toBe(true)
-    expect(outcome(g, p[p.length - 1]!, names)).toContain('YFP won the game.')
+  test('only name the winner at the end', () => {
+    const all = moments(g)
+    expect(all.slice(0, -1).some((p) => outcome(g, p, names).includes('won'))).toBe(false)
+    expect(outcome(g, all.at(-1)!, names)).toBe('YFP won')
+    expect(neutral(g, all.at(-1)!)).toBe('The end')
   })
+
+  test('never give a result away while spoilers are off', () => {
+    for (const id of [152343093, 38787362, 155670384]) {
+      const r = real(id)
+      for (const p of moments(r)) expect(neutral(r, p)).not.toMatch(new RegExp(['won', 'took', 'stole', 'killed', ' for ', ...names].join('|')))
+    }
+  })
+
+  test('write the clock, before the start too', () => expect([clock(75.9), clock(0), clock(-8)]).toEqual(['1:15', '0:00', '-0:08']))
 })
 
-describe('playing the cut', () => {
-  // Two stretches of part 0 (a pause was cut out), then parts 1 and 2.
-  const list: Stop[] = [
-    { part: 0, from: 100, to: 110 },
-    { part: 0, from: 200, to: 210 },
-    { part: 1, from: 300, to: 320 },
-    { part: 2, from: 400, to: 430 },
+describe('playing the picks', () => {
+  const clip = (from: number, to: number, over: Partial<Clip> = {}): Clip => ({ id: `m${from}`, from, to, on: true, own: false, moved: { from: false, to: false }, part: moments(game())[0]!, ...over })
+  const no = game()
+  const list: Span[] = [
+    { from: 100, to: 110 },
+    { from: 200, to: 210 },
+    { from: 300, to: 320 },
   ]
 
-  test('stays inside a stretch and jumps at its end', () => {
+  test('leaves out what is not picked', () => {
+    expect(stops(no, [clip(10, 20), clip(50, 60, { on: false }), clip(90, 99)], 1000)).toEqual([{ from: 1010, to: 1020 }, { from: 1090, to: 1099 }])
+  })
+
+  test('plays on through a gap too short to jump over, unless you cut there yourself', () => {
+    expect(stops(no, [clip(10, 20), clip(30, 40)], 0)).toEqual([{ from: 10, to: 40 }])
+    expect(stops(no, [clip(10, 20, { moved: { from: false, to: true } }), clip(30, 40)], 0)).toHaveLength(2)
+    expect(stops(no, [clip(10, 35, { moved: { from: false, to: true } }), clip(30, 40)], 0)).toEqual([{ from: 10, to: 40 }])
+  })
+
+  test('stays inside a stretch, jumps at its end, and stops after the last', () => {
     expect(follow(list, 0, 105)).toEqual({ at: 0 })
     expect(follow(list, 0, 110.1)).toEqual({ at: 1, seek: 200 })
-    expect(follow(list, 1, 210)).toEqual({ at: 2, seek: 300 })
+    expect(follow(list, 2, 320.2)).toEqual({ at: 2, done: true })
   })
 
-  test('stops at the end instead of playing on into the desk', () => {
-    expect(follow(list, 3, 430.2)).toEqual({ at: 3, done: true })
-    expect(follow(list, 3, 900)).toEqual({ at: 3, done: true })
+  test('lets you watch whatever you drag to, until the next pick', () => {
+    expect(follow(list, 0, 150)).toEqual({ at: -1 })
+    expect(follow(list, -1, 199)).toEqual({ at: -1 })
+    expect(follow(list, -1, 200.1)).toEqual({ at: 1 })
+    expect(follow(list, 2, 105)).toEqual({ at: 0 })
   })
 
-  test('follows the video when someone moved it', () => {
-    expect(follow(list, 0, 305)).toEqual({ at: 2 })
-    expect(follow(list, 0, 350)).toEqual({ at: 3, seek: 400 })
-    expect(follow(list, 3, 0)).toEqual({ at: 0, seek: 100 })
+  test('next and back go from pick to pick', () => {
+    const all = [clip(10, 30), clip(50, 60, { on: false }), clip(90, 120)]
+    expect(step(all, 15, 1)?.from).toBe(90)
+    expect(step(all, 95, 1)).toBeNull()
+    expect(step(all, 100, -1)?.from).toBe(90)
+    expect(step(all, 91, -1)?.from).toBe(10)
+    expect(step(all, 0, -1)?.from).toBe(10)
   })
 
-  test('next goes to the next part, not the next stretch', () => {
-    expect(skip(list, 0, 105, 1)).toBe(2)
-    expect(skip(list, 3, 405, 1)).toBeNull()
-  })
-
-  test('back restarts a part, or goes one back when it has only just begun', () => {
-    expect(skip(list, 2, 310, -1)).toBe(2)
-    expect(skip(list, 2, 301, -1)).toBe(0)
-    expect(skip(list, 1, 205, -1)).toBe(0)
-    expect(skip(list, 0, 101, -1)).toBe(0)
+  test('finds the clip under the playhead, a picked one first', () => {
+    const all = [clip(10, 30), clip(20, 40, { on: false }), clip(35, 50)]
+    expect(clipAt(all, 25)?.from).toBe(10)
+    expect(clipAt(all, 32)?.from).toBe(20)
+    expect(clipAt(all, 36)?.from).toBe(35)
+    expect(clipAt(all, 60)).toBeNull()
   })
 
   test('covers a whole real game in order, without going backwards', () => {
     const g = real(152343093)
-    const s = stops(g, cut(g, 10), 4244)
+    const s = stops(g, clipsOf(g, pickBest(g, 10)), 4244)
     for (let i = 1; i < s.length; i++) expect(s[i]!.from).toBeGreaterThan(s[i - 1]!.to)
-    expect(s[s.length - 1]!.to).toBe(4244 + g.length + 340)
+    expect(s.at(-1)!.to).toBe(4244 + g.length + 340)
     expect(lengthOf(s) / 60).toBeGreaterThan(8)
+    // The same cut the picking rules were measured with.
+    expect(lengthOf(s)).toBeCloseTo(cut(g, 10).flatMap((p) => spans(g, p, 4244)).reduce((n, x) => n + x.to - x.from, 0), 5)
   })
 })
 
@@ -274,34 +349,21 @@ describe('links', () => {
     ['abc', null],
   ])('reads the clock %s', (text, s) => expect(parseClock(text)).toBe(s))
 
-  test('survive a round trip, odd names included', () => {
-    const e: Entry[] = [
-      { match: 155670384, video: 'xtm7R74Z6iU', start: 976, names: ['YFP', 'Cloud9'] },
+  test('survive a round trip, odd names and picks included', () => {
+    const games: Entry[] = [
+      { match: 155670384, video: 'xtm7R74Z6iU', start: 976, names: ['YFP', 'Cloud9'], clips: [[-5, 12.5], [900, 931]] },
       { match: 155691241, video: 'xtm7R74Z6iU', start: 2894.5, names: ["POPPERS' PUPILS", 'Aimerz+ & Co'] },
     ]
-    expect(fromLink('#' + toLink(e))).toEqual(e)
-    expect(toLink(e)).not.toContain('%7E')
+    expect(fromLink('#' + toLink(games, 'Night Shift #69, NA finals'))).toEqual({ title: 'Night Shift #69, NA finals', games })
+    expect(toLink(games)).not.toContain('%7E')
+  })
+
+  test('from before clips could be picked still work', () => {
+    expect(fromLink('#/watch?g=155670384~976~xtm7R74Z6iU~YFP~Cloud9')).toEqual({ title: '', games: [{ match: 155670384, start: 976, video: 'xtm7R74Z6iU', names: ['YFP', 'Cloud9'] }] })
   })
 
   test('drop anything that is not a real game', () => {
-    expect(fromLink('#/watch?g=abc~1~xtm7R74Z6iU~A~B&g=5~1~bad~A~B')).toEqual([])
-    expect(fromLink('#/watch?g=5~10~xtm7R74Z6iU')).toEqual([
-      { match: 5, start: 10, video: 'xtm7R74Z6iU', names: ['Hidden King', 'Archmother'] },
-    ])
-  })
-})
-
-describe('the file for editors', () => {
-  test('writes video times', () => {
-    expect(timecode(3723.44)).toBe('1:02:03.4')
-    expect(timecode(59.96)).toBe('0:01:00.0')
-  })
-
-  test('has one row per stretch of video', () => {
-    const g = real(155670384)
-    const parts = cut(g, 10)
-    const rows = cutList(g, parts, { match: g.id, video: 'xtm7R74Z6iU', start: 976, names: ['YFP', 'Cloud9'] }).trim().split('\r\n')
-    expect(rows).toHaveLength(1 + parts.flatMap((p) => spans(g, p, 976)).length)
-    expect(rows[rows.length - 1]).toContain('Cloud9 won the game')
+    expect(fromLink('#/watch?g=abc~1~xtm7R74Z6iU~A~B&g=5~1~bad~A~B').games).toEqual([])
+    expect(fromLink('#/watch?g=5~10~xtm7R74Z6iU~~~nonsense').games).toEqual([{ match: 5, start: 10, video: 'xtm7R74Z6iU', names: ['Hidden King', 'Archmother'] }])
   })
 })

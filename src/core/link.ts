@@ -1,15 +1,18 @@
-/** Links that carry a whole cut: which video, which matches, and where each game starts in the video. */
+/** Links that carry a whole cut: which video, which matches, where each game starts in the video, and the picked clips. */
+import type { Range } from './clips.ts'
 import { sinceStart, type Game } from './game.ts'
 import type { Names } from './story.ts'
 
 export interface Entry {
   match: number
-  /** The YouTube id of the video this game is in. */
+  /** The YouTube id of the video this game is in. Empty when all there is is a recording. */
   video: string
   /** Seconds into the video when the game clock reads 0:00. Can be before the video starts. */
   start: number
   /** Left side of the broadcast first (the Hidden King's side), then the right. */
   names: Names
+  /** The picks someone sent along, as seconds on the game clock. */
+  clips?: Range[]
 }
 
 const VIDEO = /^[\w-]{11}$/
@@ -49,22 +52,38 @@ export function startFrom(game: Pick<Game, 'pauses'>, video: number, onScreen: n
   return Math.round((video - sinceStart(game, onScreen)) * 10) / 10
 }
 
+/** 588-612.5_900-931 */
+const writeRanges = (r: readonly Range[]) => r.map(([from, to]) => `${from}-${to}`).join('_')
+
+function readRanges(text: string): Range[] {
+  return text.split('_').flatMap((x): Range[] => {
+    const m = /^(-?\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(x)
+    return m && Number(m[2]) > Number(m[1]) ? [[Number(m[1]), Number(m[2])]] : []
+  })
+}
+
 /** The part of the address after the #. Games in the same video share it. */
-export function toLink(entries: Entry[]): string {
+export function toLink(entries: Entry[], title = ''): string {
   const q = new URLSearchParams()
-  for (const e of entries) q.append('g', [e.match, e.start, e.video, ...e.names.map((n) => n.replaceAll('~', '-'))].join('~'))
+  if (title) q.append('t', title)
+  for (const e of entries) {
+    const fields = [e.match, e.start, e.video, ...e.names.map((n) => n.replaceAll('~', '-')), ...(e.clips?.length ? [writeRanges(e.clips)] : [])]
+    q.append('g', fields.join('~'))
+  }
   return `/watch?${q}`.replaceAll('%7E', '~')
 }
 
-export function fromLink(hash: string): Entry[] {
+export function fromLink(hash: string): { title: string; games: Entry[] } {
   const at = hash.indexOf('?')
-  if (at < 0) return []
-  return new URLSearchParams(hash.slice(at + 1)).getAll('g').flatMap((text) => {
-    const [match, start, video, a, b] = text.split('~')
+  const q = new URLSearchParams(at < 0 ? '' : hash.slice(at + 1))
+  const games = q.getAll('g').flatMap((text): Entry[] => {
+    const [match, start, video, a, b, clips] = text.split('~')
     const entry = { match: Number(match), start: Number(start), video: video ?? '', names: [name(a, 0), name(b, 1)] as const }
     const ok = Number.isInteger(entry.match) && entry.match > 0 && Number.isFinite(entry.start) && VIDEO.test(entry.video)
-    return ok ? [entry] : []
+    const picked = readRanges(clips ?? '')
+    return ok ? [{ ...entry, ...(picked.length && { clips: picked }) }] : []
   })
+  return { title: (q.get('t') ?? '').trim().slice(0, 80), games }
 }
 
 export const SIDE_NAMES: Names = ['Hidden King', 'Archmother']

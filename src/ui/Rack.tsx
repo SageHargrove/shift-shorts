@@ -1,57 +1,42 @@
-/** The front page: a rack of time cards, one per match. Pick a card, clock in. */
-import { useState } from 'react'
+/** The front page: a rack of cards, one per match. */
 import { useShows, type Round, type Show } from './data.ts'
-import { doneBy, useNow, wallClock } from './now.ts'
-import { useSeen } from './seen.ts'
+import { useSeen, useSwitch } from './kept.ts'
+import { OpenTape } from './OpenTape.tsx'
 
 const day = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-const TEN = 600
 
 export function Rack() {
   const shows = useShows()
   const seen = useSeen()
-  const now = useNow()
-  const [names, setNames] = useState(false)
+  const [spoilers, setSpoilers] = useSwitch('spoilers')
 
   return (
     <main className="home">
       <section className="hero">
         <div>
-          <h1>Any Night Shift match in about ten minutes</h1>
-          <p>
-            Every fight that mattered, on the show's own video, with a line on what you skipped. Nobody tells you who won until you've
-            seen it.
-          </p>
+          <h1>Night Shift, just the fights</h1>
+          <p>Pick the ones you want. Watch them back to back, share a link, or save them as clips.</p>
         </div>
-        <div className="card na punch" aria-hidden="true">
-          <table>
-            <tbody>
-              <tr>
-                <th>In</th>
-                <td className="stamp">{wallClock(now)}</td>
-              </tr>
-              <tr>
-                <th>Out</th>
-                <td className="stamp">{doneBy(now, TEN)}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div className="card any">
+          <OpenTape>
+            <h2>Got the recording?</h2>
+            <p>Open it and every fight in it is ready to save. Nothing gets uploaded.</p>
+          </OpenTape>
         </div>
       </section>
 
-      {shows.state === 'loading' && <p className="note">Getting the shows.</p>}
+      {shows.state === 'loading' && <p className="note">Loading the shows.</p>}
       {shows.state === 'failed' && (
         <p className="note" role="alert">
-          The list of shows didn't load. Reload the page to try again.
+          The shows didn't load. Reload the page to try again.
         </p>
       )}
       {shows.state === 'ready' && (
         <>
           <div className="rackbar">
-            <p>Pick a card. Finals only name the team that was already through, so the challenger match stays a surprise.</p>
             <label>
-              <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} />
-              <span>Show every team</span>
+              <input type="checkbox" checked={spoilers} onChange={(e) => setSpoilers(e.target.checked)} />
+              <span>Show spoilers</span>
             </label>
           </div>
           {shows.value.map((s) => (
@@ -62,7 +47,7 @@ export function Rack() {
               <ul className="slots">
                 {s.rounds.map((r) => (
                   <li key={r.id}>
-                    <Slot show={s} round={r} named={names || knows(s, r, seen)} seen={seen} />
+                    <Slot show={s} round={r} named={spoilers || knows(s, r, seen)} seen={seen} />
                   </li>
                 ))}
               </ul>

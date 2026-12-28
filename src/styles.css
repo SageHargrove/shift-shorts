@@ -35,7 +35,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  max-width: 1500px;
+  max-width: 1640px;
   margin: 0 auto;
   padding: 0 var(--gap);
 }
@@ -67,7 +67,7 @@ nav {
   display: flex;
   align-items: baseline;
   gap: 24px;
-  padding: 16px 0;
+  padding: 10px 0;
 }
 nav a {
   text-decoration: none;
@@ -150,6 +150,7 @@ input[type='checkbox'] {
   background: var(--any);
   color: var(--print);
   border-radius: 6px;
+  color-scheme: light;
 }
 .card.na {
   background: var(--na);
@@ -170,50 +171,64 @@ input[type='checkbox'] {
 /* ---- front page ---- */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
   gap: var(--gap);
   align-items: center;
-  padding: clamp(20px, 5vw, 56px) 0 clamp(28px, 5vw, 56px);
+  padding: clamp(16px, 4vw, 44px) 0 clamp(24px, 4vw, 44px);
 }
 .hero h1 {
   font-size: clamp(42px, 6.4vw, 84px);
-  max-width: 13ch;
+  max-width: 14ch;
 }
-.hero p {
-  margin-top: 18px;
+.hero div > p {
+  margin-top: 16px;
   font-size: 20px;
   max-width: 46ch;
   color: var(--chalk-dim);
 }
-.punch {
-  padding: 10px 26px;
-  justify-self: end;
-  width: min(100%, 440px);
-  /* The two punched corners every rack card had, so it only fits in one way. */
+.hero .card {
+  padding: 26px 28px 28px 34px;
+  /* The punched corner every rack card had, so it only fits in one way. */
   clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 0 26px);
 }
-.punch table {
+.hero .card h2 {
+  font-size: 30px;
+}
+.hero .card p {
+  margin: 0;
+  font-size: 17px;
+  color: inherit;
+}
+
+/* ---- opening a recording ---- */
+.drop {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.drop.over {
+  outline: 3px dashed currentColor;
+  outline-offset: 10px;
+}
+progress {
   width: 100%;
-  border-collapse: collapse;
+  accent-color: var(--na);
 }
-.punch th {
-  text-align: left;
-  font: 600 22px/1 'Barlow Condensed', sans-serif;
-  width: 3.2em;
+.card progress,
+.save progress {
+  accent-color: var(--print);
 }
-.punch td {
-  font-size: clamp(30px, 3.6vw, 46px);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  text-align: right;
-  white-space: nowrap;
+.found {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 100%;
 }
-.punch th,
-.punch td {
-  padding: 26px 0;
-}
-.punch tr + tr > * {
-  border-top: 2px solid color-mix(in srgb, var(--print) 45%, transparent);
+.found a {
+  line-height: 1.2;
 }
 
 .rackbar {
@@ -223,9 +238,6 @@ input[type='checkbox'] {
   justify-content: space-between;
   align-items: center;
   color: var(--chalk-dim);
-}
-.rackbar p {
-  max-width: 62ch;
 }
 .rackbar label {
   display: inline-flex;
@@ -317,20 +329,21 @@ input[type='checkbox'] {
   color: var(--chalk);
 }
 
-/* ---- watching ---- */
-.watch {
+/* ---- a match ---- */
+.match {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(330px, 400px);
+  /* The bar, the buttons and the clip below should fit on the screen with the picture. The card gets what's left. */
+  grid-template-columns: minmax(0, max(640px, (100vh - 384px) * 16 / 9)) minmax(340px, 1fr);
   gap: var(--gap);
   align-items: start;
 }
-.stage {
+.work {
   display: grid;
-  gap: 14px;
-  background: var(--wall);
+  gap: 18px;
+  min-width: 0;
 }
-.bar {
-  display: contents;
+.stage {
+  background: var(--wall);
 }
 .screen {
   position: relative;
@@ -345,6 +358,7 @@ input[type='checkbox'] {
   height: 100%;
   border: 0;
   display: block;
+  object-fit: contain;
 }
 .blocked {
   position: absolute;
@@ -357,24 +371,113 @@ input[type='checkbox'] {
   background: #000;
   color: var(--chalk-dim);
 }
+.under {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+/* The bar and the strip under it are made of the same card as the list. */
+.bar,
+.close {
+  position: relative;
+  height: 46px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  --ink: var(--stamp);
+}
+.bar::before {
+  /* The seconds before the game starts and after it ends. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--na) 34%, var(--wall-deep));
+  border-radius: 3px;
+}
+.strip {
+  position: absolute;
+  inset-block: 0;
+  background: var(--na);
+}
+.bar i {
+  position: absolute;
+  bottom: 0;
+  min-width: 3px;
+  background: color-mix(in srgb, var(--ink) 30%, var(--na));
+}
+.bar i.on {
+  background: var(--ink);
+}
+.bar i.now {
+  box-shadow: 0 0 0 2px var(--na), 0 0 0 4px var(--ink);
+  z-index: 1;
+}
+.head {
+  position: absolute;
+  inset-block: -5px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--print);
+  border-radius: 2px;
+  z-index: 2;
+  pointer-events: none;
+}
+.bar .head::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: 3px solid var(--print);
+}
+.tip {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: var(--chalk);
+  color: var(--print);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .line {
-  font: 600 clamp(21px, 2.1vw, 29px)/1.2 'Barlow Condensed', sans-serif;
-  min-height: 2.4em;
-  max-width: 62ch;
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  font: 600 clamp(20px, 1.9vw, 26px)/1.2 'Barlow Condensed', sans-serif;
+  min-height: 1.2em;
   color: var(--chalk-dim);
 }
 .line b {
   color: var(--chalk);
   font-weight: 700;
 }
-.controls {
+.time {
+  font: 640 17px/1.2 'Azeret Mono Variable', ui-monospace, monospace;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.controls,
+.edges {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 .controls .main {
-  min-width: 112px;
+  min-width: 96px;
   justify-content: center;
 }
 .volume {
@@ -382,82 +485,149 @@ input[type='checkbox'] {
   align-items: center;
   gap: 8px;
   min-height: 44px;
+  margin-left: auto;
   color: var(--chalk-dim);
 }
 .volume input {
   width: 96px;
 }
-.length {
-  display: inline-flex;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  padding: 0;
-  margin: 0 0 0 auto;
+
+/* ---- the clip ---- */
+.trim {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
 }
-.length legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.length label {
-  position: relative;
-  cursor: pointer;
-}
-.length input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.length span {
+.trim header {
   display: flex;
-  align-items: center;
-  min-height: 42px;
-  padding: 0 14px;
-  font-weight: 600;
-  font-size: 16px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.trim h2 {
+  font-size: 22px;
+}
+.trim header p {
   color: var(--chalk-dim);
+  font-variant-numeric: tabular-nums;
+}
+.trim header b {
+  color: var(--chalk);
+}
+.close {
+  background: color-mix(in srgb, var(--na) 34%, var(--wall-deep));
   border-radius: 3px;
 }
-.length input:checked + span {
-  background: var(--chalk);
-  color: var(--print);
+.kept {
+  position: absolute;
+  inset-block: 0;
+  background: var(--na);
 }
-.length input:focus-visible + span {
-  outline: 3px solid var(--amber);
-  outline-offset: 2px;
+.close i {
+  position: absolute;
+  bottom: 9px;
+  width: 6px;
+  height: 14px;
+  margin-left: -3px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.edge {
+  position: absolute;
+  inset-block: -3px;
+  width: 32px;
+  margin-left: -16px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 3;
+}
+.edge::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 13px;
+  background: var(--ink);
+  border: 1px solid var(--na);
+}
+.edge::after {
+  /* The grip */
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--na);
+}
+.edge.from::before {
+  right: 50%;
+  border-radius: 5px 0 0 5px;
+}
+.edge.from::after {
+  right: calc(50% + 5px);
+}
+.edge.to::before {
+  left: 50%;
+  border-radius: 0 5px 5px 0;
+}
+.edge.to::after {
+  left: calc(50% + 5px);
+}
+.edges {
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+.edges > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.edges span {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.edges button {
+  padding: 0 12px;
+  min-height: 40px;
+  white-space: nowrap;
 }
 
 /* Full screen: the picture gets everything but one slim bar. The bar says what you skipped, and brings up the buttons
    when you point at it, tap it or pause. Nothing ever covers the video. */
 .stage:fullscreen {
   display: block;
-  --bar: 54px;
+  --under: 56px;
 }
 .stage:fullscreen .screen {
   width: 100%;
-  height: calc(100vh - var(--bar));
+  height: calc(100vh - var(--under));
+  max-height: none;
   aspect-ratio: auto;
   border-radius: 0;
 }
-.stage:fullscreen .bar {
+.stage:fullscreen .under {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 24px;
-  height: var(--bar);
+  gap: 18px;
+  height: var(--under);
   padding: 0 16px;
 }
+.stage:fullscreen .bar {
+  flex: 1 1 30%;
+  height: 26px;
+}
 .stage:fullscreen .line {
-  flex: 1;
+  flex: 1 1 40%;
   min-width: 0;
-  min-height: 0;
-  max-width: none;
-  font-size: 22px;
+  font-size: 21px;
   white-space: nowrap;
+  overflow: hidden;
+}
+.stage:fullscreen .line > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -473,47 +643,70 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 .stage.still:fullscreen .controls,
-.stage:fullscreen .bar:is(:hover, :focus-within) .controls {
+.stage:fullscreen .under:is(:hover, :focus-within) .controls {
   position: static;
   opacity: 1;
   pointer-events: auto;
 }
-.stage.still:fullscreen .line,
-.stage:fullscreen .bar:is(:hover, :focus-within) .line {
-  order: 1;
-  text-align: right;
+.stage.still:fullscreen .line > span:last-child,
+.stage:fullscreen .under:is(:hover, :focus-within) .line > span:last-child {
+  display: none;
 }
-@media (max-height: 480px) {
-  .stage:fullscreen {
-    --bar: 46px;
-  }
-  .stage:fullscreen .volume,
-  .stage:fullscreen .length {
-    display: none;
-  }
-  .stage:fullscreen .line {
-    font-size: 19px;
-  }
+.stage.still:fullscreen .line,
+.stage:fullscreen .under:is(:hover, :focus-within) .line {
+  flex: none;
 }
 
-aside .card {
-  padding: 20px 20px 12px;
+/* ---- the card with every fight ---- */
+aside {
+  position: sticky;
+  top: 12px;
+  max-width: 560px;
 }
-aside h1 {
-  font-size: 27px;
+.fights {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 24px);
+  padding: 18px 0 0;
 }
-aside header p {
-  font-size: 16px;
+.fights > * {
+  padding-inline: 20px;
+}
+.fights h1 {
+  font-size: 26px;
+}
+.games,
+.quick {
+  display: flex;
+  gap: 6px;
+}
+.games {
+  margin-top: 10px;
+}
+.fights .games button,
+.fights .quick button {
+  flex: 1;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 8px;
+  border-color: color-mix(in srgb, var(--print) 45%, transparent);
+  font-size: 15px;
+}
+.fights .games button[aria-pressed='true'],
+.fights .quick button[aria-pressed='true'] {
+  background: var(--print);
+  border-color: var(--print);
+  color: #fff;
 }
 .teams {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
 .teams dt {
-  font: 700 21px/1.1 'Barlow Condensed', sans-serif;
-  padding-top: 7px;
+  font: 700 20px/1.1 'Barlow Condensed', sans-serif;
+  padding-top: 6px;
   border-top: 5px solid;
 }
 .teams .left dt {
@@ -522,80 +715,262 @@ aside header p {
 .teams .right dt {
   border-color: #2b57c4;
 }
+.teams div {
+  min-width: 0;
+}
+.fights .teams input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed;
+  border-radius: 0;
+  min-height: 0;
+  padding: 2px 0;
+}
 .teams dd {
   margin: 3px 0 0;
-  font-size: 14px;
-  line-height: 1.35;
-}
-.card table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 14px;
-}
-.punch table {
-  margin: 0;
-}
-aside th {
-  text-align: left;
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0 8px 4px 0;
-}
-aside td {
-  border-top: 1px solid color-mix(in srgb, var(--print) 38%, transparent);
-  padding: 7px 8px 7px 0;
-  height: 36px;
-  font-size: 15px;
+  font-size: 13.5px;
   line-height: 1.3;
-  vertical-align: top;
 }
-aside td:nth-child(-n + 2) {
-  width: 60px;
-}
-aside tbody .stamp {
-  font-size: 15px;
-  letter-spacing: -0.03em;
-  animation: punch 0.18s ease-out;
-}
-aside tbody button {
-  all: unset;
-  cursor: pointer;
-}
-aside tbody button:hover .stamp {
-  text-decoration: underline;
-}
-aside tbody button:focus-visible {
-  outline: 3px solid var(--stamp);
-  outline-offset: 2px;
-}
-aside tr.now td {
-  background: color-mix(in srgb, #fff 45%, transparent);
-}
-@keyframes punch {
-  from {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-}
-.tools {
+.picks {
   display: flex;
   flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 14px;
+}
+.quick {
+  flex: 1 1 100%;
+}
+.picks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.card input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--print);
+}
+.rows {
+  position: relative;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border-block: 1px solid color-mix(in srgb, var(--print) 45%, transparent);
+  min-height: 160px;
+}
+.rows li {
+  display: flex;
+  align-items: stretch;
+  padding-left: 20px;
+}
+.rows li + li {
+  border-top: 1px solid color-mix(in srgb, var(--print) 20%, transparent);
+}
+.rows li > input {
+  align-self: center;
+  flex: none;
+}
+.fights .rows button {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  min-height: 38px;
+  padding: 6px 20px 6px 12px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--print);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.rows .stamp {
+  letter-spacing: -0.03em;
+}
+.rows .long {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rows li:not(.on) button {
+  opacity: 0.72;
+}
+.rows li:hover {
+  background: color-mix(in srgb, #fff 25%, transparent);
+}
+.rows li.now {
+  background: color-mix(in srgb, #fff 55%, transparent);
+}
+.fights footer {
+  margin: 0;
+  padding-block: 12px 16px;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.fights footer p {
+  flex: 1 0 100%;
+}
+.card button {
+  color: var(--print);
+  background: none;
+  border-color: var(--print);
+}
+.fights footer button {
+  flex: 1;
+  justify-content: center;
+}
+.card .button.main,
+.card button.main,
+.fights footer button.main {
+  background: var(--print);
+  border-color: var(--print);
+  color: #fff;
+}
+.card button.main:hover:not(:disabled),
+.card .button.main:hover {
+  background: #0f261e;
+}
+.card :focus-visible {
+  outline-color: var(--stamp);
+}
+
+/* ---- saving ---- */
+.save {
+  width: min(94vw, 860px);
+  max-height: 94vh;
+  padding: 22px 26px 26px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--any);
+  color: var(--print);
+  color-scheme: light;
+}
+.save::backdrop {
+  background: rgb(8 16 13 / 0.72);
+}
+.save header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.save h2 {
+  font-size: 30px;
+}
+.save > p {
+  max-width: 60ch;
+  margin-bottom: 16px;
+}
+.save button {
+  background: none;
+  border-color: var(--print);
+  color: var(--print);
+}
+.save button.main,
+.save .button.main {
+  background: var(--print);
+  border-color: var(--print);
+  color: #fff;
+}
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(240px, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.options canvas {
+  justify-self: center;
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  background: #000;
+  border-radius: 4px;
+}
+.choices {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.choices fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.choices legend,
+.choices .field label {
+  font-weight: 700;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.choices .field {
+  width: 100%;
+}
+.choices label:not([for]) {
+  display: flex;
   gap: 10px;
-  margin-top: 12px;
+  align-items: center;
+  min-height: 34px;
+  cursor: pointer;
+}
+.save input:not([type='radio'], [type='checkbox']),
+.card .field input {
+  background: #fff;
+  color: var(--print);
+  border-color: var(--print);
+}
+.save input[type='radio'],
+.save input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--print);
+}
+.save .row,
+.card .row {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.save .bad,
+.card .bad {
+  color: #9b2413;
+  font-weight: 600;
+}
+.save :focus-visible {
+  outline-color: var(--stamp);
 }
 
 /* ---- any match ---- */
-.maker header {
-  padding: clamp(12px, 3vw, 32px) 0 28px;
-}
-.maker h1 {
+.any h1 {
   font-size: clamp(36px, 5vw, 60px);
+  padding: clamp(12px, 3vw, 32px) 0 4px;
 }
-.maker header p {
-  margin-top: 12px;
-  font-size: 19px;
-  color: var(--chalk-dim);
-  max-width: 62ch;
+.any > section {
+  padding: 20px 0 28px;
+}
+.any > section + section {
+  border-top: 1px solid var(--edge);
+}
+.any > section > h2 {
+  font-size: 28px;
+  margin-bottom: 12px;
 }
 .bench {
   display: grid;
@@ -603,11 +978,11 @@ aside tr.now td {
   gap: var(--gap);
   align-items: start;
 }
-.maker form {
+.bench form {
   display: grid;
   gap: 18px;
 }
-.maker fieldset {
+.bench fieldset {
   border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 14px 16px 18px;
@@ -615,10 +990,10 @@ aside tr.now td {
   display: grid;
   gap: 14px;
 }
-.maker fieldset:disabled {
+.bench fieldset:disabled {
   opacity: 0.55;
 }
-.maker legend {
+.bench legend {
   font: 700 22px/1 'Barlow Condensed', sans-serif;
   padding: 0 6px;
 }
@@ -647,11 +1022,6 @@ aside tr.now td {
 .bad {
   color: var(--alarm);
 }
-.done {
-  display: grid;
-  gap: 12px;
-  padding-top: 4px;
-}
 .lost {
   padding: 60px 0;
   display: grid;
@@ -659,57 +1029,65 @@ aside tr.now td {
   align-content: start;
 }
 
-/* Too narrow for one line of controls: the lengths start the second line instead of sitting alone on the right. */
-@media (max-width: 1350px) {
-  .length {
-    margin-left: 0;
-  }
-}
 @media (max-width: 1080px) {
-  .watch {
+  .match {
     grid-template-columns: 1fr;
+  }
+  aside {
+    position: static;
+    max-width: none;
+  }
+  .fights {
+    max-height: none;
+  }
+  .rows {
+    max-height: 70vh;
   }
 }
 @media (max-width: 760px) {
   .hero,
-  .bench {
+  .bench,
+  .options {
     grid-template-columns: 1fr;
-  }
-  .punch {
-    justify-self: stretch;
-    width: 100%;
-  }
-  .punch th,
-  .punch td {
-    padding: 18px 0;
   }
   .bench .screen {
     order: -1;
   }
-  .watch .screen {
+  .match .screen {
     margin: 0 calc(-1 * var(--gap));
     border-radius: 0;
   }
   .line {
-    min-height: 3.6em;
+    min-height: 2.4em;
+  }
+  .edges > div {
+    flex: 1 1 100%;
+  }
+  .edges span {
+    width: 3em;
+  }
+  .options canvas {
+    max-height: 40vh;
   }
 }
-/* Phones: full screen and the three lengths fit on one line. */
 @media (max-width: 480px) {
-  .controls {
-    gap: 8px;
-  }
   .controls > button:not(.main) {
-    padding-inline: 13px;
+    padding-inline: 12px;
   }
-  .length span {
-    padding-inline: 10px;
+}
+@media (max-height: 480px) {
+  .stage:fullscreen {
+    --under: 46px;
+  }
+  .stage:fullscreen .volume {
+    display: none;
+  }
+  .stage:fullscreen .line {
+    font-size: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slot .card,
-  aside tbody .stamp {
+  .slot .card {
     transition: none;
-    animation: none;
   }
 }

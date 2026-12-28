@@ -1,0 +1,178 @@
+/** Plays the picked clips one after another, and everything you can do to that with the buttons, the bar and the list. */
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import type { Clip } from '../core/clips.ts'
+import { reach } from '../core/clips.ts'
+import { clockAt, sinceStart, type Game } from '../core/game.ts'
+import { clipAt, follow, lengthOf, step, stops, stretches } from '../core/playback.ts'
+import type { Player } from './player.ts'
+import { useTicker } from './ticker.ts'
+
+/** How much of a clip you see again after moving its end. */
+const LAST_BIT = 2
+
+export function useCut(game: Game | null, clips: Clip[], start: number, player: Player, onEnd: () => void) {
+  const clock = useTicker()
+  const [started, setStarted] = useState(false)
+  const [done, setDone] = useState(false)
+  /** The clip that is playing, or the last one touched. */
+  const [current, setCurrent] = useState<string | null>(null)
+  /** Only the current clip plays, and it stops at its end. */
+  const [alone, setAlone] = useState(false)
+  /** Everything before this second has been shown, so its results are no secret. */
+  const [reached, setReached] = useState(-Infinity)
+
+  const cut = useMemo(() => (game ? stops(game, clips, start) : []), [game, clips, start])
+  const clip = clips.find((c) => c.id === current) ?? null
+  const list = useMemo(() => (alone && game && clip ? stretches(game, clip, start) : cut), [alone, game, clip, start, cut])
+  const at = useRef(0)
+  /** Where the last jump was going, until the video gets there. */
+  const landing = useRef<{ to: number; until: number } | null>(null)
+  const dragging = useRef(false)
+  /** Whether it should be playing, whatever the video is still busy with. */
+  const going = useRef(false)
+  const playing = player.state === 'playing'
+
+  useEffect(() => {
+    if (player.state === 'playing') {
+      going.current = true
+      setStarted(true)
+    } else if (player.state === 'paused' && !dragging.current) going.current = false
+  }, [player.state])
+
+  const videoAt = (t: number) => Math.max(0, start + sinceStart(game!, t))
+  const placeIn = (stretch: typeof cut, video: number) => stretch.findIndex((s) => video >= s.from - 0.1 && video < s.to)
+
+  function jump(t: number, play = true) {
+    const to = videoAt(t)
+    landing.current = { to, until: Date.now() + 8000 }
+    clock.set(t)
+    setDone(false)
+    if (play) {
+      going.current = true
+      setStarted(true)
+      player.play(to)
+    } else player.show(to)
+  }
+
+  const tick = useEffectEvent(() => {
+    if (!game || dragging.current || done) return
+    const video = player.time()
+    const aim = landing.current
+    if (aim) {
+      // Wait for the jump to land before judging where we are.
+      if (Math.abs(video - aim.to) > 3 && Date.now() < aim.until) return
+      landing.current = null
+    }
+    const t = clockAt(game, video - start)
+    clock.set(t)
+    const over = clips.reduce((x, c) => (c.to <= t + 0.3 ? Math.max(x, c.to) : x), -Infinity)
+    if (over > reached) setReached(over)
+    const here = alone ? null : clipAt(clips, t)
+    if (here && here.id !== current) setCurrent(here.id)
+
+    const move = follow(list, at.current, video)
+    at.current = move.at
+    if ('done' in move || t > reach(game)[1]) {
+      going.current = false
+      player.pause()
+      if (!alone && 'done' in move) {
+        setReached(clips.findLast((c) => c.on)?.to ?? t)
+        setDone(true)
+        onEnd()
+      }
+    } else if ('seek' in move) {
+      landing.current = { to: move.seek, until: Date.now() + 8000 }
+      player.play(move.seek)
+    }
+  })
+  useEffect(() => {
+    if (!playing) return
+    const timer = setInterval(tick, 50)
+    return () => clearInterval(timer)
+  }, [playing])
+
+  /** Plays from the start of a clip. A picked one goes on into the next, and any other plays alone. */
+  function open(c: Clip, only = !c.on) {
+    setCurrent(c.id)
+    setAlone(only)
+    at.current = only ? 0 : placeIn(cut, videoAt(c.from))
+    jump(c.from)
+  }
+
+  return {
+    clock,
+    started,
+    done,
+    clip,
+    alone,
+    reached,
+    playing,
+    length: lengthOf(cut),
+    open,
+
+    toggle() {
+      if (playing) return player.pause()
+      const first = clips.find((c) => c.on)
+      if (done || !started) return first ? open(first) : jump(0)
+      // At the end of a clip that played alone, go on with the next pick.
+      const video = player.time()
+      const last = list.at(-1)
+      const next = alone && last && video > last.to - 0.3 ? step(clips, clock.get(), 1) : null
+      if (next) return open(next)
+      setAlone(false)
+      at.current = placeIn(cut, video)
+      player.resume()
+    },
+
+    step(by: 1 | -1) {
+      const to = step(clips, clock.get(), by)
+      if (to) open(to)
+    },
+
+    /** The bar was dragged to a second of the game. */
+    scrub(t: number, settled: boolean) {
+      dragging.current = !settled
+      setAlone(false)
+      setDone(false)
+      const here = clipAt(clips, t)
+      if (here) setCurrent(here.id)
+      clock.set(t)
+      if (!settled) return player.show(videoAt(t), true)
+      at.current = placeIn(cut, videoAt(t))
+      jump(t, going.current || !started)
+    },
+
+    /** An edge of a clip was moved: show the picture there, or play it if it was playing. */
+    moved(c: { id: string; from: number; to: number }, edge: 'from' | 'to', settled: boolean) {
+      dragging.current = !settled
+      setCurrent(c.id)
+      setAlone(true)
+      setDone(false)
+      at.current = 0
+      const spot = edge === 'from' ? c.from : c.to - 0.05
+      if (!settled) {
+        clock.set(spot)
+        player.show(videoAt(spot), true)
+      } else if (going.current) jump(edge === 'from' ? c.from : Math.max(c.from, c.to - LAST_BIT))
+      else jump(spot, false)
+    },
+
+    /** Works on another clip without playing it. */
+    choose: setCurrent,
+
+    /** Starts over, for another game. */
+    reset() {
+      going.current = false
+      landing.current = null
+      at.current = 0
+      setCurrent(null)
+      setAlone(false)
+      setStarted(false)
+      setDone(false)
+      setReached(-Infinity)
+      clock.set(0)
+    },
+  }
+}
+
+export type CutPlayer = ReturnType<typeof useCut>

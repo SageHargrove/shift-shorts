@@ -1,0 +1,67 @@
+/** The shapes a clip can be saved in, and how one picture of the show is drawn in each. */
+
+export type Shape = 'wide' | 'tall' | 'zoom'
+
+/** The part of the broadcast the scoreboard takes up, as shares of the picture. */
+const BOARD = { left: 0.139, width: 0.722, height: 0.197 }
+/** The small canvas behind the blur. A blur costs by the pixel, and nobody can tell. */
+const BLUR = { width: 135, height: 240 }
+
+export function sizeOf(shape: Shape, width: number, height: number): { width: number; height: number } {
+  // Video needs even numbers.
+  return shape === 'wide' ? { width: width & ~1, height: height & ~1 } : { width: 1080, height: 1920 }
+}
+
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+let small: OffscreenCanvasRenderingContext2D | undefined
+
+/**
+ * Draws one picture. `wide` is the broadcast as it is. `tall` is how the show makes its own shorts: the middle of the
+ * picture as wide as the scoreboard, on a blurred copy of itself. `zoom` puts the scoreboard on top and fills the rest
+ * with the middle of the fight.
+ */
+export function draw(ctx: Ctx, picture: CanvasImageSource, width: number, height: number, shape: Shape, title = ''): void {
+  const { width: W, height: H } = ctx.canvas
+  if (shape === 'wide') {
+    ctx.drawImage(picture, 0, 0, W, H)
+    return
+  }
+  const board = { x: BOARD.left * width, width: BOARD.width * width, height: BOARD.height * height }
+  if (shape === 'zoom') {
+    const strip = Math.round((board.height * W) / board.width)
+    const rest = H - strip
+    const cropped = (height * W) / rest
+    ctx.drawImage(picture, (width - cropped) / 2, 0, cropped, height, 0, strip, W, rest)
+    ctx.drawImage(picture, board.x, 0, board.width, board.height, 0, 0, W, strip)
+    if (title) write(ctx, title, strip + 120)
+    return
+  }
+  small ??= new OffscreenCanvas(BLUR.width, BLUR.height).getContext('2d')!
+  const cropped = (height * BLUR.width) / BLUR.height
+  small.filter = 'blur(5px)'
+  small.drawImage(picture, (width - cropped) / 2, 0, cropped, height, -6, -6, BLUR.width + 12, BLUR.height + 12)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(small.canvas, 0, 0, W, H)
+  ctx.fillStyle = 'rgb(0 0 0 / 0.35)'
+  ctx.fillRect(0, 0, W, H)
+  const tall = Math.round((height * W) / board.width)
+  const top = Math.round(H * 0.23)
+  ctx.drawImage(picture, board.x, 0, board.width, height, 0, top, W, tall)
+  if (title) write(ctx, title, top - 90)
+}
+
+/** A line of big print with a dark edge, small enough to fit. */
+function write(ctx: Ctx, text: string, middle: number): void {
+  const room = ctx.canvas.width - 100
+  let size = 110
+  do ctx.font = `700 ${size}px 'Barlow Condensed', sans-serif`
+  while (ctx.measureText(text).width > room && (size -= 4) > 40)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = size / 6
+  ctx.strokeStyle = '#000'
+  ctx.strokeText(text, ctx.canvas.width / 2, middle, room)
+  ctx.fillStyle = '#fff'
+  ctx.fillText(text, ctx.canvas.width / 2, middle, room)
+}

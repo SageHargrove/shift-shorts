@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
-import { fromLink } from '../core/link.ts'
+import { useEffect, useMemo, useState } from 'react'
+import { fromLink, SIDE_NAMES } from '../core/link.ts'
+import { useTape } from '../tape/tape.ts'
+import { Any } from './Any.tsx'
 import { useShows } from './data.ts'
-import { Maker } from './Maker.tsx'
+import { Match, type Showing } from './Match.tsx'
+import { useMatches } from './OpenTape.tsx'
 import { Rack } from './Rack.tsx'
-import { Watch, type Showing } from './Watch.tsx'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -27,18 +29,17 @@ export function App() {
           Shift Shorts
         </a>
         <a href="#/any" aria-current={hash.startsWith('#/any') ? 'page' : undefined}>
-          Any match
+          Any other match
         </a>
       </nav>
       <Page hash={hash} />
       <footer>
         <p>
-          Videos play from the <a href="https://www.youtube.com/@DeadlockNightShift">Deadlock Night Shift</a> channel, so the views and ads
-          count for the show. Match records come from <a href="https://deadlock-api.com">deadlock-api.com</a>.
+          Videos play from <a href="https://www.youtube.com/@DeadlockNightShift">Night Shift's YouTube</a>, so they get the views. Match
+          records from <a href="https://deadlock-api.com">deadlock-api.com</a>.
         </p>
         <p>
-          A fan project for the Night Shift Hackathon. Not affiliated with Night Shift or Valve.{' '}
-          <a href="https://github.com/SageHargrove/shift-shorts">Source on GitHub</a>
+          Fan project, not affiliated with Night Shift or Valve. <a href="https://github.com/SageHargrove/shift-shorts">Code on GitHub</a>
         </p>
       </footer>
     </>
@@ -47,24 +48,25 @@ export function App() {
 
 function Page({ hash }: { hash: string }) {
   const [, page, a, b] = /^#\/(\w+)(?:\/([\w-]+)\/([\w-]+))?/.exec(hash) ?? []
+  const link = useMemo(() => (page === 'watch' ? fromLink(hash) : null), [page, hash])
   if (page === 'shift' && a && b) return <FromShift show={a} round={b} key={`${a}/${b}`} />
-  if (page === 'any') return <Maker />
-  if (page === 'watch') {
-    const games = fromLink(hash)
-    if (!games.length) return <Lost what="That link is missing its match or its video." />
-    const [x, y] = games[0]!.names
-    return <Watch key={hash} show={{ title: `${x} v ${y}`, games }} />
+  if (page === 'any') return <Any hash={hash} />
+  if (page === 'tape') return <FromTape />
+  if (link) {
+    if (!link.games.length) return <Lost what="That link is missing its match or its video." />
+    const [x, y] = link.games[0]!.names
+    return <Match key={hash} show={{ title: link.title || `${x} v ${y}`, games: link.games }} />
   }
   return <Rack />
 }
 
 function FromShift({ show, round }: { show: string; round: string }) {
   const shows = useShows()
-  if (shows.state === 'loading') return <main className="lost">Getting the match.</main>
-  if (shows.state === 'failed') return <Lost what="The list of shows didn't load." />
+  if (shows.state === 'loading') return <main className="lost">Loading the match.</main>
+  if (shows.state === 'failed') return <Lost what="The shows didn't load." />
   const s = shows.value.find((x) => x.id === show)
   const r = s?.rounds.find((x) => x.id === round)
-  if (!s || !r) return <Lost what="There's no card with that number." />
+  if (!s || !r) return <Lost what="There's no match here." />
   const showing: Showing = {
     title: `${s.name}, ${r.region} ${r.stage.toLowerCase()}`,
     region: r.region,
@@ -72,15 +74,27 @@ function FromShift({ show, round }: { show: string; round: string }) {
     ...(r.holder && { holder: r.holder }),
     games: r.games,
   }
-  return <Watch show={showing} />
+  return <Match show={showing} />
 }
 
-function Lost({ what }: { what: string }) {
+/** The games in the open recording that aren't on the rack. */
+function FromTape() {
+  const now = useTape()
+  const tape = now.state === 'ready' ? now.tape : null
+  const { others } = useMatches(tape)
+  if (!tape || !others.length) {
+    return <Lost what="The recording isn't open anymore." to="#/any" then="Open it again" />
+  }
+  const games = tape.games.filter((g) => others.includes(g.match)).map((g) => ({ ...g, video: '', names: SIDE_NAMES }))
+  return <Match key={others.join()} show={{ title: tape.file.name.replace(/\.\w+$/, ''), games, unnamed: true }} />
+}
+
+function Lost({ what, to = '#/', then = 'Back to the rack' }: { what: string; to?: string; then?: string }) {
   return (
     <main className="lost">
       <p>{what}</p>
       <p>
-        <a href="#/">Back to the rack</a>
+        <a href={to}>{then}</a>
       </p>
     </main>
   )
