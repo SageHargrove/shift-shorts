@@ -959,6 +959,13 @@ aside {
 .fights h1 {
   font-size: 25px;
 }
+/* Nothing to see in it, when the teams right under it are the whole title. */
+.fights header:has(> .unseen:only-child) {
+  padding: 0;
+}
+.fights header:has(> .unseen:only-child) + .teams {
+  margin-top: 0;
+}
 .teams {
   display: grid;
   grid-template-columns: 1fr 1fr;
