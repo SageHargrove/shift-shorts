@@ -1,4 +1,4 @@
-/** The front page: a rack of cards, one per match. */
+/** The front page: every match of every show. */
 import { useShows, type Round, type Show } from './data.ts'
 import { useSeen, useSwitch } from './kept.ts'
 import { OpenTape } from './OpenTape.tsx'
@@ -17,7 +17,7 @@ export function Rack() {
           <h1>Night Shift, just the fights</h1>
           <p>Pick fights, trim them, save the clips.</p>
         </div>
-        <div className="card any">
+        <div className="panel">
           <OpenTape>
             <h2>Save clips</h2>
             <p>From your own recording. Nothing gets uploaded.</p>
@@ -73,16 +73,14 @@ function Slot({ show, round: r, named, seen }: { show: Show; round: Round; named
   const watched = r.games.every((g) => seen.has(g.match))
   const [a, b] = named || !r.holder ? r.teams : [r.holder, 'the challenger']
   return (
-    <a className="slot" href={`#/shift/${show.id}/${r.id}`}>
-      <span className={`card ${r.region.toLowerCase()}`}>
-        <span className="where">
-          {r.region} {r.stage.toLowerCase()}
-        </span>
-        <span className="who">
-          {a} <i>v</i> {b}
-        </span>
-        {watched && <span className="hole">Seen</span>}
+    <a className={`slot ${r.region.toLowerCase()}`} href={`#/shift/${show.id}/${r.id}`}>
+      <span className="where">
+        {r.region} {r.stage.toLowerCase()}
       </span>
+      <span className="who">
+        {a} <i>v</i> {b}
+      </span>
+      {watched && <span className="hole">Seen</span>}
     </a>
   )
 }

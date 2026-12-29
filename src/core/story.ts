@@ -44,10 +44,13 @@ function taken(falls: Fall[], bosses: MidBoss[], names: Names): string[] {
 
 const stolen = (bosses: MidBoss[], names: Names) => bosses.filter((b) => b.killed !== b.claimed).map((b) => `${names[b.claimed]} stole mid boss`)
 
+/** The side that got a kill. */
+export const wonBy = (game: Pick<Game, 'players'>, d: Death): Side => (game.players.find((p) => p.slot === d.who)?.side ? 0 : 1)
+
 /** Kills by each side. */
 function kills(game: Game, deaths: Death[]): [number, number] {
   const out: [number, number] = [0, 0]
-  for (const d of deaths) out[game.players.find((p) => p.slot === d.who)?.side ? 0 : 1]++
+  for (const d of deaths) out[wonBy(game, d)]++
   return out
 }
 

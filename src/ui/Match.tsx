@@ -80,7 +80,9 @@ export function Match({ show }: { show: Showing }) {
   const names = useMemo(() => (show.unnamed ? swap(typed, entry.names, show.games[0]!.names) : entry.names), [show, typed, entry])
   const shown: Names = spoilers || cut.started || index > 0 || !show.holder ? names : names[0] === show.holder ? [names[0], 'The challenger'] : ['The challenger', names[1]]
   const { reached } = cut
-  const label = useCallback((c: Clip) => (!game ? '' : spoilers || c.to <= reached ? outcome(game, c.part, names) : neutral(game, c.part)), [game, names, spoilers, reached])
+  /** You asked for spoilers, or have seen how it went. */
+  const known = useCallback((c: Clip) => spoilers || c.to <= reached, [spoilers, reached])
+  const label = useCallback((c: Clip) => (!game ? '' : known(c) ? outcome(game, c.part, names) : neutral(game, c.part)), [game, names, known])
 
   // Changing clips
   const clip = cut.clip ?? firstPick ?? null
@@ -198,6 +200,8 @@ export function Match({ show }: { show: Showing }) {
       <div className="work">
         <div className="stage" ref={stage}>
           <div className={clockReader.reading ? 'screen reading' : 'screen'} ref={screen}>
+            {/* Behind the video, so it's only there until YouTube or Twitch draws over it. */}
+            {!file && <p className="loading">Loading the video.</p>}
             {file ? <video ref={element} className="video" playsInline onClick={cut.toggle} /> : <div className="video" ref={box} />}
             {player.error && (
               <p className="blocked" role="alert">
@@ -217,39 +221,50 @@ export function Match({ show }: { show: Showing }) {
                 onSay={(t) => setSaid(String(startFrom(game, player.time(), t)))}
               />
             )}
-            {game ? <Bar game={game} clips={clips} current={clip?.id ?? null} ticker={cut.clock} label={label} onScrub={cut.scrub} /> : <div className="bar" />}
             <div className="controls" onClick={letGo} onPointerUp={letGo}>
-              {cut.done && !last ? (
-                <button className="main" onClick={() => goTo(index + 1, true)}>
-                  Next game
+              {game ? <Time ticker={cut.clock} of={game.length} /> : <span className="time" />}
+              <div className="transport">
+                <button onClick={() => cut.step(-1)} disabled={!game} title="Left arrow" aria-label="Previous fight">
+                  <Icon name="previous" size={24} />
                 </button>
-              ) : (
-                <button className="main" onClick={cut.toggle} disabled={!game || !player.ready} title="Space">
-                  {cut.playing ? 'Pause' : 'Play'}
+                <button onClick={() => cut.scrub(here() - 1, true)} disabled={!game} title="," aria-label="Back 1 second">
+                  −1 s
                 </button>
-              )}
-              <button onClick={() => cut.step(-1)} disabled={!game} title="Left arrow">
-                Back
-              </button>
-              <button onClick={() => cut.step(1)} disabled={!game} title="Right arrow">
-                Next fight
-              </button>
-              <button onClick={addClip} disabled={!game} title="N">
-                New clip
-              </button>
-              {game && <Time ticker={cut.clock} of={game.length} />}
-              {!TOUCH && (
-                <label className="volume">
-                  <Icon name="sound" />
-                  <input type="range" min={0} max={100} step={5} value={Number(sound)} onChange={(e) => setSound(e.target.value)} aria-label="Sound" />
-                </label>
-              )}
-              {document.fullscreenEnabled && (
-                <button className="square" onClick={full} title="F" aria-label={filled ? 'Leave full screen' : 'Full screen'}>
-                  <Icon name={filled ? 'small' : 'big'} />
+                {cut.done && !last ? (
+                  <button className="main" onClick={() => goTo(index + 1, true)}>
+                    Next game
+                  </button>
+                ) : (
+                  <button className="play" onClick={cut.toggle} disabled={!game || !player.ready} title="Space" aria-label={cut.playing ? 'Pause' : 'Play'}>
+                    <Icon name={cut.playing ? 'pause' : 'play'} size={26} />
+                  </button>
+                )}
+                <button onClick={() => cut.scrub(here() + 1, true)} disabled={!game} title="." aria-label="Forward 1 second">
+                  +1 s
                 </button>
-              )}
+                <button onClick={() => cut.step(1)} disabled={!game} title="Right arrow" aria-label="Next fight">
+                  <Icon name="next" size={24} />
+                </button>
+              </div>
+              <div className="tools">
+                <button onClick={addClip} disabled={!game} title="N">
+                  <Icon name="add" size={18} />
+                  New clip
+                </button>
+                {!TOUCH && (
+                  <label className="volume">
+                    <Icon name="sound" />
+                    <input type="range" min={0} max={100} step={5} value={Number(sound)} onChange={(e) => setSound(e.target.value)} aria-label="Sound" />
+                  </label>
+                )}
+                {document.fullscreenEnabled && (
+                  <button className="square" onClick={full} title="F" aria-label={filled ? 'Leave full screen' : 'Full screen'}>
+                    <Icon name={filled ? 'small' : 'big'} />
+                  </button>
+                )}
+              </div>
             </div>
+            {game ? <Bar game={game} clips={clips} current={clip?.id ?? null} ticker={cut.clock} label={label} onScrub={cut.scrub} /> : <div className="bar" />}
             <p className="line" role="status">
               {message}
             </p>
@@ -265,13 +280,14 @@ export function Match({ show }: { show: Showing }) {
             onPlay={() => cut.open(clip, true)}
             onReset={() => onEdit((e) => (clip.own ? remove(e, clip.id) : untrim(e, clip.id)))}
             onSave={() => setSaving([clip])}
+            known={known(clip)}
           />
         )}
       </div>
 
       <aside>
         <Fights
-          {...{ show, index, game, edits, onEdit, clips, label, names: show.unnamed ? names : shown, length: cut.length }}
+          {...{ show, index, game, edits, onEdit, clips, label, known, names: show.unnamed ? names : shown, length: cut.length }}
           current={clip?.id ?? null}
           onGame={goTo}
           onNames={show.unnamed ? (n) => setTyped(JSON.stringify(entry.names[0] === show.games[0]!.names[0] ? n : [n[1], n[0]])) : undefined}
@@ -281,10 +297,11 @@ export function Match({ show }: { show: Showing }) {
             screen.current?.scrollIntoView({ block: 'nearest' })
           }}
         >
+          {entry.video && !unsure && <CopyLink link={link} />}
           <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving(clips.filter((c) => c.on))}>
+            <Icon name="save" />
             Save clips
           </button>
-          {entry.video && !unsure && <CopyLink link={link} />}
         </Fights>
       </aside>
 
@@ -319,7 +336,7 @@ function swap(typed: string, here: Names, first: Names): Names {
 function Time({ ticker, of }: { ticker: Ticker; of: number }) {
   return (
     <span className="time">
-      {clock(useTick(ticker))} / {clock(of)}
+      <b>{clock(useTick(ticker))}</b> / {clock(of)}
     </span>
   )
 }
@@ -336,5 +353,10 @@ function CopyLink({ link }: { link: () => Promise<string> }) {
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
-  return <button onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+  return (
+    <button onClick={copy}>
+      <Icon name="link" />
+      {copied ? 'Copied' : 'Copy link'}
+    </button>
+  )
 }

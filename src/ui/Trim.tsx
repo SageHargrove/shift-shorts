@@ -2,8 +2,10 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { reach, type Clip } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
-import { exact, long } from '../core/story.ts'
+import { exact, long, wonBy } from '../core/story.ts'
+import { Icon } from './Icon.tsx'
 import { letGo } from './letGo.ts'
+import { Ruler } from './Ruler.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 
 interface Props {
@@ -16,12 +18,14 @@ interface Props {
   /** Puts the edges back, or removes a clip made by hand. */
   onReset: () => void
   onSave: () => void
+  /** Who got each kill is no secret anymore. */
+  known: boolean
 }
 
 /** Seconds shown on each side of the clip, so there is somewhere to drag to. */
 const ROOM = 20
 
-export function Trim({ game, clip, ticker, onMove, onScrub, onPlay, onReset, onSave }: Props) {
+export function Trim({ game, clip, ticker, onMove, onScrub, onPlay, onReset, onSave, known }: Props) {
   const t = useTick(ticker)
   const track = useRef<HTMLDivElement>(null)
   // The view stands still while something is dragged, or the edge would run away from the finger.
@@ -84,46 +88,61 @@ export function Trim({ game, clip, ticker, onMove, onScrub, onPlay, onReset, onS
       onClick={() => onMove(which, clip[which] + by, true)}
       aria-label={`${which === 'from' ? 'Start' : 'End'} a second ${by < 0 ? 'earlier' : 'later'}`}
     >
-      {by < 0 ? '−1 s' : '+1 s'}
+      {by < 0 ? '−1' : '+1'}
+      <span>&nbsp;s</span>
     </button>
   )
-  return (
-    <section className="trim" aria-label="This clip" onClick={letGo}>
-      <div className="close" ref={track} {...drag(onScrub)}>
-        <div className="kept" style={{ left: place(clip.from), right: `calc(100% - ${place(clip.to)})` }}>
-          {long(clip.to - clip.from)}
-        </div>
-        {game.deaths
-          .filter((d) => d.t > a && d.t < b)
-          .map((d) => (
-            <i key={`${d.t}-${d.who}`} style={{ left: place(d.t) }} />
-          ))}
-        {t >= a && t <= b && <b className="head" style={{ left: place(t) }} />}
-        {edge('from', 'Start of the clip')}
-        {edge('to', 'End of the clip')}
+  /** Everything about one end of the clip. */
+  const end = (which: 'from' | 'to', name: string, key: string) => (
+    <div role="group" aria-label={name} className={`end ${which}`}>
+      <div className="stepper">
+        {nudge(which, -1)}
+        <b>{exact(clip[which])}</b>
+        {nudge(which, 1)}
       </div>
-      <div className="edges">
-        <div role="group" aria-label="Start">
-          <span>Start</span>
-          {nudge('from', -1)}
-          {nudge('from', 1)}
-          <button onClick={() => onMove('from', t, true)} title="I">
-            Start here
-          </button>
-        </div>
+      <button onClick={() => onMove(which, t, true)} title={key}>
+        {name} here
+      </button>
+    </div>
+  )
+  const changed = clip.own || clip.moved.from || clip.moved.to
+  return (
+    <section className="trim" aria-label="This clip">
+      <div className="edges" onClick={letGo}>
+        {end('from', 'Start', 'I')}
         <div className="middle">
-          <button onClick={onPlay}>Play clip</button>
-          {(clip.own || clip.moved.from || clip.moved.to) && <button onClick={onReset}>{clip.own ? 'Remove' : 'Reset'}</button>}
-          <button onClick={onSave}>Save clip</button>
-        </div>
-        <div role="group" aria-label="End">
-          <span>End</span>
-          {nudge('to', -1)}
-          {nudge('to', 1)}
-          <button onClick={() => onMove('to', t, true)} title="O">
-            End here
+          {changed && (
+            <button className="reset" onClick={onReset} title={clip.own ? undefined : 'Undo the trim'}>
+              <Icon name={clip.own ? 'remove' : 'undo'} size={18} />
+              <span>{clip.own ? 'Remove' : 'Reset'}</span>
+            </button>
+          )}
+          <button onClick={onPlay}>
+            <Icon name="play" size={18} />
+            Play clip
+          </button>
+          <button onClick={onSave}>
+            <Icon name="save" size={18} />
+            Save clip
           </button>
         </div>
+        {end('to', 'End', 'O')}
+      </div>
+      <div className="close" ref={track} {...drag(onScrub)}>
+        <Ruler from={a} to={b} most={12} />
+        <div className="track">
+          <div className="kept" style={{ left: place(clip.from), right: `calc(100% - ${place(clip.to)})` }}>
+            <span>{long(clip.to - clip.from)}</span>
+          </div>
+          {game.deaths
+            .filter((d) => d.t > a && d.t < b)
+            .map((d) => (
+              <i key={`${d.t}-${d.who}`} className={known ? (wonBy(game, d) ? 'right' : 'left') : undefined} style={{ left: place(d.t) }} />
+            ))}
+          {edge('from', 'Start of the clip')}
+          {edge('to', 'End of the clip')}
+        </div>
+        {t >= a && t <= b && <b className="head" style={{ left: place(t) }} />}
       </div>
     </section>
   )

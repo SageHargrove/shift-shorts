@@ -1,9 +1,10 @@
-/** The bar you drag. It is the whole game: fights are printed on it, taller for bigger ones, dark for the picked ones. */
+/** The bar you drag. It is the whole game: every fight stands on it, taller for bigger ones, gold for the picked ones. */
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { reach, type Clip } from '../core/clips.ts'
 import type { Game } from '../core/game.ts'
 import { clipAt } from '../core/playback.ts'
 import { clock } from '../core/story.ts'
+import { Ruler } from './Ruler.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 
 interface Props {
@@ -78,14 +79,17 @@ export function Bar({ game, clips, current, ticker, label, onScrub }: Props) {
       onPointerCancel={up}
       onPointerLeave={() => !dragging.current && setOver(null)}
     >
-      <div className="strip" style={{ left: place(0), right: `calc(100% - ${place(game.length)})` }} />
-      {clips.map((c) => (
-        <i
-          key={c.id}
-          className={`${c.on ? 'on' : ''}${c.id === current ? ' now' : ''}`}
-          style={{ left: place(c.from), width: `calc(${place(c.to)} - ${place(c.from)})`, height: `${28 + (Math.min(BIG, c.part.deaths.length) / BIG) * 66}%` }}
-        />
-      ))}
+      <Ruler from={first} to={last} most={10} />
+      <div className="lane">
+        <div className="strip" style={{ left: place(0), right: `calc(100% - ${place(game.length)})` }} />
+        {clips.map((c) => (
+          <i
+            key={c.id}
+            className={`${c.on ? 'on' : ''}${c.id === current ? ' now' : ''}`}
+            style={{ left: place(c.from), width: `calc(${place(c.to)} - ${place(c.from)})`, height: `${24 + (Math.min(BIG, c.part.deaths.length) / BIG) * 66}%` }}
+          />
+        ))}
+      </div>
       <b className="head" style={{ left: place(t) }} />
       {over !== null && (
         <span className="tip" style={{ left: `clamp(70px, ${place(over)}, calc(100% - 70px))` }}>

@@ -1,9 +1,9 @@
-/** The card on the right: every fight in the game. Tick the ones you want, press one to watch it. */
+/** The list on the right: every fight in the game. Tick the ones you want, press one to watch it. */
 import { useEffect, useMemo, useRef } from 'react'
 import { pickAll, pickBest, pickNone, type Clip, type Edits } from '../core/clips.ts'
 import { bySize } from '../core/cut.ts'
 import { isBare, type Game } from '../core/game.ts'
-import { clock, long, type Names } from '../core/story.ts'
+import { clock, long, wonBy, type Names } from '../core/story.ts'
 import { useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
 
@@ -21,12 +21,14 @@ interface Props {
   clips: Clip[]
   current: string | null
   label: (c: Clip) => string
+  /** Who got each kill is no secret anymore. */
+  known: (c: Clip) => boolean
   onOpen: (c: Clip) => void
   length: number
   children: React.ReactNode
 }
 
-export function Fights({ show, index, onGame, names, onNames, game, edits, onEdit, clips, current, label, onOpen, length, children }: Props) {
+export function Fights({ show, index, onGame, names, onNames, game, edits, onEdit, clips, current, label, known, onOpen, length, children }: Props) {
   const [spoilers, setSpoilers] = useSwitch('spoilers')
   const [biggest, setBiggest] = useSwitch('biggest')
   const rows = useMemo(() => (biggest ? [...clips].sort((a, b) => bySize(a.part, b.part)) : clips), [clips, biggest])
@@ -56,12 +58,14 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
   }, [current, biggest])
 
   const games = show.bestOf ?? show.games.length
+  // The teams stand right under it, so a title that is only their names would say them twice.
+  const twice = names.every((n) => show.title.includes(n)) && show.title.includes(' v ')
   return (
-    <section className={`card fights ${show.region?.toLowerCase() ?? 'any'}`} aria-label="Fights">
+    <section className="panel fights" aria-label="Fights">
       <header>
-        <h1>{show.title}</h1>
+        <h1 className={twice ? 'unseen' : undefined}>{show.title}</h1>
         {games > 1 && (
-          <div className="games" role="group" aria-label="Game">
+          <div className="seg games" role="group" aria-label="Game">
             {Array.from({ length: games }, (_, i) => (
               <button key={i} aria-pressed={i === index} onClick={() => onGame(i)}>
                 Game {i + 1}
@@ -91,21 +95,23 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
       </dl>
 
       <div className="picks">
-        <div className="quick" role="group" aria-label="Pick for me">
+        <div className="seg quick" role="group" aria-label="Pick for me">
           {quick.map((q) => (
             <button key={q.name} aria-pressed={q.now} onClick={() => onEdit(() => q.to)}>
               {q.name}
             </button>
           ))}
         </div>
-        <label>
-          <input type="checkbox" checked={biggest} onChange={(e) => setBiggest(e.target.checked)} />
-          <span>Biggest first</span>
-        </label>
-        <label>
-          <input type="checkbox" checked={spoilers} onChange={(e) => setSpoilers(e.target.checked)} />
-          <span>Show spoilers</span>
-        </label>
+        <div>
+          <label>
+            <input type="checkbox" checked={biggest} onChange={(e) => setBiggest(e.target.checked)} />
+            <span>Biggest first</span>
+          </label>
+          <label>
+            <input type="checkbox" checked={spoilers} onChange={(e) => setSpoilers(e.target.checked)} />
+            <span>Show spoilers</span>
+          </label>
+        </div>
       </div>
 
       {game && isBare(game) && <p className="wait">No record of this match yet. Press New clip to cut by hand.</p>}
@@ -125,6 +131,7 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
             <button onClick={() => onOpen(c)} disabled={c.missing} title={c.missing ? 'Not in this recording' : undefined} aria-current={c.id === current || undefined}>
               <span className="stamp">{clock(c.from)}</span>
               <span>{label(c)}</span>
+              {game && <Kills game={game} clip={c} known={known(c)} />}
               <span className="long">{long(Math.round(c.to - c.from))}</span>
             </button>
           </li>
@@ -140,3 +147,12 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
     </section>
   )
 }
+
+/** One mark for each kill, so a big fight looks big. They get the color of the side once that's no secret. */
+const Kills = ({ game, clip, known }: { game: Game; clip: Clip; known: boolean }) => (
+  <span className="kills" aria-hidden="true">
+    {clip.part.deaths.map((d) => (
+      <i key={`${d.t}-${d.who}`} className={known ? (wonBy(game, d) ? 'right' : 'left') : undefined} />
+    ))}
+  </span>
+)
