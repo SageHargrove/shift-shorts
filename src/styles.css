@@ -485,6 +485,14 @@ progress {
   background: var(--raise);
   color: var(--dim);
 }
+/* There's no room next to the region on a narrow one, so it goes below the teams. */
+@media (max-width: 1080px) {
+  .slot .hole {
+    position: static;
+    align-self: flex-start;
+    margin-top: 8px;
+  }
+}
 
 /* ---- a match ---- */
 .match {

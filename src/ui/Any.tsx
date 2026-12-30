@@ -99,7 +99,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
           onChange={(v) => (setNumber(v), setFound(null))}
           placeholder="155670384"
           hint="Bottom right corner of the show's screen."
-          bad={number && !match ? 'Numbers only.' : match && loaded.state === 'failed' ? loaded.why : ''}
+          bad={number && !match ? 'It has 8 or 9 digits.' : match && loaded.state === 'failed' ? loaded.why : ''}
           good={game ? `Found it, ${clock(game.length)} long.` : match && loaded.state === 'loading' ? 'Looking it up.' : ''}
         />
         {!file && (
