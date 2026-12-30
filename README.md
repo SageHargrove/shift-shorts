@@ -2,7 +2,7 @@
 
 Every fight in a Deadlock Night Shift match, in a list. Tick the ones you want, trim them, save them as clips.
 
-https://sagehargrove.github.io/shift-shorts/
+https://sagehargrove.github.io/short-shifts/
 
 ![A Night Shift match: the video with a bar of every fight under it, the clip being trimmed, and the list of fights on the right](docs/match.jpg)
 
@@ -74,5 +74,4 @@ To add a show, put its videos and start times in `tools/shows.json` and run `npm
 - It can't open a recording OBS is still writing. Turn on Automatic File Splitting in OBS and set a key for "Split Recording File". Then you can open game 1 while game 2 is on.
 - The fights come from the public match record. For private games that's usually out 2 to 10 minutes after the end. Until then you can cut by hand, and the fights fill in by themselves.
 - Match records: [deadlock-api.com](https://deadlock-api.com). Video: [Mediabunny](https://mediabunny.dev) (MPL-2.0). Older match numbers: [dlns-stats](https://github.com/Jonesyboy07/dlns-stats-site) and [aleon143's list](https://github.com/aleon143/deadlock-night-shift) (both MIT).
-- Claude helped write the code and polish the interface. No generated art.
 - Made for the [Night Shift Hackathon](https://hackathon.dlns.gg). Not affiliated with Night Shift or Valve. MIT license, so Night Shift can use it, change it or host it.
