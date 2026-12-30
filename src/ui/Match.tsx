@@ -67,13 +67,15 @@ export function Match({ show }: { show: Showing }) {
   const local = useFile(element, file)
   const player = file ? local : online
   const clockReader = useReading(player, screen)
+  /** What the video does once the next game's record is in. It's often the same video, so it has to be moved there. */
+  const [next, setNext] = useState<'play' | 'show' | null>(null)
   const cut = useCut(
     game,
     clips,
     start,
     player,
     () => game && markSeen(game.id),
-    clockReader.reading,
+    clockReader.reading || !!next,
   )
 
   const [sound, setSound] = useKept('sound', '80')
@@ -130,9 +132,7 @@ export function Match({ show }: { show: Showing }) {
     const timer = setTimeout(() => setMissing(false), 4000)
     return () => clearTimeout(timer)
   }, [missing])
-  /** What the video does once the next game's record is in. It's often the same video, so it has to be moved there. */
-  const [next, setNext] = useState<'play' | 'show' | null>(null)
-  const goTo = (i: number, play = cut.wanted()) => {
+  const goTo = (i: number, play = next === 'play' || cut.wanted()) => {
     setMissing(i >= show.games.length)
     if (i >= show.games.length || i === index) return
     // A video that never started would start from being moved. Pressing play takes that one to the right place anyway.

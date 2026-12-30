@@ -78,9 +78,13 @@ describe("the games on someone's own channel", () => {
   const line = (over: Partial<HistoryLine>): HistoryLine => ({
     match_id: 1, hero_id: 13, start_time: 1000, match_duration_s: 1800, player_team: 0, match_result: 0, ...over,
   })
-  test('only the ones that started while it was on, oldest first', () => {
-    const lines = [line({ match_id: 4, start_time: 5000 }), line({ match_id: 3, start_time: 3000 }), line({ match_id: 2, start_time: 1000 }), line({ match_id: 1, start_time: 999 })]
-    expect(ownDuring(lines, 1000, 5000).map((g) => g.match)).toEqual([2, 3])
+  test('only the ones played while it was on, oldest first', () => {
+    const lines = [line({ match_id: 4, start_time: 9000 }), line({ match_id: 3, start_time: 7000 }), line({ match_id: 2, start_time: 4980 }), line({ match_id: 1, start_time: 3000 })]
+    expect(ownDuring(lines, 5000, 9000).map((g) => g.match)).toEqual([2, 3])
+  })
+  test('a game that ends right after going live does not count', () => {
+    expect(ownDuring([line({ start_time: 3260 })], 5000, 9000)).toEqual([])
+    expect(ownDuring([line({ start_time: 3330 })], 5000, 9000)).toHaveLength(1)
   })
   test('says who he played and whether his side won', () => {
     const [won, lost] = ownDuring([line({ player_team: 1, match_result: 1 }), line({ start_time: 1001, player_team: 1, match_result: 0, hero_id: 99999 })], 0, 9999)

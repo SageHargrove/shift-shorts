@@ -87,6 +87,8 @@ export function useReading(player: Player, screen: RefObject<HTMLElement | null>
 
 /** What the clock should say where it looks. The desk or a replay can be up at one of them. */
 const SPOTS = [75, 150, 240, 45, 360]
+/** The same as seconds of the video, for a game that was already going when it began. */
+const ALREADY_ON = [10, 40, 90, 150]
 
 /** The games of a match whose place is only a guess so far. What it finds is remembered. */
 export const guessed = (games: Entry[]): Promise<Search[]> =>
@@ -95,7 +97,8 @@ export const guessed = (games: Entry[]): Promise<Search[]> =>
       .filter((e) => e.about && !kept(lineUpName(e)))
       .map(async (e) => {
         const game = await fetchGame(e.match)
-        const at = SPOTS.filter((t) => t < game.length).map((t) => e.start + sinceStart(game, t))
+        const spots = SPOTS.filter((t) => t < game.length).map((t) => e.start + sinceStart(game, t))
+        const at = spots[0]! > 0 ? spots.filter((t) => t > 0) : ALREADY_ON
         return { game, at, found: (start) => keep(lineUpName(e), String(start)) }
       }),
   )

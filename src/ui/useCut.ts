@@ -13,6 +13,9 @@ const LAST_BIT = 2
 /** How long a jump may take before it's asked for again, in milliseconds. */
 const PATIENCE = 5000
 
+/** How late a player can still say that it was paused before a jump, in milliseconds. */
+const LATE = 1000
+
 /** `off` while something else is moving the player around. */
 export function useCut(game: Game | null, clips: Clip[], start: number, player: Player, onEnd: () => void, off = false) {
   const clock = useTicker()
@@ -34,13 +37,18 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
   const dragging = useRef(false)
   /** Whether it should be playing, whatever the video is still busy with. */
   const going = useRef(false)
+  /** When it was last told to play. */
+  const asked = useRef(0)
   const playing = player.state === 'playing' && !off
 
   useEffect(() => {
     if (playing) {
       going.current = true
       setStarted(true)
-    } else if (player.state === 'paused' && !dragging.current) going.current = false
+      return
+    }
+    // A pause from before the last jump can come in late. That one doesn't count.
+    if (player.state === 'paused' && !dragging.current && Date.now() > asked.current + LATE) going.current = false
   }, [player.state, playing])
 
   const videoAt = (t: number) => Math.max(0, start + sinceStart(game!, t))
@@ -55,6 +63,7 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
     setDone(false)
     if (play) {
       going.current = true
+      asked.current = Date.now()
       setStarted(true)
       player.play(to)
     } else player.show(to)

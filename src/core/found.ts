@@ -11,6 +11,12 @@ export interface Played {
   names: Names
 }
 
+/** A game that was nearly over when the broadcast began isn't worth listing, in seconds. */
+const WORTH = 120
+
+/** Whether some of a game was played between two moments. It can have begun before a broadcast did. */
+export const ranDuring = (g: { played: number; length: number }, from: number, to: number) => g.played < to && g.played + g.length > from + WORTH
+
 /** The way the match service lists many games at once. */
 export interface Listed {
   match_id: number
@@ -66,10 +72,9 @@ export interface HistoryLine {
   match_result: number
 }
 
-/** The games he started between two moments, oldest first. */
+/** The games he played between two moments, oldest first. */
 export function ownDuring(lines: readonly HistoryLine[], from: number, to: number): Own[] {
   return lines
-    .filter((m) => m.start_time >= from && m.start_time < to)
     .map((m) => ({
       match: m.match_id,
       played: m.start_time,
@@ -77,6 +82,7 @@ export function ownDuring(lines: readonly HistoryLine[], from: number, to: numbe
       hero: HEROES[m.hero_id] ?? 'Unknown hero',
       won: m.match_result === m.player_team,
     }))
+    .filter((g) => ranDuring(g, from, to))
     .sort((a, b) => a.played - b.played)
 }
 

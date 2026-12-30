@@ -1,6 +1,6 @@
 /** A show straight from its broadcast on Twitch, while it's still on too: pick the broadcast, then the match. */
 import { useEffect, useMemo, useState } from 'react'
-import { inMatches, type Played } from '../core/found.ts'
+import { inMatches, ranDuring, type Played } from '../core/found.ts'
 import { SIDE_NAMES, type Entry } from '../core/link.ts'
 import { inHours, long } from '../core/story.ts'
 import { signIn, signOut, useAccount, type Account } from '../twitch/account.ts'
@@ -155,7 +155,7 @@ function Matches({ account, video }: { account: Account; video: string }) {
                     <a href={`#/twitch/${video}/${first!.match}`}>
                       <b>{first!.names.join(' v ')}</b>
                       <small>
-                        {inHours(first!.played - held.broadcast.began)}, {more.length ? `${more.length + 1} games` : long(first!.length)}
+                        {inHours(Math.max(0, first!.played - held.broadcast.began))}, {more.length ? `${more.length + 1} games` : long(first!.length)}
                       </small>
                     </a>
                   </li>
@@ -198,7 +198,8 @@ function OneMatch({ account, video, match }: { account: Account; video: string; 
     if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g.match, g.played) }))
     return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(match, typed.value.played) }] : []
   }, [held, listed, typed, match, video, shows])
-  const problem = why || (typed.state === 'failed' && typed.why) || (games[0] && (games[0].start < 0 || games[0].start > held!.broadcast.length) && "That match isn't in this broadcast.")
+  const elsewhere = held && typed.state === 'ready' && !ranDuring(typed.value, held.broadcast.began, held.broadcast.began + held.broadcast.length)
+  const problem = why || (typed.state === 'failed' && typed.why) || (elsewhere && "That match isn't in this broadcast.")
   if (problem || !games.length) {
     return (
       <main className="lost">

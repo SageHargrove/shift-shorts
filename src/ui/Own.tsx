@@ -7,7 +7,7 @@ import { useKept } from './kept.ts'
 
 export function OwnGames({ broadcast }: { broadcast: Broadcast }) {
   // Kept as "number name", for each channel on its own.
-  const [who, setWho] = useKept(`player:${broadcast.channel}`, '')
+  const [who, setWho] = useKept(`who:${broadcast.channel}`, '')
   const [, id, name] = /^(\d+) (.*)$/.exec(who) ?? []
   const [from, to] = [broadcast.began, broadcast.began + broadcast.length]
   const games = useLoad(id ? `${id} ${from} ${to}` : null, () => gamesOf(Number(id), from, to))
@@ -45,7 +45,7 @@ export function OwnGames({ broadcast }: { broadcast: Broadcast }) {
                 {g.hero}, {g.won ? 'won' : 'lost'}
               </b>
               <small>
-                {inHours(g.played - broadcast.began)}, {long(g.length)}
+                {inHours(Math.max(0, g.played - broadcast.began))}, {long(g.length)}
               </small>
             </a>
           </li>

@@ -1,7 +1,7 @@
 /** Loads the list of shows, and one game at a time. */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { readGame, type Game, type MatchRecord } from '../core/game.ts'
-import { byName, named, ownDuring, type HistoryLine, type Listed, type Own, type Played } from '../core/found.ts'
+import { byName, named, ownDuring, ranDuring, type HistoryLine, type Listed, type Own, type Played } from '../core/found.ts'
 import type { Entry } from '../core/link.ts'
 
 export type Region = 'EU' | 'NA' | 'APAC'
@@ -92,6 +92,9 @@ export function fetchGame(match: number, guess = false): Promise<Game> {
 
 let teams: Promise<Record<string, string>> | undefined
 
+/** No game goes on for longer than this, in seconds. */
+const LONGEST = 2 * 3600
+
 /** The private games that players from past shows were in between two moments, oldest first. */
 export async function gamesDuring(from: number, to: number): Promise<Played[]> {
   const teamOf = await (teams ??= json<Record<string, string>>('./teams.json'))
@@ -99,7 +102,7 @@ export async function gamesDuring(from: number, to: number): Promise<Played[]> {
     match_mode: 'private_lobby',
     include_info: 'true',
     include_player_info: 'true',
-    min_unix_timestamp: String(Math.floor(from)),
+    min_unix_timestamp: String(Math.floor(from - LONGEST)),
     max_unix_timestamp: String(Math.ceil(to)),
     account_ids: Object.keys(teamOf).join(','),
   })
@@ -107,7 +110,10 @@ export async function gamesDuring(from: number, to: number): Promise<Played[]> {
     if (e.message === '404') return []
     throw new Error('The match service did not answer. Try again in a minute.')
   })
-  return found.map((m) => named(m, teamOf)).sort((a, b) => a.played - b.played)
+  return found
+    .map((m) => named(m, teamOf))
+    .filter((g) => ranDuring(g, from, to))
+    .sort((a, b) => a.played - b.played)
 }
 
 export interface Person {
