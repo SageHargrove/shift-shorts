@@ -4,6 +4,7 @@ import type { Span } from '../core/cut.ts'
 import type { Game } from '../core/game.ts'
 import { stops, stretches } from '../core/playback.ts'
 import { clock } from '../core/story.ts'
+import { saving } from '../later.ts'
 import type { Piece } from '../tape/save.ts'
 import type { Shape } from '../tape/shape.ts'
 
@@ -68,7 +69,7 @@ export async function askFolder(): Promise<Folder | null | undefined> {
 
 /** Saves them one after another. `pieces` gives the files a job is cut from. */
 export async function saveAll(jobs: Job[], pieces: (job: number) => Piece[] | Promise<Piece[]>, shape: Shape, folder: Folder | null, onProgress: (at: number, done: number) => void, signal: AbortSignal): Promise<void> {
-  const { save } = await import('../tape/save.ts')
+  const { save } = await saving()
   await document.fonts.load("700 100px 'Barlow Condensed'")
   for (const [i, { file, title }] of jobs.entries()) {
     const parts = await pieces(i)

@@ -1,5 +1,6 @@
 /** The recording that is open, if any. It is read right here in the browser and never uploaded. */
 import { useSyncExternalStore } from 'react'
+import { looking } from '../later.ts'
 import { findGames, startOf, type Found, type GetGame, type Unread } from './find.ts'
 
 export interface Tape {
@@ -49,8 +50,7 @@ export async function openTape(file: File, getGame: GetGame): Promise<void> {
   const turn = ++latest
   set({ state: 'reading', name: file.name, done: 0 })
   try {
-    // The video code is big, so it only loads when someone has a video to open.
-    const { lookThrough } = await import('./look.ts')
+    const { lookThrough } = await looking()
     const { looks, length } = await lookThrough(file, (done) => {
       if (turn !== latest) throw new Error('Another file was opened.')
       if (now.state === 'reading' && done - now.done > 0.005) set({ state: 'reading', name: file.name, done })

@@ -5,6 +5,7 @@ import type { Game } from '../core/game.ts'
 import { isTwitch, type Entry } from '../core/link.ts'
 import { stretches } from '../core/playback.ts'
 import { neutral, outcome } from '../core/story.ts'
+import { saving } from '../later.ts'
 import { useAccount, type Account } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { cutFrom, whyNoClip } from '../twitch/clip.ts'
@@ -44,6 +45,8 @@ export function Save(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     dialog.current?.showModal()
+    // Loaded by the time you press Save. If it can't be, that's when it says so.
+    saving().catch(() => {})
   }, [])
   const now = useTape()
   const who = useAccount()
@@ -139,6 +142,8 @@ function Options({ show, index, game, clips, label, muted, from, onInstead }: Pr
     if (folder === undefined) return
     const { signal } = (stop.current = new AbortController())
     try {
+      // Before Twitch makes any clips, since those can't be taken back.
+      await saving()
       const picks = everyGame ? await wholeMatch() : [mine]
       const jobs = together ? [allInOne(show.title, picks)] : oneEach(show.title, picks, print && shape !== 'wide')
       const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done > 0 && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
