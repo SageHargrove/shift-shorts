@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { moments } from '../core/cut.ts'
 import { clockAt, isBare, readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
-import { CLOCK, NUMBER, readClock, readNumber } from './clock.ts'
+import { CLOCK, FACES, NUMBER, readClock, readNumber } from './clock.ts'
 import { around, shrink, type Plane, type Spot } from './corner.ts'
 import { byClock, findGames, group, startOf, startSoFar, type Look } from './find.ts'
 import { bitrateOf, sizeOf } from './shape.ts'
@@ -150,7 +150,10 @@ test('clips have sizes a video can have', () => {
 })
 
 test('the bitrate is a whole number, whatever the frame rate', () => {
-  for (const rate of [23.976, 30, 59.94, 60.0001]) expect(Number.isInteger(bitrateOf({ width: 1920, height: 1080 }, rate))).toBe(true)
+  for (const rate of [23.976, 30, 59.94, 60.0001]) expect(Number.isInteger(bitrateOf({ width: 1920, height: 1080 }, rate, 60e6))).toBe(true)
+  // A clip from Twitch comes with about 6.5 Mbps, and a recording can have far more than it needs.
+  expect(bitrateOf({ width: 1920, height: 1080 }, 60, 6.5e6)).toBe(13e6)
+  expect(bitrateOf({ width: 1920, height: 1080 }, 60, 60e6)).toBeLessThan(17e6)
 })
 
 describe('a game nobody has a record of', () => {
@@ -171,5 +174,15 @@ describe('a game nobody has a record of', () => {
   test('has nothing to list but its end', () => {
     expect(isBare(game)).toBe(true)
     expect(moments(game).map((p) => p.to)).toEqual([game.length])
+  })
+})
+
+describe("the clock on a player's own screen", () => {
+  // Cut out at 912, 12 of a 1920 by 1080 picture, 96 by 32 pixels.
+  const own = json<{ says: number; pixels: string }[]>('./fixtures/own-screen.json')
+  const { spot, size } = FACES[1]!
+  test.each(own)('says $says', ({ says, pixels: p }) => {
+    const plane: Plane = { data: Uint8Array.from(p, (c) => (c.charCodeAt(0) - 65) * 16 + 8), offset: 0, stride: 96, x: 912, y: 12, width: 96, height: 32 }
+    expect(readClock(shrink(plane, spot, { x: size, y: size }))).toBe(says)
   })
 })

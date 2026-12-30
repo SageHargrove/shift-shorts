@@ -1,13 +1,21 @@
 /** Cuts clips out of a broadcast. Twitch makes them, this fetches them, and `save` trims them to the frame. */
 import type { Span } from '../core/cut.ts'
+import { looking } from '../later.ts'
+import { beginsAt } from '../tape/begins.ts'
 import type { Piece } from '../tape/save.ts'
 import { ask, TwitchSaid, type Account } from './account.ts'
 
 /** What Twitch allows, in seconds. */
 const SHORTEST = 5
 const LONGEST = 60
-/** Taken along on both sides, since a clip doesn't always start on the second you ask for. */
-const SPARE = 2
+/** Taken along on both sides. Twitch starts a clip up to four seconds before the spot it's asked for, so there's more at the end. */
+const BEFORE = 1
+const AFTER = 5
+
+/** A stretch of a broadcast. `secondOf` says where in the broadcast the game clock changes to a second. */
+export interface Part extends Span {
+  secondOf(clock: number): number
+}
 
 export interface Order {
   /** The second of the broadcast where the clip ends. Twitch only takes whole ones. */
@@ -18,16 +26,30 @@ export interface Order {
   to: number
 }
 
-/** The clips to ask for to get one stretch of a broadcast. A long stretch takes several. */
-export function ordersFor({ from, to }: Span): Order[] {
-  const count = Math.ceil((to - from) / (LONGEST - 2 * SPARE - 1))
+/** The clips to ask for to get one stretch of a broadcast that is `length` long. A long stretch takes several. */
+export function ordersFor({ from, to }: Span, length = Infinity): Order[] {
+  const count = Math.ceil((to - from) / (LONGEST - BEFORE - AFTER - 1))
   const step = (to - from) / count
   return Array.from({ length: count }, (_, i): Order => {
     const [first, last] = [from + i * step, from + (i + 1) * step]
-    const end = Math.max(SHORTEST, Math.ceil(last + SPARE))
-    const length = Math.min(end, Math.max(SHORTEST, Math.ceil((end - first + SPARE) * 10) / 10))
-    return { end, length, from: first - (end - length), to: last - (end - length) }
+    const end = Math.max(SHORTEST, Math.min(Math.floor(length), Math.ceil(last + AFTER)))
+    const long = Math.min(end, Math.max(SHORTEST, Math.ceil((end - first + BEFORE) * 10) / 10))
+    return { end, length: long, from: first - (end - long), to: last - (end - long) }
   })
+}
+
+/** What to keep of a clip once it's here. Without a clock in it, more is better than a fight without its end. */
+async function piece(file: Blob, order: Order, secondOf: Part['secondOf'], isLast: boolean): Promise<Piece> {
+  const asked = order.end - order.length
+  const where = (ticks: Parameters<typeof beginsAt>[0]) => {
+    const real = beginsAt(ticks, secondOf)
+    // Anything else is a replay, or another game's clock.
+    return real !== null && asked - real > -BEFORE - 1 && asked - real < AFTER + 3 ? asked - real : null
+  }
+  const { clocksIn } = await looking()
+  const late = where(await clocksIn(file, (ticks) => where(ticks) !== null).catch(() => []))
+  if (late === null) return { file, from: order.from, to: order.to + (isLast ? AFTER : 0) }
+  return { file, from: Math.max(0, order.from + late), to: order.to + late }
 }
 
 const wait = (ms: number, signal: AbortSignal) =>
@@ -79,8 +101,8 @@ export function whyNoClip(e: unknown): string {
  * Gives back what cuts stretches out of a broadcast. Twitch is asked for everything in `jobs` right away, a few at a
  * time, because it's Twitch that takes the time. Files are only fetched when it's their turn.
  */
-export function cutFrom(account: Account, channel: string, video: string, jobs: { parts: Span[]; file: string }[], signal: AbortSignal): (job: number) => Promise<Piece[]> {
-  const asked = jobs.map((j) => j.parts.flatMap(ordersFor).map((order) => ({ order, name: j.file.replace(/\.mp4$/, ''), id: Promise.withResolvers<string>() })))
+export function cutFrom(account: Account, channel: string, video: string, length: number, jobs: { parts: Part[]; file: string }[], signal: AbortSignal): (job: number) => Promise<Piece[]> {
+  const asked = jobs.map((j) => j.parts.flatMap((part) => ordersFor(part, length).map((order, i, all) => ({ order, part, isLast: i === all.length - 1, name: j.file.replace(/\.mp4$/, ''), id: Promise.withResolvers<string>() }))))
   const queue = asked.flat()
   queue.forEach((q) => q.id.promise.catch(() => {}))
   const work = async () => {
@@ -91,5 +113,5 @@ export function cutFrom(account: Account, channel: string, video: string, jobs: 
   }
   for (let i = 0; i < 3; i++) void work()
   return (job) =>
-    Promise.all(asked[job]!.map(async ({ order, id }): Promise<Piece> => ({ file: await fetchClip(account, channel, await id.promise, signal), from: order.from, to: order.to })))
+    Promise.all(asked[job]!.map(async ({ order, part, isLast, id }) => piece(await fetchClip(account, channel, await id.promise, signal), order, part.secondOf, isLast)))
 }

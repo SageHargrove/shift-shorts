@@ -14,6 +14,15 @@ export const SCREEN = { width: 1920, height: 1080 }
 export const CLOCK: Spot = { x: 936, y: 74, width: 48, height: 23 }
 export const NUMBER: Spot = { x: 1850, y: 1040, width: 70, height: 23 }
 
+/**
+ * Where the clock can be: on Night Shift's picture, or on a player's own screen. It's the same print there, only bigger and
+ * higher up. `size` is how much bigger, and the spot is on a screen that was made smaller by that much.
+ */
+export const FACES: { spot: Spot; size: number }[] = [
+  { spot: CLOCK, size: 1 },
+  { spot: { ...CLOCK, x: 624.3, y: 7.4 }, size: 1.48 },
+]
+
 /** Two columns to a pixel. The clock's digits are 11 rows high and the number's 10. */
 const CLOCK_ROWS = 11
 const CLOCK_TOP = 6
@@ -124,10 +133,16 @@ function near(pic: Picture, p: Pattern, middle: number): number {
   return best
 }
 
-/** What the clock in this crop says and how well it fits, or null when nothing fits at least `good`. */
-export function seeClock(crop: Float32Array, good = GOOD): { seconds: number; score: number } | null {
+export interface Reading {
+  seconds: number
+  /** How well it fits. */
+  score: number
+}
+
+/** What the clock in this crop says, or null when nothing fits at least `good`. */
+export function seeClock(crop: Float32Array, good = GOOD): Reading | null {
   const pic = double({ data: crop, width: CLOCK.width, height: CLOCK.height })
-  let seen: { seconds: number; score: number } | null = null
+  let seen: Reading | null = null
   for (const spots of SPOTS) {
     const digits: number[] = []
     const scores: number[] = []
@@ -147,6 +162,8 @@ export function seeClock(crop: Float32Array, good = GOOD): { seconds: number; sc
   }
   return seen
 }
+
+export const clearest = (all: (Reading | null)[]) => all.reduce((a, b) => (b && b.score > (a?.score ?? 0) ? b : a), null)
 
 /** Seconds on the clock in this crop, or null when there is no clock to read. */
 export const readClock = (crop: Float32Array): number | null => seeClock(crop)?.seconds ?? null

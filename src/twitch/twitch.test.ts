@@ -4,6 +4,7 @@ import { inMatches, named, ownDuring, type HistoryLine, type Played } from '../c
 import { showName } from '../ui/NewShows.tsx'
 import { readAnswer } from './account.ts'
 import { readLength } from './broadcasts.ts'
+import { beginsAt } from '../tape/begins.ts'
 import { ordersFor } from './clip.ts'
 
 describe('clips to ask Twitch for', () => {
@@ -31,6 +32,32 @@ describe('clips to ask Twitch for', () => {
     expect(at[0]![0]).toBeCloseTo(from)
     expect(at.at(-1)![1]).toBeCloseTo(to)
     at.slice(1).forEach(([start], i) => expect(start).toBeCloseTo(at[i]![1]))
+  })
+  test('leave room for a clip that starts too early', () => {
+    for (const o of ordersFor({ from: 1000, to: 1100 })) expect(o.length - o.to).toBeGreaterThanOrEqual(4.9)
+  })
+  test('never ask for more than there is', () => {
+    const [o] = ordersFor({ from: 980, to: 999 }, 1000.7)
+    expect(o!.end).toBe(1000)
+    expect(o!.to).toBeCloseTo(o!.length - 1)
+  })
+})
+
+describe('where a clip from Twitch really starts', () => {
+  // Looks at a clip that starts at 61.07 on the game clock, in a video where that clock reads 0:00 at 17.6.
+  const look = (from: number, count = 30) => Array.from({ length: count }, (_, i) => ({ at: 0.1 + i * 0.29, clock: Math.floor(from + 0.1 + i * 0.29) }))
+  const secondOf = (clock: number) => 17.6 + clock
+  test('is read off the game clock, to a fraction of a second', () => {
+    for (const from of [61.07, 61.5, 61.93]) expect(Math.abs(beginsAt(look(from), secondOf)! - (17.6 + from))).toBeLessThan(0.2)
+  })
+  test('some wrong readings change nothing', () => {
+    const ticks = look(61.07).map((t, i) => (i % 5 === 2 ? { ...t, clock: t.clock + 40 } : t))
+    expect(Math.abs(beginsAt(ticks, secondOf)! - 78.67)).toBeLessThan(0.2)
+  })
+  test('is unknown without a clock, with too few looks or with a clock that stands still', () => {
+    expect(beginsAt([], secondOf)).toBeNull()
+    expect(beginsAt(look(61, 7), secondOf)).toBeNull()
+    expect(beginsAt(look(61).map((t) => ({ ...t, clock: 61 })), secondOf)).toBeNull()
   })
 })
 

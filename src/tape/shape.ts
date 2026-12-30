@@ -17,8 +17,11 @@ export function sizeOf(shape: Shape, width: number, height: number): Size {
   return shape === 'wide' ? { width: width & ~1, height: height & ~1 } : { width: 1080, height: 1920 }
 }
 
-/** Bits a second. About 16 Mbps for 1080p at 60 frames a second, since clips get squeezed again wherever they are posted. */
-export const bitrateOf = ({ width, height }: Size, rate: number) => Math.round(Math.min(50e6, Math.max(6e6, width * height * rate * 0.13)))
+/**
+ * Bits a second. About 16 Mbps for 1080p at 60 frames a second, since clips get squeezed again wherever they are posted.
+ * Twice what the picture came with is always enough, and a clip from Twitch comes with far less than that.
+ */
+export const bitrateOf = ({ width, height }: Size, rate: number, came: number) => Math.round(Math.max(6e6, Math.min(50e6, width * height * rate * 0.13, came * 2)))
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 let small: OffscreenCanvasRenderingContext2D | undefined

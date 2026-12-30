@@ -16,7 +16,7 @@ import { fetchGame } from './data.ts'
 import { useKept, useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
 import { OpenTape } from './OpenTape.tsx'
-import { allInOne, askFolder, oneEach, saveAll, type Picks } from './saving.ts'
+import { allInOne, askFolder, oneEach, saveAll, type Job, type Picks } from './saving.ts'
 import { onTwitch } from './places.ts'
 import { SignIn } from './Twitch.tsx'
 import { savedEdits } from './useEdits.ts'
@@ -101,6 +101,11 @@ export function Save(props: Props) {
   )
 }
 
+async function fromTwitch(account: Account, video: string, jobs: Job[], signal: AbortSignal) {
+  const { channel, began, length, live } = await broadcastAt(account, video)
+  return cutFrom(account, channel, video, live ? Date.now() / 1000 - began : length, jobs, signal)
+}
+
 function Options({ show, index, game, clips, label, muted, from, onInstead }: Props & { from: Tape | Account; onInstead?: () => void }) {
   const tape = 'file' in from ? from : null
   const [shape, setShape] = useKept('shape', 'wide') as [Shape, (s: string) => void]
@@ -148,7 +153,7 @@ function Options({ show, index, game, clips, label, muted, from, onInstead }: Pr
       const jobs = together ? [allInOne(show.title, picks)] : oneEach(show.title, picks, print && shape !== 'wide')
       const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done > 0 && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
       onProgress(0, 0)
-      const pieces = 'file' in from ? (job: number) => jobs[job]!.parts.map((p) => ({ file: from.file, ...p })) : cutFrom(from, (await broadcastAt(from, video)).channel, video, jobs, signal)
+      const pieces = 'file' in from ? (job: number) => jobs[job]!.parts.map(({ from: a, to }) => ({ file: from.file, from: a, to })) : await fromTwitch(from, video, jobs, signal)
       await saveAll(jobs, pieces, shape, folder, onProgress, signal)
       setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`} to ${folder?.name ?? 'your downloads'}.` })
     } catch (e) {

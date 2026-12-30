@@ -82,8 +82,8 @@ async function copyPicture(parts: Stretch<InputVideoTrack>[], { shape, title }: 
   const { track } = parts[0]!
   const [width, height] = [await track.getDisplayWidth(), await track.getDisplayHeight()]
   const size = sizeOf(shape, width, height)
-  const rate = (await track.computePacketStats(120)).averagePacketRate
-  const quality = new Quality({ bitrate: bitrateOf(size, rate) })
+  const { averagePacketRate: rate, averageBitrate: came } = await track.computePacketStats(600)
+  const quality = new Quality({ bitrate: bitrateOf(size, rate, came) })
   if (!(await canEncodeVideo('avc', { ...size, quality }))) throw new Error("This browser can't make MP4 files. Try Chrome or Edge.")
 
   // Even a wide clip goes through a canvas. Handing the encoder the decoder's own frames took twice as long.

@@ -1,12 +1,13 @@
 /** Turns picks into files: what to cut, what to call it, and where it goes. */
 import type { Clip } from '../core/clips.ts'
 import type { Span } from '../core/cut.ts'
-import type { Game } from '../core/game.ts'
+import { sinceStart, type Game } from '../core/game.ts'
 import { stops, stretches } from '../core/playback.ts'
 import { clock } from '../core/story.ts'
 import { saving } from '../later.ts'
 import type { Piece } from '../tape/save.ts'
 import type { Shape } from '../tape/shape.ts'
+import type { Part } from '../twitch/clip.ts'
 
 /** The picks of one game. */
 export interface Picks {
@@ -21,7 +22,7 @@ export interface Picks {
 
 export interface Job {
   file: string
-  parts: Span[]
+  parts: Part[]
   title: string
 }
 
@@ -33,11 +34,13 @@ const clean = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+const ofGame = (p: Picks, list: Span[]): Part[] => list.map((s) => ({ ...s, secondOf: (clock) => p.start + sinceStart(p.game, clock) }))
+
 export const oneEach = (title: string, picks: Picks[], print: boolean): Job[] =>
   picks.flatMap((p) =>
     p.clips.map((c) => ({
       file: `${clean(`${title} game ${p.number} ${clock(c.from).padStart(5, '0')} ${p.name(c)}`)}.mp4`,
-      parts: stretches(p.game, c, p.start),
+      parts: ofGame(p, stretches(p.game, c, p.start)),
       title: print ? p.name(c) : '',
     })),
   )
@@ -45,7 +48,7 @@ export const oneEach = (title: string, picks: Picks[], print: boolean): Job[] =>
 /** All of it in one file, the way it plays on the page. */
 export const allInOne = (title: string, picks: Picks[]): Job => ({
   file: `${clean(`${title}${picks.length === 1 ? ` game ${picks[0]!.number}` : ''} fights`)}.mp4`,
-  parts: picks.flatMap((p) => stops(p.game, p.clips, p.start)),
+  parts: picks.flatMap((p) => ofGame(p, stops(p.game, p.clips, p.start))),
   title: '',
 })
 
