@@ -1,4 +1,4 @@
-# Shift Shorts
+# Short Shifts
 
 Every fight in a Deadlock Night Shift match, in a list. Tick the ones you want, trim them, save them as clips.
 

@@ -56,7 +56,7 @@ export function App() {
       <nav>
         <Back hash={hash} />
         <a className="mark" href="#/">
-          Shift Shorts
+          Short Shifts
         </a>
         <a href="#/any" aria-current={hash.startsWith('#/any') ? 'page' : undefined}>
           Any other match
