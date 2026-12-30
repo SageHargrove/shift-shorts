@@ -7,9 +7,6 @@ import { clipAt, follow, lengthOf, step, stops, stretches } from '../core/playba
 import type { Player } from './player.ts'
 import { useTicker } from './ticker.ts'
 
-/** How much of a clip you see again after moving its end. */
-const LAST_BIT = 2
-
 /** How long a jump may take before it's asked for again, in milliseconds. */
 const PATIENCE = 5000
 
@@ -168,19 +165,25 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
       jump(t, going.current || !started)
     },
 
-    /** An edge of a clip was moved: show the picture there, or play it if it was playing. */
-    moved(c: { id: string; from: number; to: number }, edge: 'from' | 'to', settled: boolean) {
+    /** Something in a clip is being moved: shows the picture there. If it was playing, it goes on from `again`. */
+    peek(id: string, spot: number, settled: boolean, again = spot) {
       dragging.current = !settled
-      setCurrent(c.id)
+      setCurrent(id)
       setAlone(true)
       setDone(false)
       at.current = 0
-      const spot = edge === 'from' ? c.from : c.to - 0.05
       if (!settled) {
         clock.set(spot)
         player.show(videoAt(spot), true)
-      } else if (going.current) jump(edge === 'from' ? c.from : Math.max(c.from, c.to - LAST_BIT))
+      } else if (going.current) jump(again)
       else jump(spot, false)
+    },
+
+    /** Plays this clip to its end and no further. */
+    stay(id: string) {
+      setCurrent(id)
+      setAlone(true)
+      at.current = 0
     },
 
     /** Works on another clip without playing it. */

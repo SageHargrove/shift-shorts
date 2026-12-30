@@ -1,8 +1,7 @@
 /** Turns picks into files: what to cut, what to call it, and where it goes. */
 import type { Clip } from '../core/clips.ts'
-import type { Span } from '../core/cut.ts'
 import { sinceStart, type Game } from '../core/game.ts'
-import { stops, stretches } from '../core/playback.ts'
+import { stopsToSave, stretchesToSave, type Voiced } from '../core/playback.ts'
 import { clock } from '../core/story.ts'
 import { saving } from '../later.ts'
 import type { Piece } from '../tape/save.ts'
@@ -17,11 +16,15 @@ export interface Picks {
   /** The second in the video where its clock starts. */
   start: number
   clips: Clip[]
-  name: (c: Clip) => string
+  /** What to call a clip without a title of its own. */
+  plain: (c: Clip) => string
 }
+export const titleOf = (p: Picks, c: Clip): string => c.title.trim() || p.plain(c)
 
 export interface Job {
   file: string
+  /** What it's called on Twitch, if it's made there. */
+  name: string
   parts: Part[]
   title: string
 }
@@ -34,21 +37,28 @@ const clean = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-const ofGame = (p: Picks, list: Span[]): Part[] => list.map((s) => ({ ...s, secondOf: (clock) => p.start + sinceStart(p.game, clock) }))
+function ofGame(p: Picks, list: Voiced[]): Part[] {
+  const secondOf = (clock: number) => p.start + sinceStart(p.game, clock)
+  return list.map((s) => ({ ...s, secondOf }))
+}
 
 export const oneEach = (title: string, picks: Picks[], print: boolean): Job[] =>
   picks.flatMap((p) =>
     p.clips.map((c) => ({
-      file: `${clean(`${title} game ${p.number} ${clock(c.from).padStart(5, '0')} ${p.name(c)}`)}.mp4`,
-      parts: ofGame(p, stretches(p.game, c, p.start)),
-      title: print ? p.name(c) : '',
+      file: `${clean(`${title} game ${p.number} ${clock(c.from).padStart(5, '0')} ${titleOf(p, c)}`)}.mp4`,
+      name: c.title.trim() || clean(`${title} game ${p.number} ${clock(c.from)} ${p.plain(c)}`),
+      parts: ofGame(p, stretchesToSave(p.game, c, p.start)),
+      title: print ? titleOf(p, c) : '',
     })),
   )
 
+const allOf = (title: string, picks: Picks[]) => `${title}${picks.length === 1 ? ` game ${picks[0]!.number}` : ''} fights`
+
 /** All of it in one file, the way it plays on the page. */
 export const allInOne = (title: string, picks: Picks[]): Job => ({
-  file: `${clean(`${title}${picks.length === 1 ? ` game ${picks[0]!.number}` : ''} fights`)}.mp4`,
-  parts: picks.flatMap((p) => ofGame(p, stops(p.game, p.clips, p.start))),
+  file: `${clean(allOf(title, picks))}.mp4`,
+  name: clean(allOf(title, picks)),
+  parts: picks.flatMap((p) => ofGame(p, stopsToSave(p.game, p.clips, p.start))),
   title: '',
 })
 

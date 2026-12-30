@@ -10,6 +10,8 @@ https://sagehargrove.github.io/shift-shorts/
 
 Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall, from one game or the whole match.
 
+Under the video you can split a clip, cut parts out, merge them again, make a part louder and give the clip a title. A tall clip can have its title printed on it. Undo takes back every step, and "Hotkeys" lists the keys.
+
 No recording? If you own the channel or edit for it, sign in with Twitch. New shows then turn up on the front page by themselves, even while they're still on, and Twitch cuts the clips. "From Twitch" does the same for any other channel.
 
 It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" under "Any other match" opens a drawn recording if you don't have one.

@@ -1,6 +1,6 @@
 /** The list on the right: every fight in the game. Tick the ones you want, press one to watch it. */
 import { useEffect, useMemo, useRef } from 'react'
-import { pickAll, pickBest, pickNone, type Clip, type Edits } from '../core/clips.ts'
+import { pickAll, pickBest, pickNone, secondsOf, type Clip, type Edits } from '../core/clips.ts'
 import { bySize } from '../core/cut.ts'
 import { isBare, type Game } from '../core/game.ts'
 import { clock, long, wonBy, type Names } from '../core/story.ts'
@@ -137,7 +137,7 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
                 {muted(c) && <small className="muted">Muted</small>}
               </span>
               {game && <Kills game={game} clip={c} known={known(c)} />}
-              <span className="long">{long(Math.round(c.to - c.from))}</span>
+              <span className="long">{long(Math.round(secondsOf(c)))}</span>
             </button>
           </li>
         ))}

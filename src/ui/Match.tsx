@@ -1,6 +1,7 @@
 /** One match: the video, the bar, the clip you're on, and every fight on the right. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
+import { add, clipsOf, toRanges, within, type Clip } from '../core/clips.ts'
+import { entitle } from '../core/editing.ts'
 import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
 import { sinceStart } from '../core/game.ts'
 import { isMuted } from '../core/playback.ts'
@@ -16,12 +17,13 @@ import { letGo } from './letGo.ts'
 import { lineUpName, onTwitch } from './places.ts'
 import { useFile, useOnline } from './player.ts'
 import { Save } from './Save.tsx'
+import { Loudness } from './Loudness.tsx'
 import { useTick, type Ticker } from './ticker.ts'
 import { TOUCH } from './touch.ts'
 import { Trim } from './Trim.tsx'
 import { useCut } from './useCut.ts'
 import { savedEdits, useEdits } from './useEdits.ts'
-import { useKeys } from './useKeys.ts'
+import { useKeyboardBack, useKeys } from './useKeys.ts'
 import { guessed, useReading } from './useReading.ts'
 
 export interface Showing {
@@ -75,9 +77,6 @@ export function Match({ show }: { show: Showing }) {
   )
 
   const [sound, setSound] = useKept('sound', '80')
-  useEffect(() => {
-    if (!TOUCH) player.volume(Number(sound))
-  }, [sound, player.ready, file]) // eslint-disable-line react-hooks/exhaustive-deps
   const silent = sound === '0'
   const loud = useRef('80')
   const mute = () => {
@@ -93,27 +92,20 @@ export function Match({ show }: { show: Showing }) {
   const { reached } = cut
   /** You asked for spoilers, or have seen how it went. */
   const known = useCallback((c: Clip) => spoilers || c.to <= reached, [spoilers, reached])
-  const label = useCallback((c: Clip) => (!game ? '' : known(c) ? outcome(game, c.part, names) : neutral(game, c.part)), [game, names, known])
+  /** What a clip is called without a title of its own. */
+  const plain = useCallback((c: Clip) => (!game ? '' : known(c) ? outcome(game, c.part, names) : neutral(game, c.part)), [game, names, known])
+  const label = useCallback((c: Clip) => c.title || plain(c), [plain])
 
   // Changing clips
   const clip = cut.clip ?? firstPick ?? null
-  const midway = useRef(false)
-  const moveEdge = (edge: 'from' | 'to', t: number, settled: boolean) => {
-    if (!game || !edits || !clip) return
-    const next = trim(game, edits, clip, edge, t)
-    onEdit(() => next, midway.current)
-    midway.current = !settled
-    const [from, to] = (clip.own ? next.own : next.trims)[clip.id]!
-    cut.moved({ id: clip.id, from, to }, edge, settled)
-  }
   const addClip = () => {
     if (!game || !edits) return
     const made = add(game, edits, cut.clock.get())
     onEdit(() => made.edits)
     cut.choose(made.id)
   }
-  /** What the save window is open for: every pick, or just the one clip. */
-  const [saving, setSaving] = useState<{ clips: Clip[]; one: boolean } | null>(null)
+  /** What the save window is open for: every pick, or the one clip with this name. */
+  const [saving, setSaving] = useState<{ only: string | null } | null>(null)
 
   /** Says whether it worked. Either way the clip you were on is up again, in its right place if that's known now. */
   const readClock = async () => {
@@ -156,6 +148,8 @@ export function Match({ show }: { show: Showing }) {
   const full = () => void (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen?.())
 
   const here = () => cut.clock.get()
+  const awake = !!game && player.ready && !clockReader.reading
+  useKeyboardBack()
   useKeys(
     {
       ' ': cut.toggle,
@@ -164,8 +158,8 @@ export function Match({ show }: { show: Showing }) {
       arrowleft: () => cut.step(-1),
       ',': () => cut.scrub(here() - 1, true),
       '.': () => cut.scrub(here() + 1, true),
-      i: () => moveEdge('from', here(), true),
-      o: () => moveEdge('to', here(), true),
+      '<': () => cut.scrub(here() - 0.1, true),
+      '>': () => cut.scrub(here() + 0.1, true),
       n: addClip,
       f: full,
       ...(TOUCH ? {} : { m: mute }),
@@ -173,7 +167,7 @@ export function Match({ show }: { show: Showing }) {
       'ctrl+y': redo,
       'ctrl+shift+z': redo,
     },
-    !!game && player.ready && !clockReader.reading,
+    awake,
   )
 
   // Some phones only start a video from a tap on the video itself, so the first press of our button does nothing there.
@@ -290,19 +284,8 @@ export function Match({ show }: { show: Showing }) {
             </p>
           </div>
         </div>
-        {game && clip && (
-          <Trim
-            game={game}
-            clip={clip}
-            ticker={cut.clock}
-            onMove={moveEdge}
-            onScrub={cut.scrub}
-            onPlay={() => cut.open(clip, true)}
-            onReset={() => onEdit((e) => (clip.own ? remove(e, clip.id) : untrim(e, clip.id)))}
-            onSave={() => setSaving({ clips: [clip], one: true })}
-            known={known(clip)}
-          />
-        )}
+        {!TOUCH && <Loudness ticker={cut.clock} slices={clip?.slices ?? []} volume={Number(sound)} player={player} />}
+        {game && edits && clip && <Trim key={clip.id} {...{ game, edits, onEdit, clip, cut, awake }} otherwise={plain(clip)} onSave={() => setSaving({ only: clip.id })} known={known(clip)} />}
       </div>
 
       <aside>
@@ -318,7 +301,7 @@ export function Match({ show }: { show: Showing }) {
           }}
         >
           {entry.video && !unsure && <CopyLink link={link} />}
-          <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving({ clips: clips.filter((c) => c.on), one: false })}>
+          <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving({ only: null })}>
             <Icon name="save" />
             Save clips
           </button>
@@ -327,7 +310,10 @@ export function Match({ show }: { show: Showing }) {
 
       {saving && game && (
         <Save
-          {...{ show, index, label, game, ...saving }}
+          {...{ show, index, plain, game }}
+          clips={clips.filter((c) => (saving.only ? c.id === saving.only : c.on))}
+          one={!!saving.only}
+          onTitle={(id, title) => onEdit((e) => entitle(e, id, title), `title ${id}`)}
           onClose={() => setSaving(null)}
           onSync={async () => {
             setSaving(null)

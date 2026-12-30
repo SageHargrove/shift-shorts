@@ -13,6 +13,7 @@ import {
   Quality,
   StreamTarget,
   VideoSampleSink,
+  AudioSample,
   type InputAudioTrack,
   type InputVideoTrack,
 } from 'mediabunny'
@@ -24,6 +25,8 @@ export interface Piece {
   file: Blob
   from: number
   to: number
+  /** 1 is as loud as it was. */
+  loud: number
 }
 
 export interface Wanted {
@@ -44,14 +47,14 @@ export async function save(wanted: Wanted, to: WritableStream | null, onProgress
   const output = new Output({ format: new Mp4OutputFormat(), target })
   try {
     const pictures: Stretch<InputVideoTrack>[] = []
-    const sounds: Stretch<InputAudioTrack>[] = []
+    const sounds: Sound[] = []
     let at = 0
-    for (const { file, from, to } of wanted.parts) {
+    for (const { file, from, to, loud } of wanted.parts) {
       const input = inputs.get(file)!
       const [picture, sound] = [await input.getPrimaryVideoTrack(), await input.getPrimaryAudioTrack()]
       if (!picture) throw new Error('There is no picture in that file.')
       pictures.push({ track: picture, from, to, at })
-      if (sound) sounds.push({ track: sound, from, to, at })
+      if (sound) sounds.push({ track: sound, from, to, at, loud })
       at += to - from
     }
     const video = await copyPicture(pictures, wanted, output, onProgress, signal)
@@ -75,6 +78,9 @@ interface Stretch<T> {
   from: number
   to: number
   at: number
+}
+interface Sound extends Stretch<InputAudioTrack> {
+  loud: number
 }
 
 /** Adds the track, and gives back what fills it. */
@@ -113,12 +119,12 @@ async function copyPicture(parts: Stretch<InputVideoTrack>[], { shape, title }: 
   }
 }
 
-/** Sound that already fits in an MP4 is copied as it is. Anything else is turned into one that does. */
-async function copySound(parts: Stretch<InputAudioTrack>[], output: Output, signal: AbortSignal) {
+/** Sound that already fits in an MP4 is copied as it is. Anything else, and any that gets louder, is turned into one that does. */
+async function copySound(parts: Sound[], output: Output, signal: AbortSignal) {
   const { track } = parts[0]!
   const codec = await track.getCodec()
   const config = await track.getDecoderConfig()
-  if ((codec === 'aac' || codec === 'opus' || codec === 'mp3') && config) {
+  if ((codec === 'aac' || codec === 'opus' || codec === 'mp3') && config && parts.every((p) => p.loud === 1)) {
     const source = new EncodedAudioPacketSource(codec)
     output.addAudioTrack(source)
     return async () => {
@@ -150,8 +156,9 @@ async function copySound(parts: Stretch<InputAudioTrack>[], output: Output, sign
       for await (const sample of new AudioSampleSink(p.track).samples(p.from, p.to)) {
         try {
           signal.throwIfAborted()
-          sample.setTimestamp(p.at + Math.max(0, sample.timestamp - p.from))
-          await source.add(sample)
+          const part = louder(sample, p)
+          if (part) await source.add(part)
+          part?.close()
         } finally {
           sample.close()
         }
@@ -159,4 +166,18 @@ async function copySound(parts: Stretch<InputAudioTrack>[], output: Output, sign
     }
     source.close()
   }
+}
+
+/** The bit of a sample that belongs to a stretch, as loud as it should be, at its place in the new file. */
+function louder(sample: AudioSample, { from, to, at, loud }: Sound): AudioSample | null {
+  const { sampleRate, numberOfFrames, numberOfChannels, timestamp } = sample
+  const first = Math.max(0, Math.round((from - timestamp) * sampleRate))
+  const count = Math.min(numberOfFrames, Math.round((to - timestamp) * sampleRate)) - first
+  if (count <= 0) return null
+  const data = new Float32Array(count * numberOfChannels)
+  for (let c = 0; c < numberOfChannels; c++) {
+    sample.copyTo(data.subarray(c * count, (c + 1) * count), { planeIndex: c, format: 'f32-planar', frameOffset: first, frameCount: count })
+  }
+  if (loud !== 1) data.forEach((x, i) => (data[i] = Math.max(-1, Math.min(1, x * loud))))
+  return new AudioSample({ data, format: 'f32-planar', numberOfChannels, sampleRate, timestamp: at + Math.max(0, timestamp + first / sampleRate - from) })
 }

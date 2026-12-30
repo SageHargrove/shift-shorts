@@ -18,7 +18,7 @@
   --alarm: #ffb4a0;
   --gap: clamp(16px, 3vw, 32px);
   /* Everything around the picture that has to fit on the screen with it. */
-  --rest: 290px;
+  --rest: 332px;
   --bar: 50px;
   color-scheme: dark;
   accent-color: var(--gold);
@@ -138,19 +138,26 @@ nav .tape + .hotkeys {
   background: var(--panel);
   color: var(--chalk);
   box-shadow: 0 12px 32px #0009;
+  max-height: calc(100vh - 62px);
+  overflow-y: auto;
 }
 @media (max-width: 1080px) {
   /* The video is right under it here, so that moves down. Nothing may cover YouTube's player. */
   nav:has(#hotkeys:popover-open) {
-    margin-bottom: 525px;
+    margin-bottom: 530px;
   }
 }
 #hotkeys dl {
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  gap: 10px 22px;
+  grid-template-rows: repeat(12, auto);
+  grid-auto-flow: column;
+  gap: 8px 36px;
   margin: 0;
+}
+#hotkeys dl > div {
+  display: grid;
+  grid-template-columns: 104px auto;
+  align-items: center;
 }
 #hotkeys dt {
   display: flex;
@@ -162,10 +169,10 @@ nav .tape + .hotkeys {
 kbd {
   display: grid;
   place-items: center;
-  min-width: 36px;
-  height: 34px;
-  padding: 0 10px;
-  font: 700 17px/1 'Barlow', sans-serif;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 9px;
+  font: 700 16px/1 'Barlow', sans-serif;
   color: var(--ink);
   background: var(--gold);
   border-radius: 6px;
@@ -832,7 +839,7 @@ progress {
   padding: 3px 7px;
   overflow: hidden;
   border-block: 3px solid var(--gold);
-  background: #f0d68c2e;
+  background: #f0d68c24;
   color: var(--bright);
   font-size: 12.5px;
   font-weight: 600;
@@ -902,6 +909,117 @@ i.right,
 .edge.to::after {
   left: calc(50% + 5px);
 }
+.split {
+  position: absolute;
+  inset-block: 0;
+  width: 18px;
+  margin-left: -9px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.split::before {
+  content: '';
+  position: absolute;
+  inset-block: -2px;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.split:hover::before {
+  background: var(--gold);
+}
+.slice {
+  position: absolute;
+  inset-block: 3px;
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+  padding: 3px 9px;
+  color: var(--bright);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.slice.now {
+  background: #f0d68c30;
+}
+/* It stays in sight, so it can come back. */
+.slice.off {
+  inset-block: 0;
+  background: repeating-linear-gradient(-45deg, #0f1a15f2 0 6px, #1d2f27f2 6px 12px);
+}
+.slice.off.now {
+  box-shadow: inset 0 0 0 2px var(--dim);
+}
+
+/* The title, and the tools that work where the playhead is. */
+.editor {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+}
+.title {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--dim);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.title input:not([type='range']) {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 15px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.toolbar button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 14.5px;
+}
+.loud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 2px 0 6px;
+  color: var(--dim);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.loud input {
+  width: 64px;
+  height: 4px;
+}
+.loud output {
+  min-width: 3em;
+}
+.zoom {
+  display: flex;
+  border-radius: 7px;
+  background: var(--deep);
+}
+.zoom button {
+  background: none;
+  color: var(--dim);
+}
+.zoom button:hover:not(:disabled) {
+  color: var(--chalk);
+}
+@container work (max-width: 750px) {
+  .toolbar button > span {
+    display: none;
+  }
+}
 @container work (max-width: 745px) {
   .edges .reset span,
   .edges:has(.reset) .stepper span {
@@ -918,7 +1036,7 @@ i.right,
 /* Tall screens have room for taller bars. */
 @media (min-height: 860px) {
   :root {
-    --rest: 330px;
+    --rest: 376px;
     --bar: 62px;
   }
   .under {
@@ -1270,6 +1388,24 @@ aside {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* The time is part of the tick, the title isn't. */
+.bunch .choice > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.bunch .own-title:not([type='range']) {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 8px;
+  border-color: var(--soft);
+  font-size: 15.5px;
+}
+.bunch .choice:has(:checked) .own-title::placeholder {
+  color: var(--chalk);
+}
 .bunch p {
   margin-left: 30px;
   color: var(--dim);
@@ -1618,6 +1754,26 @@ aside {
   .stepper button {
     padding: 0 14px;
   }
+  .editor {
+    flex-wrap: wrap;
+  }
+  .title {
+    flex-basis: 100%;
+  }
+  .title input:not([type='range']) {
+    min-height: 42px;
+    font-size: 16px;
+  }
+  .toolbar {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .toolbar button {
+    min-height: 42px;
+  }
+  .toolbar button > span {
+    display: none;
+  }
   aside {
     margin-top: 16px;
   }
@@ -1666,6 +1822,12 @@ aside {
     height: 22px;
   }
   .stage:fullscreen .volume {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .edges .reset span,
+  .loud output {
     display: none;
   }
 }

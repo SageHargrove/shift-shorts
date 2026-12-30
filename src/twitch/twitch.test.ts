@@ -16,30 +16,39 @@ describe('clips to ask Twitch for', () => {
     { from: 0, to: 1 },
     { from: 500, to: 1100 },
   ]
+  const loud = 1
   test.each(all)('$from to $to', ({ from, to }) => {
-    const orders = ordersFor({ from, to })
+    const orders = ordersFor([{ from, to, loud }])
     for (const o of orders) {
       // What Twitch takes: a whole second to end on, 5 to 60 seconds long, and not from before the broadcast.
       expect(Number.isInteger(o.end)).toBe(true)
       expect(o.length).toBeGreaterThanOrEqual(5)
       expect(o.length).toBeLessThanOrEqual(60)
       expect(o.end).toBeGreaterThanOrEqual(o.length)
-      expect(o.from).toBeGreaterThanOrEqual(0)
-      expect(o.to).toBeLessThanOrEqual(o.length + 1e-9)
+      expect(o.wanted).toHaveLength(1)
+      expect(o.wanted[0]!.from).toBeGreaterThanOrEqual(0)
+      expect(o.wanted[0]!.to).toBeLessThanOrEqual(o.length + 1e-9)
     }
     // Laid end to end they are exactly the stretch.
-    const at = orders.map((o) => [o.end - o.length + o.from, o.end - o.length + o.to] as const)
+    const at = orders.map((o) => [o.end - o.length + o.wanted[0]!.from, o.end - o.length + o.wanted[0]!.to] as const)
     expect(at[0]![0]).toBeCloseTo(from)
     expect(at.at(-1)![1]).toBeCloseTo(to)
     at.slice(1).forEach(([start], i) => expect(start).toBeCloseTo(at[i]![1]))
   })
   test('leave room for a clip that starts too early', () => {
-    for (const o of ordersFor({ from: 1000, to: 1100 })) expect(o.length - o.to).toBeGreaterThanOrEqual(4.9)
+    for (const o of ordersFor([{ from: 1000, to: 1100, loud }])) expect(o.length - o.wanted.at(-1)!.to).toBeGreaterThanOrEqual(4.9)
   })
   test('never ask for more than there is', () => {
-    const [o] = ordersFor({ from: 980, to: 999 }, 1000.7)
+    const [o] = ordersFor([{ from: 980, to: 999, loud }], 1000.7)
     expect(o!.end).toBe(1000)
-    expect(o!.to).toBeCloseTo(o!.length - 1)
+    expect(o!.wanted[0]!.to).toBeCloseTo(o!.length - 1)
+  })
+  test('take slices that are close together from one clip', () => {
+    const orders = ordersFor([{ from: 1000, to: 1010, loud }, { from: 1015, to: 1030, loud: 2 }, { from: 1032, to: 1052, loud }, { from: 1055, to: 1060, loud }])
+    expect(orders.map((o) => o.wanted.length)).toEqual([3, 1])
+    const [o] = orders
+    expect(o!.length).toBeLessThanOrEqual(60)
+    expect(o!.wanted.map((w) => [Math.round(o!.end - o!.length + w.from), Math.round(o!.end - o!.length + w.to), w.loud])).toEqual([[1000, 1010, 1], [1015, 1030, 2], [1032, 1052, 1]])
   })
 })
 

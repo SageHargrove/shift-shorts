@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
 
-/** Longer than anyone holds the button for a click. */
+/** Longer than anyone holds the button for a click, in milliseconds. */
 const CLICK = 400
 
 /** Keys that work anywhere on the page. What the Tab key landed on keeps its own: space presses a button, arrows move a slider. */
@@ -21,8 +21,10 @@ export function useKeys(keys: Record<string, () => void>, on: boolean): void {
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
   }, [])
+}
 
-  // Clicking inside the video hands its player the keyboard. Take it back, but not while the button is still down.
+/** Clicking inside the video hands its player the keyboard. This takes it back, but not while the button is still down. */
+export function useKeyboardBack(): void {
   useEffect(() => {
     let tabbed = 0
     const key = (e: KeyboardEvent) => (tabbed = e.key === 'Tab' ? Date.now() : 0)

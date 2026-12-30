@@ -5,6 +5,7 @@ import { best, bySize, fights, moments, seconds, spans, spree, type Span } from 
 import { clockAt, readGame, sinceStart, type Death, type Game, type MatchRecord } from './game.ts'
 import { fromLink, parseClock, startFrom, toLink, videoId, type Entry } from './link.ts'
 import { clipAt, follow, isMuted, lengthOf, step, stops } from './playback.ts'
+import { slicesOf } from './slices.ts'
 import { clock, inHours, neutral, outcome, type Names } from './story.ts'
 import type { Show } from '../ui/data.ts'
 
@@ -293,7 +294,7 @@ describe('the words', () => {
 })
 
 describe('playing the picks', () => {
-  const clip = (from: number, to: number, over: Partial<Clip> = {}): Clip => ({ id: `m${from}`, from, to, on: true, own: false, moved: { from: false, to: false }, part: moments(game())[0]!, ...over })
+  const clip = (from: number, to: number, over: Partial<Clip> = {}): Clip => ({ id: `m${from}`, from, to, on: true, own: false, moved: { from: false, to: false }, part: moments(game())[0]!, title: '', slices: slicesOf(from, to), ...over })
   const no = game()
   const list: Span[] = [
     { from: 100, to: 110 },
@@ -400,11 +401,12 @@ test('a place in a broadcast is written in hours', () => {
 describe('isMuted', () => {
   const game = { pauses: [{ t: 100, d: 30 }] }
   test('says so when Twitch took the sound out of any of it', () => {
-    expect(isMuted(game, { from: 50, to: 60 }, 1000, [{ from: 1055, to: 1200 }])).toBe(true)
-    expect(isMuted(game, { from: 50, to: 60 }, 1000, [{ from: 1070, to: 1200 }])).toBe(false)
-    expect(isMuted(game, { from: 50, to: 60 }, 1000)).toBe(false)
+    const clip = { slices: slicesOf(50, 60) }
+    expect(isMuted(game, clip, 1000, [{ from: 1055, to: 1200 }])).toBe(true)
+    expect(isMuted(game, clip, 1000, [{ from: 1070, to: 1200 }])).toBe(false)
+    expect(isMuted(game, clip, 1000)).toBe(false)
   })
   test("doesn't count a pause, since that isn't in the clip", () => {
-    expect(isMuted(game, { from: 90, to: 110 }, 1000, [{ from: 1102, to: 1128 }])).toBe(false)
+    expect(isMuted(game, { slices: slicesOf(90, 110) }, 1000, [{ from: 1102, to: 1128 }])).toBe(false)
   })
 })

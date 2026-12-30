@@ -1,6 +1,6 @@
 /** Which clips to save, in what shape and in how many files. */
 import { useEffect, useRef, useState } from 'react'
-import { clipsOf, within, type Clip } from '../core/clips.ts'
+import { clipsOf, secondsOf, within, type Clip } from '../core/clips.ts'
 import type { Entry } from '../core/link.ts'
 import { isMuted, stretches } from '../core/playback.ts'
 import { clock, long, neutral, outcome } from '../core/story.ts'
@@ -14,16 +14,21 @@ import { fetchGame } from './data.ts'
 import { useKept, useSwitch } from './kept.ts'
 import { onTwitch } from './places.ts'
 import type { Saving } from './Save.tsx'
-import { allInOne, askFolder, oneEach, saveAll, type Job, type Picks } from './saving.ts'
+import { allInOne, askFolder, oneEach, saveAll, titleOf, type Job, type Picks } from './saving.ts'
 import { Shapes } from './Shapes.tsx'
-import { savedEdits } from './useEdits.ts'
+import { keepTitle, savedEdits } from './useEdits.ts'
 
 async function fromTwitch(account: Account, video: string, jobs: Job[], signal: AbortSignal) {
   const { channel, began, length, live } = await broadcastAt(account, video)
   return cutFrom(account, channel, video, live ? Date.now() / 1000 - began : length, jobs, signal)
 }
 
-export function SaveOptions({ source, show, index, game, clips, one, label }: Saving & { source: Tape | Account }) {
+interface Props extends Saving {
+  /** What it's cut from: a recording, or whatever this account can get at on Twitch. */
+  source: Tape | Account
+}
+
+export function SaveOptions({ source, show, index, game, clips, one, plain, onTitle }: Props) {
   const tape = 'file' in source ? source : null
   const { video } = onTwitch(show.games[index]!) ?? { video: '' }
   const startOf = (g: Entry) => {
@@ -32,14 +37,12 @@ export function SaveOptions({ source, show, index, game, clips, one, label }: Sa
     return place?.video === video ? place.start : undefined
   }
   const [shape, setShape] = useKept('shape', 'wide') as [Shape, (s: string) => void]
-  const [title, setTitle] = useState(label(clips[0]!))
   const [print, setPrint] = useState(false)
   const [together, setTogether] = useState(false)
   const games = show.bestOf ?? show.games.length
-  /** One clip gets a name. More of them go by what happened. */
   const single = one || (clips.length === 1 && games === 1)
-  const mine: Picks = { number: index + 1, game, start: startOf(show.games[index]!) ?? 0, clips, name: single ? () => title.trim() || label(clips[0]!) : label }
-  const list = useList(show.games, mine, startOf, tape ? tape.length : Infinity, tape ? 'recording' : 'broadcast')
+  const mine: Picks = { number: index + 1, game, start: startOf(show.games[index]!) ?? 0, clips, plain }
+  const list = useList(show.games, mine, startOf, tape ? tape.length : Infinity, tape ? 'recording' : 'broadcast', onTitle)
   const count = list.chosen.reduce((n, p) => n + p.clips.length, 0)
   const quiet = tape ? 0 : list.chosen.reduce((n, p) => n + p.clips.filter((c) => isMuted(p.game, c, p.start, show.games[p.number - 1]!.muted)).length, 0)
   const named = shape !== 'wide' && !together
@@ -51,6 +54,8 @@ export function SaveOptions({ source, show, index, game, clips, one, label }: Sa
   const stop = useRef<AbortController | null>(null)
   useEffect(() => () => stop.current?.abort(), [])
 
+  const jobs = together ? [allInOne(show.title, list.chosen)] : oneEach(show.title, list.chosen, print && named)
+
   async function run() {
     setSaid(null)
     const folder = await askFolder()
@@ -59,10 +64,9 @@ export function SaveOptions({ source, show, index, game, clips, one, label }: Sa
     try {
       // Before Twitch makes any clips, since those can't be taken back.
       await saving()
-      const jobs = together ? [allInOne(show.title, list.chosen)] : oneEach(show.title, list.chosen, print && named)
       const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done > 0 && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
       onProgress(0, 0)
-      const pieces = 'file' in source ? (job: number) => jobs[job]!.parts.map(({ from, to }) => ({ file: source.file, from, to })) : await fromTwitch(source, video, jobs, signal)
+      const pieces = 'file' in source ? (job: number) => jobs[job]!.parts.map(({ from, to, loud }) => ({ file: source.file, from, to, loud })) : await fromTwitch(source, video, jobs, signal)
       await saveAll(jobs, pieces, shape, folder, onProgress, signal)
       setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`} to ${folder?.name ?? 'your downloads'}.` })
     } catch (e) {
@@ -92,6 +96,7 @@ export function SaveOptions({ source, show, index, game, clips, one, label }: Sa
               silent={tape ? undefined : show.games[i]?.muted}
               isIn={list.isIn}
               onClip={list.toggleClip}
+              onTitle={list.entitle}
               onGame={() => void list.toggleGame(i)}
             />
           ))}
@@ -102,21 +107,21 @@ export function SaveOptions({ source, show, index, game, clips, one, label }: Sa
           source={source}
           video={video}
           at={(stretches(first.game, look, first.start)[0]?.from ?? 0) + (look.to - look.from) / 2}
-          title={print && named ? first.name(look) : ''}
+          title={print && named ? titleOf(first, look) : ''}
           value={shape}
           onPick={setShape}
           disabled={!!progress}
         />
         {single && (
           <div className="field">
-            <label htmlFor="clip-name">Name</label>
-            <input id="clip-name" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} disabled={!!progress} />
+            <label htmlFor="clip-title">Title</label>
+            <input id="clip-title" value={look.title} placeholder={plain(look)} maxLength={60} onChange={(e) => onTitle(look.id, e.target.value)} disabled={!!progress} />
           </div>
         )}
         {named && (
           <label className="choice">
             <input type="checkbox" checked={print} onChange={(e) => setPrint(e.target.checked)} disabled={!!progress} />
-            <span>Name on the video</span>
+            <span>Title on the video</span>
           </label>
         )}
         {!single && (
@@ -159,7 +164,7 @@ export function SaveOptions({ source, show, index, game, clips, one, label }: Sa
 }
 
 /** The picks of every game of the match that is in the same video. The game you came from is in, the others can be added. */
-function useList(entries: Entry[], mine: Picks, startOf: (g: Entry) => number | undefined, length: number, where: string) {
+function useList(entries: Entry[], mine: Picks, startOf: (g: Entry) => number | undefined, length: number, where: string, onTitle: Saving['onTitle']) {
   const [spoilers] = useSwitch('spoilers')
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set([mine.number - 1]))
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
@@ -176,7 +181,7 @@ function useList(entries: Entry[], mine: Picks, startOf: (g: Entry) => number | 
     const game = await fetchGame(g.match)
     const clips = within(game, clipsOf(game, savedEdits(g, game)), start, length).filter((c) => c.on)
     if (!clips.length) throw new Error(`Nothing is picked in game ${i + 1}.`)
-    return { number: i + 1, game, start, clips, name: (c) => (spoilers ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
+    return { number: i + 1, game, start, clips, plain: (c) => (spoilers ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
   }
   const flip = <T,>(set: ReadonlySet<T>, x: T): ReadonlySet<T> => new Set(set.has(x) ? [...set].filter((y) => y !== x) : [...set, x])
 
@@ -186,6 +191,12 @@ function useList(entries: Entry[], mine: Picks, startOf: (g: Entry) => number | 
     picksOf,
     isIn: (number: number, c: Clip) => !left.has(key(number, c)),
     toggleClip: (number: number, c: Clip) => setLeft((s) => flip(s, key(number, c))),
+    entitle(number: number, c: Clip, title: string) {
+      const i = number - 1
+      if (number === mine.number) return onTitle(c.id, title)
+      keepTitle(entries[i]!, others[i]!.game, c.id, title)
+      setOthers((o) => ({ ...o, [i]: { ...o[i]!, clips: o[i]!.clips.map((x) => (x.id === c.id ? { ...x, title } : x)) } }))
+    },
     async toggleGame(i: number) {
       try {
         if (!open.has(i) && i !== mine.number - 1 && !others[i]) {
@@ -215,11 +226,12 @@ interface BunchProps {
   silent?: Entry['muted']
   isIn: (number: number, c: Clip) => boolean
   onClip: (number: number, c: Clip) => void
+  onTitle: (number: number, c: Clip, title: string) => void
   onGame: () => void
 }
 
 /** One game and its clips. */
-function Bunch({ number, picks, why, silent, isIn, onClip, onGame }: BunchProps) {
+function Bunch({ number, picks, why, silent, isIn, onClip, onTitle, onGame }: BunchProps) {
   return (
     <>
       {number && (
@@ -235,15 +247,15 @@ function Bunch({ number, picks, why, silent, isIn, onClip, onGame }: BunchProps)
       )}
       {why && !picks && <p role="status">{why}</p>}
       {picks?.clips.map((c) => (
-        <label key={c.id} className="choice">
-          <input type="checkbox" checked={isIn(picks.number, c)} onChange={() => onClip(picks.number, c)} />
-          <span className="stamp">{clock(c.from)}</span>
-          <span>
-            {picks.name(c)}
-            {isMuted(picks.game, c, picks.start, silent) && <small className="muted">Muted</small>}
-          </span>
-          <span className="long">{long(Math.round(c.to - c.from))}</span>
-        </label>
+        <div key={c.id} className="choice">
+          <label>
+            <input type="checkbox" checked={isIn(picks.number, c)} onChange={() => onClip(picks.number, c)} />
+            <span className="stamp">{clock(c.from)}</span>
+          </label>
+          <input className="own-title" value={c.title} placeholder={picks.plain(c)} maxLength={60} aria-label={`Title for ${clock(c.from)}`} onChange={(e) => onTitle(picks.number, c, e.target.value)} />
+          {isMuted(picks.game, c, picks.start, silent) && <small className="muted">Muted</small>}
+          <span className="long">{long(Math.round(secondsOf(c)))}</span>
+        </div>
       ))}
     </>
   )
