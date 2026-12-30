@@ -64,9 +64,24 @@ const wait = (ms: number, signal: AbortSignal) =>
 /** Twitch checks titles for words a channel doesn't want, and "3 kills" can be one of them. */
 const refusedTitle = (e: unknown) => e instanceof TwitchSaid && e.status === 400 && /title/i.test(e.message)
 
-async function make(account: Account, channel: string, video: string, o: Order, title: string): Promise<string> {
+/** How long to wait each time Twitch says it's too busy or was asked too often, in milliseconds. */
+const PAUSES = [2000, 3000, 5000, 8000, 12000, 15000, 15000]
+
+async function patiently<T>(send: () => Promise<T>, signal: AbortSignal): Promise<T> {
+  for (const pause of PAUSES) {
+    try {
+      return await send()
+    } catch (e) {
+      if (!(e instanceof TwitchSaid && (e.status === 429 || e.status >= 500))) throw e
+      await wait(pause, signal)
+    }
+  }
+  return send()
+}
+
+async function make(account: Account, channel: string, video: string, o: Order, title: string, signal: AbortSignal): Promise<string> {
   const q = { editor_id: account.id, broadcaster_id: channel, vod_id: video.slice(1), vod_offset: String(o.end), duration: o.length.toFixed(1) }
-  const send = (title: string) => ask<{ id: string }>(account, 'videos/clips', { ...q, title }, 'POST')
+  const send = (title: string) => patiently(() => ask<{ id: string }>(account, 'videos/clips', { ...q, title }, 'POST'), signal)
   const [made] = await send(title.slice(0, 100)).catch((e) => {
     if (refusedTitle(e)) return send('Clip')
     throw e
@@ -98,20 +113,20 @@ export function whyNoClip(e: unknown): string {
 }
 
 /**
- * Gives back what cuts stretches out of a broadcast. Twitch is asked for everything in `jobs` right away, a few at a
- * time, because it's Twitch that takes the time. Files are only fetched when it's their turn.
+ * Gives back what cuts stretches out of a broadcast. Twitch is asked for everything in `jobs` right away, because it's
+ * Twitch that takes the time. One after another, since it refuses two at once. Files are only fetched when it's their turn.
  */
 export function cutFrom(account: Account, channel: string, video: string, length: number, jobs: { parts: Part[]; file: string }[], signal: AbortSignal): (job: number) => Promise<Piece[]> {
   const asked = jobs.map((j) => j.parts.flatMap((part) => ordersFor(part, length).map((order, i, all) => ({ order, part, isLast: i === all.length - 1, name: j.file.replace(/\.mp4$/, ''), id: Promise.withResolvers<string>() }))))
   const queue = asked.flat()
   queue.forEach((q) => q.id.promise.catch(() => {}))
   const work = async () => {
-    for (let q = queue.shift(); q; q = queue.shift()) {
+    for (const q of queue) {
       if (signal.aborted) return q.id.reject(signal.reason)
-      await make(account, channel, video, q.order, q.name).then(q.id.resolve, q.id.reject)
+      await make(account, channel, video, q.order, q.name, signal).then(q.id.resolve, q.id.reject)
     }
   }
-  for (let i = 0; i < 3; i++) void work()
+  void work()
   return (job) =>
     Promise.all(asked[job]!.map(async ({ order, part, isLast, id }) => piece(await fetchClip(account, channel, await id.promise, signal), order, part.secondOf, isLast)))
 }
