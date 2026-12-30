@@ -516,6 +516,10 @@ progress {
   border-radius: 8px;
   overflow: hidden;
 }
+/* The question about the game clock needs a row of its own. */
+.stage:has(.check) .screen {
+  max-height: max(300px, 100vh - var(--rest) - 68px);
+}
 .video {
   position: relative;
 }

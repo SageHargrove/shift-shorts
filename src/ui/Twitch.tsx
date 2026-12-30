@@ -11,8 +11,11 @@ import { Match } from './Match.tsx'
 import { OwnGames } from './Own.tsx'
 import { placeOf } from './places.ts'
 
-/** Seconds from when a match starts to when its clock starts and that reaches the stream. It was 112 to 129 in 54 of 60 games, and up to 174 in the rest. */
-const UNTIL_CLOCK = 122
+/**
+ * Seconds from when a match starts to when its clock starts and that reaches the stream. In a private lobby it was 112 to 129
+ * in 54 of 60 games, and up to 174 in the rest. Everywhere else the wait is shorter: 55 to 66 in four games.
+ */
+const UNTIL_CLOCK = { lobby: 122, public: 61 }
 
 /** On its own channel a broadcast is the show. On anyone else's it's somebody playing. */
 const isShow = (b: Broadcast) => b.name.toLowerCase() === 'deadlocknightshift'
@@ -194,9 +197,9 @@ function OneMatch({ account, video, match }: { account: Account; video: string; 
     if (!held || shows.state === 'loading') return []
     const known = shows.state === 'ready' ? shows.value : []
     const { muted } = held.broadcast
-    const place = (id: number, played: number) => ({ muted, ...(placeOf(known, video, id) ?? { video, start: played - held.broadcast.began + UNTIL_CLOCK, about: true as const }) })
-    if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g.match, g.played) }))
-    return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(match, typed.value.played) }] : []
+    const place = (id: number, played: number, wait: number) => ({ muted, ...(placeOf(known, video, id) ?? { video, start: played - held.broadcast.began + wait, about: true as const }) })
+    if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g.match, g.played, UNTIL_CLOCK.lobby) }))
+    return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(match, typed.value.played, UNTIL_CLOCK[typed.value.lobby ? 'lobby' : 'public']) }] : []
   }, [held, listed, typed, match, video, shows])
   const elsewhere = held && typed.state === 'ready' && !ranDuring(typed.value, held.broadcast.began, held.broadcast.began + held.broadcast.length)
   const problem = why || (typed.state === 'failed' && typed.why) || (elsewhere && "That match isn't in this broadcast.")

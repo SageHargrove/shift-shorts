@@ -236,7 +236,10 @@ export function Match({ show }: { show: Showing }) {
                 failed={clockReader.failed}
                 onRead={() => void readClock()}
                 onPause={player.pause}
-                onSay={(t) => setSaid(String(startFrom(game, player.time(), t)))}
+                onSay={(t) => {
+                  setSaid(String(startFrom(game, player.time(), t)))
+                  cut.clock.set(t)
+                }}
               />
             )}
             <div className="controls" onClick={letGo} onPointerUp={letGo}>

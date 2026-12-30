@@ -31,11 +31,12 @@ export function Check({ game, failed, onRead, onPause, onSay }: Props) {
           Read the clock
         </button>
       )}
+      {canWatch && <p>Your browser asks to share this tab.</p>}
       <label htmlFor="clock-says">{canWatch ? 'Or type the game clock' : 'Game clock on the video'}</label>
       <input id="clock-says" value={text} placeholder="7:15" autoComplete="off" onFocus={onPause} onChange={(e) => setText(e.target.value)} aria-describedby="clock-note" />
       <button className={canWatch ? '' : 'main'}>Set</button>
       <p id="clock-note" className={bad ? 'bad' : ''} role={bad ? 'alert' : undefined}>
-        {bad || (canWatch ? 'Your browser asks to share this tab.' : 'Once per game.')}
+        {bad || (canWatch ? '' : 'Once per game.')}
       </p>
     </form>
   )

@@ -51,6 +51,8 @@ export interface Game {
   bosses: MidBoss[]
   /** Time the game clock stood still: at game second `t`, for `d` seconds. */
   pauses: { t: number; d: number }[]
+  /** Played in a private lobby, the way shows and tournaments do it. */
+  lobby?: true
 }
 
 /** What the match service answers. Only the parts read here. */
@@ -59,6 +61,7 @@ export interface MatchRecord {
     match_id: number
     start_time: number
     duration_s: number
+    match_mode?: number
     winning_team: number
     players: {
       account_id?: number
@@ -85,6 +88,8 @@ function building(id: number | string): Building | null {
 }
 
 const side = (n: number): Side => (n === 1 ? 1 : 0)
+/** How the match service writes down a private lobby. */
+const PRIVATE = 2
 
 export function readGame(record: MatchRecord): Game {
   const m = record.match_info
@@ -122,6 +127,7 @@ export function readGame(record: MatchRecord): Game {
       // The record drops the fraction. In 42 pauses timed on the broadcast that was half a second on average.
       .map((p) => ({ t: p.game_time_s, d: p.pause_duration_s + 0.5 }))
       .sort((a, b) => a.t - b.t),
+    ...(m.match_mode === PRIVATE && { lobby: true as const }),
   }
 }
 
