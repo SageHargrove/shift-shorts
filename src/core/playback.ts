@@ -26,6 +26,10 @@ export const stretches = (game: Pick<Game, 'pauses'>, c: { from: number; to: num
     .map((s) => ({ from: Math.max(0, s.from), to: s.to }))
     .filter((s) => s.to > s.from)
 
+/** Whether a clip has no sound for a while. `silent` is what Twitch took the sound out of, as seconds in the video. */
+export const isMuted = (game: Pick<Game, 'pauses'>, c: { from: number; to: number }, start: number, silent: Span[] = []): boolean =>
+  silent.length > 0 && stretches(game, c, start).some((s) => silent.some((m) => Math.min(s.to, m.to) - Math.max(s.from, m.from) > 0.5))
+
 /** `at` is the stretch we are in, or -1 when the video is somewhere outside the picks. */
 export type Move = { at: number } | { at: number; seek: number } | { at: number; done: true }
 

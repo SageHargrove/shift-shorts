@@ -16,6 +16,8 @@ export interface Broadcast {
   live: boolean
   /** Seconds of it that have no sound, because Twitch heard music in them. */
   muted: Span[]
+  /** The address of a picture from it. Twitch makes one some time after the broadcast begins. */
+  picture: string | null
 }
 
 interface Video {
@@ -26,6 +28,7 @@ interface Video {
   title: string
   created_at: string
   duration: string
+  thumbnail_url: string
   muted_segments: { offset: number; duration: number }[] | null
 }
 
@@ -44,6 +47,7 @@ const broadcast = (v: Video, on?: string): Broadcast => ({
   length: readLength(v.duration),
   live: !!on && v.stream_id === on,
   muted: (v.muted_segments ?? []).map((m) => ({ from: m.offset, to: m.offset + m.duration })),
+  picture: v.thumbnail_url && !v.thumbnail_url.includes('404_processing') ? v.thumbnail_url.replace(/%?\{width\}/, '1280').replace(/%?\{height\}/, '720') : null,
 })
 
 /** The newest broadcasts of a channel. */

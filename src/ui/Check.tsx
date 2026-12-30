@@ -28,7 +28,7 @@ export function Check({ game, failed, onRead, onPause, onSay }: Props) {
     >
       {canWatch && (
         <button type="button" className="main" onClick={onRead}>
-          Read the clock
+          Sync
         </button>
       )}
       {canWatch && <p>Your browser asks to share this tab.</p>}
@@ -45,7 +45,7 @@ export function Check({ game, failed, onRead, onPause, onSay }: Props) {
 /** What's under the big picture while the clock is being read. */
 export const Readbar = ({ onStop }: { onStop: () => void }) => (
   <div className="readbar">
-    <p role="status">Reading the clock</p>
+    <p role="status">Syncing</p>
     <button type="button" onClick={onStop}>
       Stop
     </button>

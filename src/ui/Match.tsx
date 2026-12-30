@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
 import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
 import { sinceStart } from '../core/game.ts'
-import { stretches } from '../core/playback.ts'
+import { isMuted } from '../core/playback.ts'
 import { clock, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
@@ -49,11 +49,7 @@ export function Match({ show }: { show: Showing }) {
   const start = onTape?.start ?? (entry.about && said ? Number(said) : entry.start)
   const unsure = !file && !!entry.about && !said
 
-  /** Twitch took the sound out of part of it. */
-  const muted = useCallback(
-    (c: Clip) => !file && !!game && !!entry.muted?.length && stretches(game, c, start).some((s) => entry.muted!.some((m) => Math.min(s.to, m.to) - Math.max(s.from, m.from) > 0.5)),
-    [file, game, entry, start],
-  )
+  const muted = useCallback((c: Clip) => !file && !!game && isMuted(game, c, start, entry.muted), [file, game, entry, start])
 
   const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
   const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
@@ -116,7 +112,8 @@ export function Match({ show }: { show: Showing }) {
     onEdit(() => made.edits)
     cut.choose(made.id)
   }
-  const [saving, setSaving] = useState<Clip[] | null>(null)
+  /** What the save window is open for: every pick, or just the one clip. */
+  const [saving, setSaving] = useState<{ clips: Clip[]; one: boolean } | null>(null)
 
   /** Says whether it worked. Either way the clip you were on is up again, in its right place if that's known now. */
   const readClock = async () => {
@@ -302,7 +299,7 @@ export function Match({ show }: { show: Showing }) {
             onScrub={cut.scrub}
             onPlay={() => cut.open(clip, true)}
             onReset={() => onEdit((e) => (clip.own ? remove(e, clip.id) : untrim(e, clip.id)))}
-            onSave={() => setSaving([clip])}
+            onSave={() => setSaving({ clips: [clip], one: true })}
             known={known(clip)}
           />
         )}
@@ -321,7 +318,7 @@ export function Match({ show }: { show: Showing }) {
           }}
         >
           {entry.video && !unsure && <CopyLink link={link} />}
-          <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving(clips.filter((c) => c.on))}>
+          <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving({ clips: clips.filter((c) => c.on), one: false })}>
             <Icon name="save" />
             Save clips
           </button>
@@ -330,11 +327,9 @@ export function Match({ show }: { show: Showing }) {
 
       {saving && game && (
         <Save
-          {...{ show, index, label, muted }}
-          game={game}
-          clips={saving}
+          {...{ show, index, label, game, ...saving }}
           onClose={() => setSaving(null)}
-          onRead={async () => {
+          onSync={async () => {
             setSaving(null)
             if (await readClock()) setSaving(saving)
           }}

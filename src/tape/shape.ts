@@ -24,14 +24,16 @@ export function sizeOf(shape: Shape, width: number, height: number): Size {
 export const bitrateOf = ({ width, height }: Size, rate: number, came: number) => Math.round(Math.max(6e6, Math.min(50e6, width * height * rate * 0.13, came * 2)))
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
-let small: OffscreenCanvasRenderingContext2D | undefined
+export const blurring = (): OffscreenCanvasRenderingContext2D => new OffscreenCanvas(BLUR.width, BLUR.height).getContext('2d')!
+let shared: OffscreenCanvasRenderingContext2D | undefined
 
 /**
  * Draws one picture. `wide` is the broadcast as it is. `tall` is how the show makes its own shorts: the middle of the
  * picture as wide as the scoreboard, on a blurred copy of itself. `zoom` puts the scoreboard on top and fills the rest
- * with the middle of the fight.
+ * with the middle of the fight. `small` is where the blur is made. A picture from another site needs one of its own,
+ * because a browser won't let a file be made from anything such a picture has touched.
  */
-export function draw(ctx: Ctx, picture: CanvasImageSource, width: number, height: number, shape: Shape, title = ''): void {
+export function draw(ctx: Ctx, picture: CanvasImageSource, width: number, height: number, shape: Shape, title = '', small = (shared ??= blurring())): void {
   const { width: W, height: H } = ctx.canvas
   if (shape === 'wide') {
     ctx.drawImage(picture, 0, 0, W, H)
@@ -47,7 +49,6 @@ export function draw(ctx: Ctx, picture: CanvasImageSource, width: number, height
     if (title) write(ctx, title, H * 0.72)
     return
   }
-  small ??= new OffscreenCanvas(BLUR.width, BLUR.height).getContext('2d')!
   const cropped = (height * BLUR.width) / BLUR.height
   small.filter = 'blur(5px)'
   small.drawImage(picture, (width - cropped) / 2, 0, cropped, height, -6, -6, BLUR.width + 12, BLUR.height + 12)

@@ -8,7 +8,7 @@ https://sagehargrove.github.io/shift-shorts/
 
 ## Making clips
 
-Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall.
+Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall, from one game or the whole match.
 
 No recording? If you own the channel or edit for it, sign in with Twitch. New shows then turn up on the front page by themselves, even while they're still on, and Twitch cuts the clips. "From Twitch" does the same for any other channel.
 
@@ -36,7 +36,7 @@ It looks at one picture every four seconds and compares the digits with stored o
 
 ## How it works with Twitch
 
-On Night Shift's channel it asks the match service for games the show's teams played during the broadcast. On any other channel you say once who's playing. From when they began it works out where they are. That can be off by some seconds. So for a show that isn't on the front page yet, press "Read the clock". The page can't look into Twitch's player, so the browser asks to share the tab. It plays a few seconds of each game, reads the clock the same way as in a recording, and stops sharing. In a browser that can't share a tab you type in the clock.
+On Night Shift's channel it asks the match service for games the show's teams played during the broadcast. On any other channel you say once who's playing. From when they began it works out where they are. That can be off by some seconds. So for a show that isn't on the front page yet, press "Sync". The page can't look into Twitch's player, so the browser asks to share the tab. It plays a few seconds of each game, reads the clock the same way as in a recording, and stops sharing. In a browser that can't share a tab you type in the clock.
 
 Then Twitch makes the clips through [its own API](https://dev.twitch.tv/docs/api/reference/clips/) and the page trims them. Twitch clips can't be longer than a minute, so a long fight is put together from a few of them. Twitch also starts a clip up to four seconds too early, by a different amount each time. So the page reads the game clock in the finished clip and trims from there. If there's no clock in the picture, it keeps some seconds more, so the end of a fight is never missing.
 

@@ -110,8 +110,8 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
         )}
 
         <fieldset disabled={!game || !player.ready}>
-          <legend>Line up the clock</legend>
-          <p>Play until the game clock shows, then press {readable ? 'Read the clock' : 'Stop here'}.</p>
+          <legend>Sync</legend>
+          <p>Play until the game clock shows, then press {readable ? 'Sync' : 'Stop here'}.</p>
           <div className="row">
             <button type="button" onClick={() => player.play(Math.max(0, player.time() - 60))}>
               Back 1 min
@@ -130,7 +130,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
                   void clockReader.read(() => Promise.resolve([{ game: game!, at: [here, here + 40, here + 90], found: setFound }]))
                 }}
               >
-                Read the clock
+                Sync
               </button>
             )}
             <button type="button" className={readable ? 'link' : 'main'} onClick={stopHere}>
