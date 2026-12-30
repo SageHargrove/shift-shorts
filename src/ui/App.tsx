@@ -72,7 +72,7 @@ export function App() {
         <p>
           Videos: <a href="https://www.youtube.com/@DeadlockNightShift">Night Shift on YouTube</a>. Match data:{' '}
           <a href="https://deadlock-api.com">deadlock-api.com</a>. Fan project, not affiliated with Night Shift or Valve.{' '}
-          <a href="https://github.com/SageHargrove/shift-shorts">Code on GitHub</a>
+          <a href="https://github.com/SageHargrove/short-shifts">Code on GitHub</a>
         </p>
       </footer>
     </>
