@@ -9,6 +9,7 @@ const KEYS: [keys: string[], does: string][] = [
   [['I'], 'Start the clip here'],
   [['O'], 'End the clip here'],
   [['N'], 'New clip'],
+  [['M'], 'Sound on or off'],
   [['F'], 'Full screen'],
   [['Ctrl', 'Z'], 'Undo'],
   [['Ctrl', 'Y'], 'Redo'],

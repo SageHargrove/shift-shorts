@@ -10,6 +10,9 @@ import { useTicker } from './ticker.ts'
 /** How much of a clip you see again after moving its end. */
 const LAST_BIT = 2
 
+/** How long a jump may take before it's asked for again, in milliseconds. */
+const PATIENCE = 5000
+
 /** `off` while something else is moving the player around. */
 export function useCut(game: Game | null, clips: Clip[], start: number, player: Player, onEnd: () => void, off = false) {
   const clock = useTicker()
@@ -27,7 +30,7 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
   const list = useMemo(() => (alone && game && clip ? stretches(game, clip, start) : cut), [alone, game, clip, start, cut])
   const at = useRef(0)
   /** Where the last jump was going and where from, until the video gets there. */
-  const landing = useRef<{ from: number; to: number; until: number } | null>(null)
+  const landing = useRef<{ from: number; to: number; until: number; tries: number } | null>(null)
   const dragging = useRef(false)
   /** Whether it should be playing, whatever the video is still busy with. */
   const going = useRef(false)
@@ -43,7 +46,7 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
   const videoAt = (t: number) => Math.max(0, start + sinceStart(game!, t))
   const placeIn = (stretch: typeof cut, video: number) => stretch.findIndex((s) => video >= s.from - 0.1 && video < s.to)
 
-  const expect = (to: number) => (landing.current = { from: player.time(), to, until: Date.now() + 8000 })
+  const expect = (to: number) => (landing.current = { from: player.time(), to, until: Date.now() + PATIENCE, tries: 2 })
 
   function jump(t: number, play = true) {
     const to = videoAt(t)
@@ -65,6 +68,11 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
       // Wait for the jump to land before judging where we are. It can have played on a little by the time we look.
       const landed = video > aim.to - 3 && video < aim.to + (aim.from > aim.to ? 3 : 30)
       if (!landed && Date.now() < aim.until) return
+      if (!landed && aim.tries) {
+        // The player missed it, and it's still in the last game or somewhere else.
+        landing.current = { ...aim, from: video, until: Date.now() + PATIENCE, tries: aim.tries - 1 }
+        return player.play(aim.to)
+      }
       landing.current = null
     }
     const t = clockAt(game, video - start)
@@ -113,6 +121,8 @@ export function useCut(game: Game | null, clips: Clip[], start: number, player: 
     playing,
     length: lengthOf(cut),
     open,
+    /** It's playing, or it would be if the video was there yet. */
+    wanted: () => playing || going.current,
 
     toggle() {
       if (playing) {

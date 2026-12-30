@@ -26,6 +26,8 @@ interface Props {
   game: Game
   clips: Clip[]
   label: (c: Clip) => string
+  /** Part of it has no sound on Twitch. */
+  muted: (c: Clip) => boolean
   onClose: () => void
   /** Reads the game clock off the screen first, then comes back here. */
   onRead: () => void
@@ -96,7 +98,7 @@ export function Save(props: Props) {
   )
 }
 
-function Options({ show, index, game, clips, label, from, onInstead }: Props & { from: Tape | Account; onInstead?: () => void }) {
+function Options({ show, index, game, clips, label, muted, from, onInstead }: Props & { from: Tape | Account; onInstead?: () => void }) {
   const tape = 'file' in from ? from : null
   const [shape, setShape] = useKept('shape', 'wide') as [Shape, (s: string) => void]
   const [spoilers] = useSwitch('spoilers')
@@ -110,6 +112,7 @@ function Options({ show, index, game, clips, label, from, onInstead }: Props & {
   useEffect(() => () => stop.current?.abort(), [])
 
   const single = clips.length === 1
+  const quiet = tape ? 0 : clips.filter(muted).length
   const { video } = onTwitch(show.games[index]!) ?? { video: '' }
   const startOf = (g: Entry) => {
     if (tape) return tape.games.find((x) => x.match === g.match)?.start
@@ -214,6 +217,9 @@ function Options({ show, index, game, clips, label, from, onInstead }: Props & {
         <p role="status">
           {progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : ''}
         </p>
+        {quiet > 0 && !progress && !said && (
+          <p className="bad">{single ? 'Twitch muted part of this clip.' : `Twitch muted part of ${quiet} of these clips.`} A recording has the sound.</p>
+        )}
         {!tape && !progress && (
           <p>
             {said && 'good' in said ? (

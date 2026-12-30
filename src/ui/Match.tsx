@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, remove, toRanges, trim, untrim, within, type Clip } from '../core/clips.ts'
 import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
 import { sinceStart } from '../core/game.ts'
+import { stretches } from '../core/playback.ts'
 import { clock, neutral, outcome, type Names } from '../core/story.ts'
 import { useTape } from '../tape/tape.ts'
 import { Bar } from './Bar.tsx'
@@ -48,6 +49,12 @@ export function Match({ show }: { show: Showing }) {
   const start = onTape?.start ?? (entry.about && said ? Number(said) : entry.start)
   const unsure = !file && !!entry.about && !said
 
+  /** Twitch took the sound out of part of it. */
+  const muted = useCallback(
+    (c: Clip) => !file && !!game && !!entry.muted?.length && stretches(game, c, start).some((s) => entry.muted!.some((m) => Math.min(s.to, m.to) - Math.max(s.from, m.from) > 0.5)),
+    [file, game, entry, start],
+  )
+
   const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
   const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
   const clips = useMemo(() => (game && edits ? within(game, clipsOf(game, edits), start, length) : []), [game, edits, start, length])
@@ -73,6 +80,12 @@ export function Match({ show }: { show: Showing }) {
   useEffect(() => {
     if (!TOUCH) player.volume(Number(sound))
   }, [sound, player.ready, file]) // eslint-disable-line react-hooks/exhaustive-deps
+  const silent = sound === '0'
+  const loud = useRef('80')
+  const mute = () => {
+    if (!silent) loud.current = sound
+    setSound(silent ? loud.current : '0')
+  }
 
   // Names and results
   const [spoilers] = useSwitch('spoilers')
@@ -117,19 +130,23 @@ export function Match({ show }: { show: Showing }) {
     const timer = setTimeout(() => setMissing(false), 4000)
     return () => clearTimeout(timer)
   }, [missing])
-  const [starting, setStarting] = useState(false)
-  const goTo = (i: number, play = false) => {
+  /** What the video does once the next game's record is in. It's often the same video, so it has to be moved there. */
+  const [next, setNext] = useState<'play' | 'show' | null>(null)
+  const goTo = (i: number, play = cut.wanted()) => {
     setMissing(i >= show.games.length)
     if (i >= show.games.length || i === index) return
+    // A video that never started would start from being moved. Pressing play takes that one to the right place anyway.
+    const started = player.state === 'paused' || player.state === 'ended'
     player.pause()
     cut.reset()
     setIndex(i)
-    setStarting(play)
+    setNext(play ? 'play' : started ? 'show' : null)
   }
   useEffect(() => {
-    if (!starting || game?.id !== entry.match || !firstPick || !player.ready) return
-    setStarting(false)
-    cut.open(firstPick)
+    if (!next || game?.id !== entry.match || !firstPick || !player.ready) return
+    setNext(null)
+    if (next === 'play') cut.open(firstPick)
+    else cut.show(firstPick)
   }) // Runs until the next game's record is in, once.
 
   const stage = useRef<HTMLDivElement>(null)
@@ -154,6 +171,7 @@ export function Match({ show }: { show: Showing }) {
       o: () => moveEdge('to', here(), true),
       n: addClip,
       f: full,
+      ...(TOUCH ? {} : { m: mute }),
       'ctrl+z': undo,
       'ctrl+y': redo,
       'ctrl+shift+z': redo,
@@ -189,7 +207,7 @@ export function Match({ show }: { show: Showing }) {
     const games = await Promise.all(
       show.games.map(async (g) => {
         const record = await fetchGame(g.match)
-        return { ...g, ...(isTwitch(g.video) && onTwitch(g)), clips: toRanges(clipsOf(record, savedEdits(g, record))) }
+        return { ...g, ...(isTwitch(g.video) && onTwitch(g)), ...g.lasting, clips: toRanges(clipsOf(record, savedEdits(g, record))) }
       }),
     )
     return `${location.origin}${location.pathname}#${toLink(games, show.title)}`
@@ -252,10 +270,12 @@ export function Match({ show }: { show: Showing }) {
                   New clip
                 </button>
                 {!TOUCH && (
-                  <label className="volume">
-                    <Icon name="sound" />
+                  <div className="volume">
+                    <button className="square" onClick={mute} title="M" aria-label={silent ? 'Sound on' : 'Sound off'}>
+                      <Icon name={silent ? 'silent' : 'sound'} />
+                    </button>
                     <input type="range" min={0} max={100} step={5} value={Number(sound)} onChange={(e) => setSound(e.target.value)} aria-label="Sound" />
-                  </label>
+                  </div>
                 )}
                 {document.fullscreenEnabled && (
                   <button className="square" onClick={full} title="F" aria-label={filled ? 'Leave full screen' : 'Full screen'}>
@@ -287,9 +307,9 @@ export function Match({ show }: { show: Showing }) {
 
       <aside>
         <Fights
-          {...{ show, index, game, edits, onEdit, clips, label, known, names: show.unnamed ? names : shown, length: cut.length }}
+          {...{ show, index, game, edits, onEdit, clips, label, known, muted, names: show.unnamed ? names : shown, length: cut.length }}
           current={clip?.id ?? null}
-          onGame={goTo}
+          onGame={(i) => goTo(i)}
           onNames={show.unnamed ? (n) => setTyped(JSON.stringify(entry.names[0] === show.games[0]!.names[0] ? n : [n[1], n[0]])) : undefined}
           onOpen={(c) => {
             cut.open(c)
@@ -307,7 +327,7 @@ export function Match({ show }: { show: Showing }) {
 
       {saving && game && (
         <Save
-          {...{ show, index, label }}
+          {...{ show, index, label, muted }}
           game={game}
           clips={saving}
           onClose={() => setSaving(null)}

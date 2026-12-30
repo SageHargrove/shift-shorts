@@ -1,5 +1,7 @@
 /** The front page: every match of every show. */
 import { useTape } from '../tape/tape.ts'
+import { signIn, signOut, useAccount } from '../twitch/account.ts'
+import { NewShows } from './NewShows.tsx'
 import { useShows, type Round, type Show } from './data.ts'
 import { useSeen, useSwitch } from './kept.ts'
 import { OpenTape } from './OpenTape.tsx'
@@ -10,13 +12,14 @@ export function Rack() {
   const shows = useShows()
   const seen = useSeen()
   const tape = useTape()
+  const who = useAccount()
   const [spoilers, setSpoilers] = useSwitch('spoilers')
 
   return (
     <main className="home">
       <section className="hero">
         <div>
-          <h1>Night Shift, just the fights</h1>
+          <h1>Night Shift, clipped</h1>
           <p>Pick fights, trim them, save the clips.</p>
         </div>
         {/* Only once a recording is open or was dropped here. */}
@@ -40,7 +43,9 @@ export function Rack() {
               <input type="checkbox" checked={spoilers} onChange={(e) => setSpoilers(e.target.checked)} />
               <span>Show spoilers</span>
             </label>
+            <Staff />
           </div>
+          {who.state === 'in' && <NewShows account={who.account} shows={shows.value} />}
           {shows.value.map((s) => (
             <section className="shift" key={s.id} aria-labelledby={`shift-${s.id}`}>
               <h2 id={`shift-${s.id}`}>
@@ -58,6 +63,29 @@ export function Rack() {
         </>
       )}
     </main>
+  )
+}
+
+/** Signed in, you see the shows that are new or on right now, and can save clips. */
+function Staff() {
+  const who = useAccount()
+  if (who.state === 'checking') return null
+  return who.state === 'in' ? (
+    <p>
+      Signed in as {who.account.login}.{' '}
+      <button className="link" onClick={() => signOut()}>
+        Sign out
+      </button>
+    </p>
+  ) : (
+    <>
+      <button onClick={signIn}>Sign in with Twitch</button>
+      {who.why && (
+        <p className="bad" role="alert">
+          {who.why}
+        </p>
+      )}
+    </>
   )
 }
 

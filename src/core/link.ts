@@ -1,5 +1,6 @@
 /** Links that carry a whole cut: which video, which matches, where each game starts in the video, and the picked clips. */
 import type { Range } from './clips.ts'
+import type { Span } from './cut.ts'
 import { sinceStart, type Game } from './game.ts'
 import type { Names } from './story.ts'
 
@@ -19,6 +20,10 @@ export interface Entry extends Place {
   clips?: Range[]
   /** The same game in the show's own broadcast, which clips can be cut from. */
   twitch?: Place
+  /** Where it stays up for good, when `video` is a broadcast that Twitch deletes one day. Links use this one. */
+  lasting?: Place
+  /** What Twitch took the sound out of, as seconds in `video`. */
+  muted?: Span[]
   /** `start` is only a guess that can be some seconds off. */
   about?: true
 }

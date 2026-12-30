@@ -23,12 +23,14 @@ interface Props {
   label: (c: Clip) => string
   /** Who got each kill is no secret anymore. */
   known: (c: Clip) => boolean
+  /** Part of it has no sound on Twitch. */
+  muted: (c: Clip) => boolean
   onOpen: (c: Clip) => void
   length: number
   children: React.ReactNode
 }
 
-export function Fights({ show, index, onGame, names, onNames, game, edits, onEdit, clips, current, label, known, onOpen, length, children }: Props) {
+export function Fights({ show, index, onGame, names, onNames, game, edits, onEdit, clips, current, label, known, muted, onOpen, length, children }: Props) {
   const [spoilers, setSpoilers] = useSwitch('spoilers')
   const [biggest, setBiggest] = useSwitch('biggest')
   const rows = useMemo(() => (biggest ? [...clips].sort((a, b) => bySize(a.part, b.part)) : clips), [clips, biggest])
@@ -130,7 +132,10 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
             />
             <button onClick={() => onOpen(c)} disabled={c.missing} title={c.missing ? 'Not in this recording' : undefined} aria-current={c.id === current || undefined}>
               <span className="stamp">{clock(c.from)}</span>
-              <span>{label(c)}</span>
+              <span>
+                {label(c)}
+                {muted(c) && <small className="muted">Muted</small>}
+              </span>
               {game && <Kills game={game} clip={c} known={known(c)} />}
               <span className="long">{long(Math.round(c.to - c.from))}</span>
             </button>

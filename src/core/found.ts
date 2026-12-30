@@ -79,3 +79,28 @@ export function ownDuring(lines: readonly HistoryLine[], from: number, to: numbe
     }))
     .sort((a, b) => a.played - b.played)
 }
+
+/** How many letters have to change to get from one word to the other. */
+function apart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]!
+}
+
+/** Sorted by how close each name is to the one asked for. With as many letters different, the longer same beginning wins. */
+export function byName<T>(asked: string, all: readonly T[], nameOf: (x: T) => string): T[] {
+  const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  const want = plain(asked)
+  return all
+    .map((x) => {
+      const name = plain(nameOf(x))
+      const other = [...want].findIndex((c, i) => c !== name[i])
+      return { x, apart: apart(want, name), same: other < 0 ? want.length : other }
+    })
+    .sort((a, b) => a.apart - b.apart || b.same - a.same)
+    .map(({ x }) => x)
+}

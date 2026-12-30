@@ -180,9 +180,6 @@ function Matches({ account, video }: { account: Account; video: string }) {
           </form>
         </>
       )}
-      <p>
-        <a href="#/twitch">Other broadcasts</a>
-      </p>
     </main>
   )
 }
@@ -196,7 +193,8 @@ function OneMatch({ account, video, match }: { account: Account; video: string; 
   const games = useMemo((): Entry[] => {
     if (!held || shows.state === 'loading') return []
     const known = shows.state === 'ready' ? shows.value : []
-    const place = (id: number, played: number) => placeOf(known, video, id) ?? { video, start: played - held.broadcast.began + UNTIL_CLOCK, about: true as const }
+    const { muted } = held.broadcast
+    const place = (id: number, played: number) => ({ muted, ...(placeOf(known, video, id) ?? { video, start: played - held.broadcast.began + UNTIL_CLOCK, about: true as const }) })
     if (listed) return listed.map((g) => ({ match: g.match, names: g.names, ...place(g.match, g.played) }))
     return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(match, typed.value.played) }] : []
   }, [held, listed, typed, match, video, shows])

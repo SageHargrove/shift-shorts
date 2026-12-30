@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { HEROES } from '../core/heroes.ts'
 import { inMatches, named, ownDuring, type HistoryLine, type Played } from '../core/found.ts'
+import { showName } from '../ui/NewShows.tsx'
 import { readAnswer } from './account.ts'
 import { readLength } from './broadcasts.ts'
 import { ordersFor } from './clip.ts'
@@ -86,4 +87,9 @@ describe("the games on someone's own channel", () => {
     expect(won).toEqual({ match: 1, played: 1000, length: 1800, hero: HEROES[13], won: true })
     expect(lost).toMatchObject({ hero: 'Unknown hero', won: false })
   })
+})
+
+test('a new show is named without saying who is in it', () => {
+  expect(showName('Deadlock Night Shift #70 | EU Finals - A vs B (BO3)')).toBe('Night Shift #70')
+  expect(showName('')).toBe('Night Shift')
 })

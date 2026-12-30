@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fromLink, SIDE_NAMES } from '../core/link.ts'
 import { openTape, useTape } from '../tape/tape.ts'
+import { useAccount } from '../twitch/account.ts'
+import { broadcastAt } from '../twitch/broadcasts.ts'
 import { Any } from './Any.tsx'
-import { fetchGame, useShows } from './data.ts'
+import { fetchGame, useLoad, useShows } from './data.ts'
 import { Hotkeys } from './Hotkeys.tsx'
+import { Icon } from './Icon.tsx'
 import { Match, type Showing } from './Match.tsx'
 import { useMatches } from './OpenTape.tsx'
 import { Rack } from './Rack.tsx'
@@ -48,6 +51,7 @@ export function App() {
   return (
     <>
       <nav>
+        <Back hash={hash} />
         <a className="mark" href="#/">
           Shift Shorts
         </a>
@@ -69,6 +73,22 @@ export function App() {
         </p>
       </footer>
     </>
+  )
+}
+
+/** The list a page was opened from. The front page is the only one without. */
+let list: string | null = null
+function Back({ hash }: { hash: string }) {
+  const [, broadcast, match] = /^#\/twitch(\/v\d+)?(\/\d+)?/.exec(hash) ?? []
+  const isMatch = !!match || /^#\/(shift|watch|tape)/.test(hash)
+  if (!isMatch) list = hash
+  if (/^#?\/?$/.test(hash)) return null
+  const up = isMatch ? (list ?? (match ? `#/twitch${broadcast}` : '#/')) : broadcast ? '#/twitch' : '#/'
+  return (
+    <a className="back" href={up}>
+      <Icon name="back" />
+      Back
+    </a>
   )
 }
 
@@ -113,6 +133,30 @@ function FromShift({ show, round }: { show: string; round: string }) {
     ...(r.holder && { holder: r.holder }),
     games: r.games,
   }
+  return <OnBoth show={showing} key={`${show}/${round}`} />
+}
+
+/**
+ * Clips are cut from Twitch, so whoever is signed in there watches it there too and hears what they'll get. Everyone
+ * else, and once Twitch has deleted the broadcast, gets the show's own upload on YouTube.
+ */
+function OnBoth({ show }: { show: Showing }) {
+  const who = useAccount()
+  const account = who.state === 'in' ? who.account : null
+  const videos = [...new Set(show.games.flatMap((g) => (g.twitch ? [g.twitch.video] : [])))]
+  const there = useLoad(account && videos.length ? `${account.id} ${videos.join()}` : null, () => Promise.all(videos.map((v) => broadcastAt(account!, v).catch(() => null))))
+  const found = account && there.state === 'ready' ? there.value : null
+  const showing = useMemo(
+    (): Showing => ({
+      ...show,
+      games: show.games.map((g) => {
+        const on = g.twitch && found?.find((b) => b?.video === g.twitch!.video)
+        return on ? { ...g, ...g.twitch!, lasting: { video: g.video, start: g.start }, muted: on.muted } : g
+      }),
+    }),
+    [show.title, found], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  if (who.state === 'checking' || (account && videos.length && there.state === 'loading')) return <main className="lost">Loading the match.</main>
   return <Match show={showing} />
 }
 

@@ -10,11 +10,11 @@ https://sagehargrove.github.io/shift-shorts/
 
 Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall.
 
-No recording? If you own the channel or edit for it, sign in under "From Twitch". It finds the games in the broadcast by itself and Twitch cuts the clips, even while the show is still on.
+No recording? If you own the channel or edit for it, sign in with Twitch. New shows then turn up on the front page by themselves, even while they're still on, and Twitch cuts the clips. "From Twitch" does the same for any other channel.
 
 It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" under "Any other match" opens a drawn recording if you don't have one.
 
-You can also just watch. Shows on the front page play from Night Shift's YouTube and jump from pick to pick. Copy link shares your picks.
+You can also just watch. The front page plays shows from Night Shift's YouTube and jumps from pick to pick. Copy link shares your picks. If you're signed in with Twitch you see the Twitch broadcast instead, since that's what your clips are cut from.
 
 ## How it finds the fights
 
@@ -40,7 +40,7 @@ It asks the match service for games the show's teams played during the broadcast
 
 Then Twitch makes the clips through [its own API](https://dev.twitch.tv/docs/api/reference/clips/) and the page trims them. Twitch clips can't be longer than a minute, so a long fight is put together from a few of them.
 
-Clips made this way are on the channel too. Twitch's API can't hide or delete them, so the page links to where you can. A recording never touches the channel. The pass Twitch gives out stays in the tab and is gone when you close it.
+Clips made this way are on the channel too. Twitch's API can't hide or delete them, so the page links to where you can. A recording never touches the channel. Twitch sometimes mutes parts of a broadcast for the music in it. Fights in those parts say "Muted" before you save them. The pass Twitch gives out stays in the tab and is gone when you close it.
 
 If you host this somewhere else, make your own app at [dev.twitch.tv/console](https://dev.twitch.tv/console) and put its client ID in `src/twitch/account.ts`.
 

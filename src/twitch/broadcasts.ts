@@ -1,4 +1,5 @@
 /** A channel's past broadcasts, the one that's on right now included. */
+import type { Span } from '../core/cut.ts'
 import { ask, type Account } from './account.ts'
 
 export interface Broadcast {
@@ -13,6 +14,8 @@ export interface Broadcast {
   /** In seconds. Still growing when it's live. */
   length: number
   live: boolean
+  /** Seconds of it that have no sound, because Twitch heard music in them. */
+  muted: Span[]
 }
 
 interface Video {
@@ -23,6 +26,7 @@ interface Video {
   title: string
   created_at: string
   duration: string
+  muted_segments: { offset: number; duration: number }[] | null
 }
 
 /** "3h8m33s" in seconds. */
@@ -39,6 +43,7 @@ const broadcast = (v: Video, on?: string): Broadcast => ({
   began: Date.parse(v.created_at) / 1000,
   length: readLength(v.duration),
   live: !!on && v.stream_id === on,
+  muted: (v.muted_segments ?? []).map((m) => ({ from: m.offset, to: m.offset + m.duration })),
 })
 
 /** The newest broadcasts of a channel. */
