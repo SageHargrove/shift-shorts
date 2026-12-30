@@ -6,7 +6,8 @@ import { isMuted, stretches } from '../core/playback.ts'
 import { clock, long, neutral, outcome } from '../core/story.ts'
 import { saving } from '../later.ts'
 import type { Shape } from '../tape/shape.ts'
-import { whyNot, type Tape } from '../tape/tape.ts'
+import { recordedIn, type Recorded } from '../tape/recorded.ts'
+import { whyNot } from '../tape/tape.ts'
 import type { Account } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { cutFrom, whyNoClip } from '../twitch/clip.ts'
@@ -23,26 +24,34 @@ async function fromTwitch(account: Account, video: string, jobs: Job[], signal: 
   return cutFrom(account, channel, video, live ? Date.now() / 1000 - began : length, jobs, signal)
 }
 
+/** Where a game's clock starts, in what, and how long that is. */
+interface Where {
+  start: number
+  length: number
+  file?: File
+}
+
 interface Props extends Saving {
   /** What it's cut from: a recording, or whatever this account can get at on Twitch. */
-  source: Tape | Account
+  source: Recorded | Account
 }
 
 export function SaveOptions({ source, show, index, game, clips, one, plain, onTitle }: Props) {
   const tape = 'file' in source ? source : null
   const { video } = onTwitch(show.games[index]!) ?? { video: '' }
-  const startOf = (g: Entry) => {
-    if (tape) return tape.games.find((x) => x.match === g.match)?.start
+  const whereIs = (g: Entry): Where | null => {
+    if (tape) return recordedIn(g.match)
     const place = onTwitch(g)
-    return place?.video === video ? place.start : undefined
+    return place?.video === video ? { start: place.start, length: Infinity } : null
   }
   const [shape, setShape] = useKept('shape', 'wide') as [Shape, (s: string) => void]
   const [print, setPrint] = useState(false)
   const [together, setTogether] = useState(false)
   const games = show.bestOf ?? show.games.length
   const single = one || (clips.length === 1 && games === 1)
-  const mine: Picks = { number: index + 1, game, start: startOf(show.games[index]!) ?? 0, clips, plain }
-  const list = useList(show.games, mine, startOf, tape ? tape.length : Infinity, tape ? 'recording' : 'broadcast', onTitle)
+  const here = whereIs(show.games[index]!)
+  const mine: Picks = { number: index + 1, game, start: here?.start ?? 0, file: here?.file, clips, plain }
+  const list = useList(show.games, mine, whereIs, tape ? 'your recordings' : 'this broadcast', onTitle)
   const count = list.chosen.reduce((n, p) => n + p.clips.length, 0)
   const quiet = tape ? 0 : list.chosen.reduce((n, p) => n + p.clips.filter((c) => isMuted(p.game, c, p.start, show.games[p.number - 1]!.muted)).length, 0)
   const named = shape !== 'wide' && !together
@@ -66,7 +75,7 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
       await saving()
       const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done > 0 && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
       onProgress(0, 0)
-      const pieces = 'file' in source ? (job: number) => jobs[job]!.parts.map(({ from, to, loud }) => ({ file: source.file, from, to, loud })) : await fromTwitch(source, video, jobs, signal)
+      const pieces = 'file' in source ? (job: number) => jobs[job]!.parts.map(({ from, to, loud, file }) => ({ file: file!, from, to, loud })) : await fromTwitch(source, video, jobs, signal)
       await saveAll(jobs, pieces, shape, folder, onProgress, signal)
       setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`} to ${folder?.name ?? 'your downloads'}.` })
     } catch (e) {
@@ -164,7 +173,7 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
 }
 
 /** The picks of every game of the match that is in the same video. The game you came from is in, the others can be added. */
-function useList(entries: Entry[], mine: Picks, startOf: (g: Entry) => number | undefined, length: number, where: string, onTitle: Saving['onTitle']) {
+function useList(entries: Entry[], mine: Picks, whereIs: (g: Entry) => Where | null, where: string, onTitle: Saving['onTitle']) {
   const [spoilers] = useSwitch('spoilers')
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set([mine.number - 1]))
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
@@ -176,12 +185,13 @@ function useList(entries: Entry[], mine: Picks, startOf: (g: Entry) => number | 
   async function find(i: number): Promise<Picks> {
     const g = entries[i]
     if (!g) throw new Error(`There was no game ${i + 1}.`)
-    const start = startOf(g)
-    if (start === undefined) throw new Error(`Game ${i + 1} isn't in this ${where}.`)
+    const place = whereIs(g)
+    if (!place) throw new Error(`Game ${i + 1} isn't in ${where}.`)
+    const { start, length, file } = place
     const game = await fetchGame(g.match)
     const clips = within(game, clipsOf(game, savedEdits(g, game)), start, length).filter((c) => c.on)
     if (!clips.length) throw new Error(`Nothing is picked in game ${i + 1}.`)
-    return { number: i + 1, game, start, clips, plain: (c) => (spoilers ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
+    return { number: i + 1, game, start, file, clips, plain: (c) => (spoilers ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
   }
   const flip = <T,>(set: ReadonlySet<T>, x: T): ReadonlySet<T> => new Set(set.has(x) ? [...set].filter((y) => y !== x) : [...set, x])
 

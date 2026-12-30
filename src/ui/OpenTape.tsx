@@ -3,7 +3,9 @@ import { useRef, useState } from 'react'
 import { clock } from '../core/story.ts'
 import type { Unread } from '../tape/find.ts'
 import { byClock, startOf } from '../tape/find.ts'
+import { useFolder } from '../tape/folder.ts'
 import { closeTape, openTape, placeByHand, placeGame, useTape, type Tape } from '../tape/tape.ts'
+import { ConnectFolder } from './Folder.tsx'
 import { fetchGame, holdBare, useShows, type Round, type Show } from './data.ts'
 
 const VIDEOS = 'video/*,.mkv,.ts,.m2ts,.flv'
@@ -22,6 +24,7 @@ export function useMatches(tape: Tape | null): { rounds: { show: Show; round: Ro
 
 export function OpenTape({ children }: { children?: React.ReactNode }) {
   const now = useTape()
+  const asleep = useFolder().state === 'asleep'
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const open = (file: File | undefined) => file && void openTape(file, fetchGame)
@@ -96,9 +99,13 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
               {now.why}
             </p>
           )}
-          <button className={tape ? '' : 'main'} onClick={() => input.current?.click()}>
-            {tape ? 'Open another' : 'Open a recording'}
-          </button>
+          <div className="row">
+            {asleep && <ConnectFolder />}
+            <button className={tape || asleep ? '' : 'main'} onClick={() => input.current?.click()}>
+              {tape ? 'Open another' : 'Open a recording'}
+            </button>
+            {!asleep && <ConnectFolder />}
+          </div>
           {!tape && (
             <p>
               Don't have one here?{' '}

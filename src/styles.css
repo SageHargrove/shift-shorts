@@ -392,9 +392,15 @@ progress {
   align-items: center;
   color: var(--dim);
 }
-.rackbar > button,
-.rackbar > p {
-  margin: 0 0 0 auto;
+.staff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-left: auto;
+}
+.staff p {
+  margin: 0;
 }
 .rackbar label {
   display: inline-flex;

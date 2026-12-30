@@ -1,7 +1,7 @@
 /** The three shapes to choose from, each drawn the way the clip will look. */
 import { useEffect, useRef, useState } from 'react'
 import { blurring, draw, sizeOf, type Shape } from '../tape/shape.ts'
-import type { Tape } from '../tape/tape.ts'
+import type { Recorded } from '../tape/recorded.ts'
 import type { Account } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 
@@ -18,7 +18,7 @@ interface Picture {
 }
 
 interface Props {
-  source: Tape | Account
+  source: Recorded | Account
   /** The broadcast, when that's what clips are cut from. */
   video: string
   /** The second of the recording to show. */

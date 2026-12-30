@@ -18,6 +18,8 @@ export interface Picks {
   clips: Clip[]
   /** What to call a clip without a title of its own. */
   plain: (c: Clip) => string
+  /** The file it's in. Every game of a match can be in one of its own. */
+  file?: File
 }
 export const titleOf = (p: Picks, c: Clip): string => c.title.trim() || p.plain(c)
 
@@ -25,7 +27,7 @@ export interface Job {
   file: string
   /** What it's called on Twitch, if it's made there. */
   name: string
-  parts: Part[]
+  parts: (Part & { file?: File })[]
   title: string
 }
 
@@ -37,9 +39,9 @@ const clean = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-function ofGame(p: Picks, list: Voiced[]): Part[] {
+function ofGame(p: Picks, list: Voiced[]): Job['parts'] {
   const secondOf = (clock: number) => p.start + sinceStart(p.game, clock)
-  return list.map((s) => ({ ...s, secondOf }))
+  return list.map((s) => ({ ...s, secondOf, file: p.file }))
 }
 
 export const oneEach = (title: string, picks: Picks[], print: boolean): Job[] =>

@@ -3,6 +3,7 @@ import { useTape } from '../tape/tape.ts'
 import { signIn, signOut, useAccount } from '../twitch/account.ts'
 import { NewShows } from './NewShows.tsx'
 import { useShows, type Round, type Show } from './data.ts'
+import { ConnectFolder, Recordings } from './Folder.tsx'
 import { useSeen, useSwitch } from './kept.ts'
 import { OpenTape } from './OpenTape.tsx'
 
@@ -43,8 +44,12 @@ export function Rack() {
               <input type="checkbox" checked={spoilers} onChange={(e) => setSpoilers(e.target.checked)} />
               <span>Show spoilers</span>
             </label>
-            <Staff />
+            <div className="staff">
+              <ConnectFolder />
+              <Staff />
+            </div>
           </div>
+          <Recordings />
           {who.state === 'in' && <NewShows account={who.account} shows={shows.value} />}
           {shows.value.map((s) => (
             <section className="shift" key={s.id} aria-labelledby={`shift-${s.id}`}>

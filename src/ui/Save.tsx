@@ -5,6 +5,8 @@ import type { Game } from '../core/game.ts'
 import { isTwitch } from '../core/link.ts'
 import { saving } from '../later.ts'
 import { canWatch } from '../tape/screen.ts'
+import { useFolder } from '../tape/folder.ts'
+import { useRecorded } from '../tape/recorded.ts'
 import { useTape } from '../tape/tape.ts'
 import { useAccount } from '../twitch/account.ts'
 import type { Showing } from './Match.tsx'
@@ -42,16 +44,17 @@ export function Save({ onClose, onSync, ...what }: Props) {
     saving().catch(() => {})
   }, [])
   const now = useTape()
+  const folder = useFolder()
   const who = useAccount()
   const { game } = what
   const entry = what.show.games[what.index]!
   const place = onTwitch(entry)
   const online = !!place || isTwitch(entry.video)
-  const tape = now.state === 'ready' && now.tape.games.some((g) => g.match === game.id) ? now.tape : null
+  const tape = useRecorded(game.id)
   const account = place && who.state === 'in' ? who.account : null
   const [chosen, setChosen] = useState<From | null>(null)
-  /** Whoever opened a recording and isn't signed in wants to cut from that, even if this game turns out not to be in it. */
-  const from = chosen ?? (tape || !online || (now.state === 'ready' && who.state !== 'in') ? 'file' : 'twitch')
+  /** Whoever opened a recording and isn't signed in wants to cut from that, even if this game turns out not to be in it. The same goes for a folder that has to be opened again. */
+  const from = chosen ?? (tape || !online || folder.state === 'asleep' || (now.state === 'ready' && who.state !== 'in') ? 'file' : 'twitch')
   const source = from === 'file' ? tape : account
   const choices: { to: From; name: string }[] = [
     { to: 'twitch', name: 'Twitch' },
@@ -69,6 +72,7 @@ export function Save({ onClose, onSync, ...what }: Props) {
             This game isn't in {now.tape.file.name}. If it should be, <a href={`#/any?match=${game.id}`}>sync it by hand</a>.
           </p>
         )}
+        {!tape && folder.state === 'open' && <p>{folder.looking ? 'Still looking through your recordings.' : `This game isn't in the ${folder.name} folder.`}</p>}
         {!tape && <OpenTape />}
       </>
     )

@@ -6,7 +6,7 @@ import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
 import { sinceStart } from '../core/game.ts'
 import { isMuted } from '../core/playback.ts'
 import { clock, neutral, outcome, type Names } from '../core/story.ts'
-import { useTape } from '../tape/tape.ts'
+import { useRecorded } from '../tape/recorded.ts'
 import { Bar } from './Bar.tsx'
 import { Check, Readbar } from './Check.tsx'
 import { fetchGame, useGame, type Region } from './data.ts'
@@ -43,18 +43,17 @@ export function Match({ show }: { show: Showing }) {
   const loaded = useGame(entry.match)
   const game = loaded.state === 'ready' ? loaded.value : null
 
-  const tape = useTape()
-  const onTape = tape.state === 'ready' ? tape.tape.games.find((g) => g.match === entry.match) : undefined
-  const file = onTape && tape.state === 'ready' ? tape.tape.url : null
+  const recorded = useRecorded(entry.match)
+  const file = recorded?.url ?? null
   // What you typed in only counts while our own list can't say.
   const [said, setSaid] = useKept(lineUpName(entry), '')
-  const start = onTape?.start ?? (entry.about && said ? Number(said) : entry.start)
+  const start = recorded?.start ?? (entry.about && said ? Number(said) : entry.start)
   const unsure = !file && !!entry.about && !said
 
   const muted = useCallback((c: Clip) => !file && !!game && isMuted(game, c, start, entry.muted), [file, game, entry, start])
 
   const { edits, change: onEdit, undo, redo } = useEdits(entry, game)
-  const length = file && tape.state === 'ready' ? tape.tape.length : Infinity
+  const length = recorded?.length ?? Infinity
   const clips = useMemo(() => (game && edits ? within(game, clipsOf(game, edits), start, length) : []), [game, edits, start, length])
 
   const box = useRef<HTMLDivElement>(null)

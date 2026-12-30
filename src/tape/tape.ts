@@ -36,14 +36,12 @@ function set(next: TapeState) {
   listeners.forEach((f) => f())
 }
 
-export const useTape = () =>
-  useSyncExternalStore(
-    (f) => {
-      listeners.add(f)
-      return () => listeners.delete(f)
-    },
-    () => now,
-  )
+export const tapeNow = () => now
+export const onTape = (f: () => void) => {
+  listeners.add(f)
+  return () => listeners.delete(f)
+}
+export const useTape = () => useSyncExternalStore(onTape, tapeNow)
 
 /** Opens a recording and finds every game in it. Opening another one, or closing, drops this one. */
 export async function openTape(file: File, getGame: GetGame): Promise<void> {

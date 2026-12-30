@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fromLink, SIDE_NAMES } from '../core/link.ts'
+import { wake } from '../tape/folder.ts'
 import { openTape, useTape } from '../tape/tape.ts'
 import { useAccount } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { Any } from './Any.tsx'
 import { fetchGame, useLoad, useShows } from './data.ts'
+import { FromFolder } from './Folder.tsx'
 import { Hotkeys } from './Hotkeys.tsx'
 import { Icon } from './Icon.tsx'
 import { Match, type Showing } from './Match.tsx'
@@ -48,6 +50,7 @@ function useDrop() {
 export function App() {
   const hash = useHash()
   useDrop()
+  useEffect(() => void wake(fetchGame, false), [])
   return (
     <>
       <nav>
@@ -62,7 +65,7 @@ export function App() {
           From Twitch
         </a>
         <TapeName />
-        {!TOUCH && /^#\/(shift|watch|tape|twitch\/v\d+\/\d)/.test(hash) && <Hotkeys />}
+        {!TOUCH && /^#\/(shift|watch|tape|recorded|twitch\/v\d+\/\d)/.test(hash) && <Hotkeys />}
       </nav>
       <Page hash={hash} />
       <footer>
@@ -80,7 +83,7 @@ export function App() {
 let list: string | null = null
 function Back({ hash }: { hash: string }) {
   const [, broadcast, match] = /^#\/twitch(\/v\d+)?(\/\d+)?/.exec(hash) ?? []
-  const isMatch = !!match || /^#\/(shift|watch|tape)/.test(hash)
+  const isMatch = !!match || /^#\/(shift|watch|tape|recorded)/.test(hash)
   if (!isMatch) list = hash
   if (/^#?\/?$/.test(hash)) return null
   const up = isMatch ? (list ?? (match ? `#/twitch${broadcast}` : '#/')) : broadcast ? '#/twitch' : '#/'
@@ -111,6 +114,7 @@ function Page({ hash }: { hash: string }) {
   if (page === 'any') return <Any hash={hash} />
   if (page === 'twitch') return <Twitch hash={hash} />
   if (page === 'tape') return <FromTape />
+  if (page === 'recorded') return <FromFolder match={Number(hash.split('/')[2])} key={hash} />
   if (link) {
     if (!link.games.length) return <Lost what="This link is broken." />
     const [x, y] = link.games[0]!.names

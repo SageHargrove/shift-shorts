@@ -12,6 +12,8 @@ Open the show's recording. It reads the game clock and the match number off the 
 
 Under the video you can split a clip, cut parts out, merge them again, make a part louder and give the clip a title. A tall clip can have its title printed on it. Undo takes back every step, and "Hotkeys" lists the keys.
 
+Better still, press "Connect recordings folder" and pick the one OBS records into. From then on new recordings are found by themselves, a minute after they're done, and every game that's in one plays and gets cut from it. A match can be spread over several files. Nothing gets uploaded, and the browser only gets to read that one folder.
+
 No recording? If you own the channel or edit for it, sign in with Twitch. New shows then turn up on the front page by themselves, even while they're still on, and Twitch cuts the clips. "From Twitch" does the same for any other channel.
 
 It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" under "Any other match" opens a drawn recording if you don't have one.
