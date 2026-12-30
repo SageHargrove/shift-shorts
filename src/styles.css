@@ -317,14 +317,15 @@ progress {
 /* ---- front page ---- */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
   gap: var(--gap);
   align-items: center;
-  padding: clamp(12px, 3vw, 32px) 0 clamp(20px, 3vw, 36px);
+  padding: clamp(12px, 2vw, 24px) 0 clamp(16px, 2vw, 24px);
+}
+.hero:has(.panel) {
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
 }
 .hero h1 {
   font-size: clamp(42px, 6vw, 78px);
-  max-width: 14ch;
 }
 .hero div > p {
   margin-top: 14px;
@@ -336,16 +337,10 @@ progress {
   padding: 22px 26px 24px;
   border-top: 2px solid var(--gold);
 }
-.hero .panel h2 {
-  font-size: 28px;
-}
 .hero .panel p {
   margin: 0;
   font-size: 16px;
   color: var(--dim);
-}
-.hero .panel a {
-  color: var(--chalk);
 }
 .hero .panel a.button {
   color: var(--ink);
@@ -1457,7 +1452,7 @@ aside {
   .ruler span:nth-child(even) {
     display: none;
   }
-  .hero,
+  .hero:has(.panel),
   .options {
     grid-template-columns: 1fr;
   }

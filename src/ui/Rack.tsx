@@ -1,4 +1,5 @@
 /** The front page: every match of every show. */
+import { useTape } from '../tape/tape.ts'
 import { useShows, type Round, type Show } from './data.ts'
 import { useSeen, useSwitch } from './kept.ts'
 import { OpenTape } from './OpenTape.tsx'
@@ -8,6 +9,7 @@ const day = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', 
 export function Rack() {
   const shows = useShows()
   const seen = useSeen()
+  const tape = useTape()
   const [spoilers, setSpoilers] = useSwitch('spoilers')
 
   return (
@@ -17,15 +19,12 @@ export function Rack() {
           <h1>Night Shift, just the fights</h1>
           <p>Pick fights, trim them, save the clips.</p>
         </div>
-        <div className="panel">
-          <OpenTape>
-            <h2>Save clips</h2>
-            <p>From your own recording. Nothing gets uploaded.</p>
-          </OpenTape>
-          <p>
-            Night Shift staff? <a href="#/twitch">Cut from Twitch</a>
-          </p>
-        </div>
+        {/* Only once a recording is open or was dropped here. */}
+        {tape.state !== 'none' && (
+          <div className="panel">
+            <OpenTape />
+          </div>
+        )}
       </section>
 
       {shows.state === 'loading' && <p className="note">Loading the shows.</p>}

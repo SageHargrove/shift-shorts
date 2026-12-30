@@ -12,7 +12,7 @@ Open the show's recording. It reads the game clock and the match number off the 
 
 No recording? If you own the channel or edit for it, sign in under "From Twitch". It finds the games in the broadcast by itself and Twitch cuts the clips, even while the show is still on.
 
-It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" on the front page opens a drawn recording if you don't have one.
+It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" under "Any other match" opens a drawn recording if you don't have one.
 
 You can also just watch. Shows on the front page play from Night Shift's YouTube and jump from pick to pick. Copy link shares your picks.
 
