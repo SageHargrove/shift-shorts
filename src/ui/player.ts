@@ -235,6 +235,9 @@ function twitch(): Promise<TwitchApi> {
   return loadingTwitch
 }
 
+/** How long after a change to full screen a pause is still Twitch's own doing, in milliseconds. */
+const SWITCHING = 4000
+
 /** Where Twitch says the video is, is this old by the time it says so. */
 const OLD = 0.2
 
@@ -250,6 +253,10 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
   first.current = at
   /** For its first second or two it won't be told to play, so it's told again until it does. */
   const asking = useRef(0)
+  /** It was told to play, or someone pressed play on it. */
+  const wanted = useRef(false)
+  /** When the page last went in or out of full screen. */
+  const grown = useRef(-Infinity)
   const begun = useRef(false)
   begun.current = !off && !!video && (begun.current || at !== null)
   const go = begun.current
@@ -275,11 +282,21 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
         on(Player.READY, () => setReady(true))
         on(Player.PLAYING, () => {
           clearTimeout(asking.current)
+          wanted.current = true
           setState('playing')
         })
         on(Player.ENDED, () => setState('ended'))
         // Every jump starts with a pause that is over in a moment.
-        on(Player.PAUSE, () => setTimeout(() => !gone && p.isPaused() && setState('paused'), 600))
+        on(Player.PAUSE, () =>
+          setTimeout(() => {
+            if (gone || !p.isPaused()) return
+            // Twitch stops when it's out of sight for a moment, and that's what going full screen looks like to it.
+            if (wanted.current && Date.now() - grown.current < SWITCHING) {
+              grown.current = -Infinity
+              begin()
+            } else setState('paused')
+          }, 600),
+        )
       },
       (e: Error) => !gone && setError(e.message),
     )
@@ -291,6 +308,11 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
       spot.remove()
     }
   }, [box, video, go])
+  useEffect(() => {
+    const changed = () => (grown.current = Date.now())
+    document.addEventListener('fullscreenchange', changed)
+    return () => document.removeEventListener('fullscreenchange', changed)
+  }, [])
 
   const time = () => {
     const now = player.current?.getCurrentTime() ?? 0
@@ -302,8 +324,9 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
     clearTimeout(settling.current)
     settling.current = window.setTimeout(() => player.current?.seek(second), wait)
   }
-  const begin = (tries = 7) => {
+  function begin(tries = 7) {
     clearTimeout(asking.current)
+    wanted.current = true
     player.current?.play()
     if (tries) asking.current = window.setTimeout(() => begin(tries - 1), tries > 4 ? 800 : 3000)
   }
@@ -320,6 +343,7 @@ export function useTwitch(box: RefObject<HTMLDivElement | null>, video: string, 
     resume: () => begin(),
     pause() {
       clearTimeout(asking.current)
+      wanted.current = false
       player.current?.pause()
       setState('paused')
     },
