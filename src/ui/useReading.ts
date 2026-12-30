@@ -12,6 +12,8 @@ import type { Player } from './player.ts'
 const EVERY = 250
 /** Looks at one spot before trying the next. */
 const LOOKS = 30
+/** After a jump a player can say it's up to 1.7 seconds further while the picture hasn't moved yet. */
+const STILL = 2
 /** How long the video gets to start moving. The first time an ad can come before it. */
 const AD = 45_000
 const JUMP = 8_000
@@ -33,7 +35,7 @@ async function look({ game, at }: Search, player: RefObject<Player>, tab: Watchi
       await new Promise((r) => setTimeout(r, EVERY))
       if (gone()) return null
       const now = player.current.time()
-      if (now < from + 1 || now > from + 60) continue
+      if (now < from + STILL || now > from + 60) continue
       looked++
       const clock = tab.clock(screen)
       if (clock !== null) looks.push({ at: now, clock })

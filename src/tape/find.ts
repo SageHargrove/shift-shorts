@@ -86,9 +86,13 @@ export function startSoFar(game: Pick<Game, 'pauses'>, looks: readonly Pick<Read
   if (looks.length < 6) return null
   const starts = looks.map((l) => l.at - sinceStart(game, l.clock))
   const middle = median(starts)
-  const agree = looks.filter((_, i) => Math.abs(starts[i]! - middle) <= 1)
+  const near = (_: unknown, i: number) => Math.abs(starts[i]! - middle) <= 1
+  const agree = looks.filter(near)
   if (agree.length < Math.max(6, looks.length / 2) || new Set(agree.map((l) => l.clock)).size < 3) return null
-  return Math.round((middle - 0.5) * 10) / 10
+  // The clock shows whole seconds, so looks are from 0 to 1 second late. Halfway between the least and the most late is half
+  // a second, however few there are. The middle one of a few can be anywhere.
+  const late = starts.filter(near)
+  return Math.round(((Math.min(...late) + Math.max(...late)) / 2 - 0.5) * 10) / 10
 }
 
 /** What the clock alone says about a game: where it starts, how long it ran, and when it stood still. */

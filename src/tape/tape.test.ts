@@ -94,6 +94,10 @@ describe('finding the games', () => {
       expect(startSoFar(game, watch(1100, 3))).toBeCloseTo(500, 0)
     })
 
+    test('the same however the looks fall between two seconds of the clock', () => {
+      for (let i = 0; i < 20; i++) expect(Math.abs(startSoFar(game, watch(700 + i / 20, 2.25))! - 500)).toBeLessThan(0.21)
+    })
+
     test('a few wrong readings and the picture from before the jump do no harm', () => {
       const wrong = [{ at: 700, clock: 34 }, { at: 700.25, clock: 34 }, { at: 700.5, clock: 599 }]
       expect(startSoFar(game, [...wrong, ...watch(701, 3)])).toBeCloseTo(500, 0)
