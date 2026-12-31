@@ -23,10 +23,21 @@ export function ConnectFolder() {
   }
   return (
     <p className="watching">
-      {now.looking ? `Looking in ${now.looking.name}, ${Math.round(now.looking.done * 100)}%.` : `Watching the ${now.name} folder.`}{' '}
+      {now.looking ? (
+        `Looking in ${now.looking.name}, ${Math.round(now.looking.done * 100)}%.`
+      ) : (
+        <>
+          Watching <b>{now.name}</b>.
+        </>
+      )}{' '}
       <button className="link" onClick={() => void disconnect()}>
         Disconnect
       </button>
+      {now.unreadable && (
+        <span className="bad" role="alert">
+          {now.unreadable.count === 1 ? "1 recording couldn't be read." : `${now.unreadable.count} recordings couldn't be read.`} {now.unreadable.why}
+        </span>
+      )}
     </p>
   )
 }

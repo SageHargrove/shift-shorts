@@ -1,9 +1,6 @@
 /** The three shapes to choose from, each drawn the way the clip will look. */
 import { useEffect, useRef, useState } from 'react'
 import { blurring, draw, sizeOf, type Shape } from '../tape/shape.ts'
-import type { Recorded } from '../tape/recorded.ts'
-import type { Account } from '../twitch/account.ts'
-import { broadcastAt } from '../twitch/broadcasts.ts'
 
 const SHAPES: { shape: Shape; name: string }[] = [
   { shape: 'wide', name: 'Wide' },
@@ -18,9 +15,10 @@ interface Picture {
 }
 
 interface Props {
-  source: Recorded | Account
-  /** The broadcast, when that's what clips are cut from. */
-  video: string
+  /** The recording. Null when clips are cut from a broadcast. */
+  url: string | null
+  /** The picture Twitch has of the broadcast. Undefined until that's known. */
+  still?: string | null
   /** The second of the recording to show. */
   at: number
   /** The name, when it goes on the video. */
@@ -30,14 +28,13 @@ interface Props {
   disabled: boolean
 }
 
-export function Shapes({ source, video, at, title, value, onPick, disabled }: Props) {
-  const tape = 'file' in source ? source : null
-  const frame = useFrame(tape?.url ?? null, at)
-  const still = useStill(tape ? null : (source as Account), video)
-  const picture = tape ? frame : still
+export function Shapes({ url, still, at, title, value, onPick, disabled }: Props) {
+  const frame = useFrame(url, at)
+  const loaded = useStill(still)
+  const picture = url ? frame : loaded
   return (
     <fieldset className="shapes" disabled={disabled}>
-      <legend>Shape</legend>
+      <legend className="unseen">Shape</legend>
       <div>
         {SHAPES.map(({ shape, name }) => (
           <label key={shape}>
@@ -89,26 +86,23 @@ function useFrame(url: string | null, at: number): Picture | null {
   return picture
 }
 
-/** The picture Twitch has of a broadcast. A page can't look into its player, so it isn't from the clip itself. */
-function useStill(account: Account | null, video: string): Picture | null {
+/** A page can't look into Twitch's player, so this one isn't from the clip itself. */
+function useStill(address: string | null | undefined): Picture | null {
   const [picture, setPicture] = useState<Picture | null>(null)
   useEffect(() => {
-    if (!account) return
+    if (address === undefined) return
+    if (address === null) return setPicture(plain())
     let gone = false
     const image = new Image()
-    const got = (p: Picture) => !gone && setPicture(p)
-    broadcastAt(account, video)
-      .then(async (b) => {
-        if (!b.picture) throw new Error('Not made yet')
-        image.src = b.picture
-        await image.decode()
-        got({ image, width: image.naturalWidth, height: image.naturalHeight })
-      })
-      .catch(() => got(plain()))
+    image.src = address
+    image.decode().then(
+      () => !gone && setPicture({ image, width: image.naturalWidth, height: image.naturalHeight }),
+      () => !gone && setPicture(plain()),
+    )
     return () => {
       gone = true
     }
-  }, [account, video])
+  }, [address])
   return picture
 }
 

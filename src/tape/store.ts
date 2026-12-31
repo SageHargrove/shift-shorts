@@ -6,7 +6,7 @@ let opened: Promise<IDBDatabase> | undefined
 const done = <T>(r: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     r.onsuccess = () => resolve(r.result)
-    r.onerror = () => reject(r.error ?? new Error('This browser keeps nothing.'))
+    r.onerror = () => reject(r.error ?? new Error("This browser can't store anything."))
   })
 
 function open(): Promise<IDBDatabase> {

@@ -131,8 +131,8 @@ async function fetchClip(account: Account, channel: string, id: string, signal: 
 }
 
 export function whyNoClip(e: unknown): string {
-  if (e instanceof TwitchSaid && e.status === 403) return 'Only the channel and its editors can make clips there. Open the recording instead.'
-  if (e instanceof TwitchSaid && e.status === 404) return 'That broadcast is gone from Twitch.'
+  if (e instanceof TwitchSaid && e.status === 403) return 'Only the channel and its editors can save from Twitch. You can still save from a recording.'
+  if (e instanceof TwitchSaid && e.status === 404) return "That broadcast isn't on Twitch anymore. You can still save from a recording."
   return (e as Error).message
 }
 

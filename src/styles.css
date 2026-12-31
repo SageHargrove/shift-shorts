@@ -1343,51 +1343,74 @@ aside {
 .save h2 {
   font-size: 28px;
 }
-.cut-from {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 14px 0 16px;
-  border-block: 1px solid var(--soft);
-}
-.cut-from:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.cut-from h3 {
-  color: var(--dim);
-  font: 600 17px/1 'Barlow', sans-serif;
-}
-.cut-from .drop {
-  flex: 1 1 100%;
-}
-.options {
-  padding-top: 18px;
-}
-.options.many {
+.missing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 28px;
+  justify-items: start;
+  gap: 14px;
 }
-.save:not(:has(.many)) {
+.save:has(.options) {
+  /* How high the pictures of the shapes are. */
+  --high: clamp(56px, 11vh, 104px);
+  /* What has to fit in the window with the picture. */
+  --around: calc(var(--high) + 214px);
+  /* As wide as the picture can get at that height, and the list next to it. */
+  width: min(96vw, max(980px, (94vh - var(--around)) * 16 / 9 + 512px));
+}
+.save:not(:has(.options)) {
   width: min(94vw, 770px);
+}
+/* The clip plays on the left. Everything there is to choose is on the right. */
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 33vw, 440px);
+  gap: 24px;
+}
+.preview {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+.preview .screen {
+  width: min(100%, (94vh - var(--around)) * 16 / 9);
+  max-height: none;
+}
+.preview .under-it {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.preview .reshaped {
+  display: block;
+  height: 100%;
+  margin-inline: auto;
+}
+.playing {
+  display: grid;
+  gap: 8px;
+}
+.reel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reel input {
+  flex: 1;
+  min-width: 0;
 }
 /* Every clip that could be saved, game by game. */
 .bunch {
   position: relative;
   min-width: 0;
-  max-height: min(56vh, 480px);
-  margin: -2px 0 0;
-  padding: 0;
-  border: 0;
+  min-height: 130px;
+  width: 100%;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #587767 transparent;
 }
 .bunch .choice {
   min-height: 36px;
-  padding: 4px 8px 4px 2px;
+  padding: 4px 8px;
   line-height: 1.2;
 }
 .bunch .choice:not(.game, .all) {
@@ -1404,12 +1427,26 @@ aside {
 .bunch .game:not(:first-of-type) {
   margin-top: 8px;
 }
-.bunch .stamp {
+.bunch .stamp,
+.bunch .stamp:hover:not(:disabled) {
   min-width: 48px;
+  min-height: 0;
+  padding: 2px 0;
+  background: none;
+  color: inherit;
   font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
 }
 .bunch .choice:has(:checked) .stamp {
   color: var(--gold);
+}
+.bunch .now {
+  background: #ffffff1c;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.bunch .now .stamp {
+  color: #fff;
 }
 .bunch .long {
   margin-left: auto;
@@ -1417,13 +1454,6 @@ aside {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-/* The time is part of the tick, the title isn't. */
-.bunch .choice > label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
 }
 .bunch .own-title:not([type='range']) {
   flex: 1;
@@ -1441,17 +1471,26 @@ aside {
   color: var(--dim);
 }
 /* All three pictures are as high as each other, so they look the way they do next to each other on a screen. */
-.shapes {
-  --high: min(230px, (100vw - 118px) / 2.92);
-}
 .shapes div {
   display: flex;
-  gap: 12px;
+  justify-content: center;
+  gap: 14px;
 }
 .shapes label {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  color: var(--dim);
   cursor: pointer;
+}
+.shapes label:has(:checked) {
+  color: var(--chalk);
+}
+.shapes input {
+  position: absolute;
+  opacity: 0;
+}
+.shapes label:has(:focus-visible) canvas {
+  outline-color: var(--chalk);
 }
 .shapes canvas {
   display: block;
@@ -1468,19 +1507,29 @@ aside {
   outline: 3px solid var(--gold);
 }
 .shapes span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  text-align: center;
+  line-height: 1.2;
 }
+/* As high as the picture and its shapes. When that's tight the list of clips scrolls, so Save is always there. */
 .choices {
-  display: grid;
-  gap: 16px;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
 }
-.choices fieldset {
+.choices > * {
+  flex: none;
+}
+.choices > .bunch {
+  flex: 0 1 auto;
+}
+.options fieldset {
   border: 0;
-  padding: 3px;
-  margin: -3px;
+  padding: 0;
+  margin: 0;
 }
 .options legend,
 .choices .field label {
@@ -1511,11 +1560,54 @@ aside {
   margin-left: -9px;
   color: var(--chalk);
 }
-.replay {
-  max-width: 100%;
-  max-height: 300px;
-  border-radius: 8px;
-  background: #000;
+/* Clips from Twitch are public, and that can't be missed. */
+.public {
+  padding: 10px 14px;
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+  background: var(--raise);
+  font-size: 15.5px;
+}
+.shelf {
+  min-width: 0;
+}
+.shelf header {
+  margin-bottom: 10px;
+}
+.shelf h3 {
+  overflow: hidden;
+  font: 600 19px/1.2 'Barlow', sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shelf ul {
+  max-height: max(220px, 94vh - 190px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #587767 transparent;
+}
+.shelf li button {
+  display: grid;
+  justify-content: start;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border-top: 1px solid #ffffff0d;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  white-space: normal;
+}
+.shelf li button[aria-pressed='true'] {
+  background: #ffffff1c;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.shelf small {
+  color: var(--dim);
+  font-weight: 400;
 }
 .save .row {
   width: 100%;
@@ -1890,25 +1982,38 @@ aside {
 }
 
 @media (max-width: 1000px) {
-  .options.many {
-    grid-template-columns: minmax(0, 1fr);
+  .options {
+    --high: clamp(56px, min(12vh, (100vw - 118px) / 2.92), 104px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
-  .bunch {
-    max-height: 36vh;
+  .preview {
+    display: contents;
+  }
+  .preview .screen {
+    width: min(100%, 42vh * 16 / 9);
+  }
+  /* The clip stays in sight while you go through the list. */
+  .playing {
+    position: sticky;
+    top: -20px;
+    z-index: 1;
+    margin-inline: -24px;
+    padding: 4px 24px 8px;
+    background: var(--panel);
+  }
+  .choices {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
   }
 }
-@media (max-width: 560px) {
-  .shapes span {
-    justify-content: center;
-    font-size: 15.5px;
-  }
-  .shapes input {
-    position: absolute;
-    opacity: 0;
-  }
-  .shapes label:has(:focus-visible) canvas {
-    outline-color: var(--chalk);
-  }
+/* Recordings in the folder that this browser can't open. */
+.watching .bad {
+  display: block;
+  max-width: 62ch;
+  margin-top: 4px;
 }
 
 /* A fight that Twitch took the sound out of. */

@@ -26,7 +26,7 @@ export function Rack() {
         {/* Only once a recording is open or was dropped here. */}
         {tape.state !== 'none' && (
           <div className="panel">
-            <OpenTape />
+            <OpenTape alone />
           </div>
         )}
       </section>

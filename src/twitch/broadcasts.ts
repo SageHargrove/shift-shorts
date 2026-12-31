@@ -63,7 +63,7 @@ export async function broadcastsOf(account: Account, login: string): Promise<Bro
 
 export async function broadcastAt(account: Account, video: string): Promise<Broadcast> {
   const [found] = await ask<Video>(account, 'videos', { id: video.slice(1) })
-  if (!found) throw new Error('That broadcast is gone from Twitch.')
+  if (!found) throw new Error("That broadcast isn't on Twitch anymore.")
   const [stream] = await ask<{ id: string }>(account, 'streams', { user_id: found.user_id })
   return broadcast(found, stream?.id)
 }

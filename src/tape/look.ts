@@ -8,13 +8,16 @@ import type { Tick } from './begins.ts'
 /** Seconds between two looks. Only whole pictures (keyframes) are used, so it can be a little more. */
 const EVERY = 4
 
+/** Browsers leave HEVC, which OBS often records in, to the graphics card. */
+const NEEDS_CARD = "Chrome can't open HEVC recordings with graphics acceleration off. Turn it on in Chrome's settings under System, or record in H.264."
+
 export const openFile = (file: Blob) => new Input({ formats: [MP4, MATROSKA, QTFF, WEBM, MPEG_TS], source: new BlobSource(file) })
 
 export async function lookThrough(file: File, onProgress: (done: number) => void): Promise<{ looks: Look[]; length: number }> {
   const input = openFile(file)
   const track = await input.getPrimaryVideoTrack().catch(() => null)
   if (!track) throw new Error("That isn't a video this browser can open. MP4 and MKV work best.")
-  if (!(await track.canDecode())) throw new Error("This browser can't read that video. Try Chrome or Edge.")
+  if (!(await track.canDecode())) throw new Error(track.codec === 'hevc' ? NEEDS_CARD : "This browser can't read that video. Try Chrome or Edge.")
   const length = await input.computeDuration()
 
   const packets = new EncodedPacketSink(track)

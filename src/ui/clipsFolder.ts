@@ -10,7 +10,6 @@ export interface Folder extends FileSystemDirectoryHandle {
 declare global {
   interface Window {
     showDirectoryPicker?: (o: { id: string; mode: 'readwrite' }) => Promise<Folder>
-    showOpenFilePicker?: (o: { startIn: Folder; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileSystemFileHandle[]>
   }
 }
 
@@ -30,7 +29,11 @@ const listen = (f: () => void) => {
 }
 export const useClipsFolder = () => useSyncExternalStore(listen, () => now)
 
-const NOT_ALLOWED = "Your browser didn't get the OK to save there. Press Save again and allow it."
+async function allow(folder: Folder): Promise<void> {
+  const how = { mode: 'readwrite' } as const
+  if ((await folder.queryPermission(how)) === 'granted') return
+  if ((await folder.requestPermission(how).catch(() => 'denied')) !== 'granted') throw new Error("Your browser needs permission for that folder. Try again and allow it.")
+}
 
 /** Asks for a folder and keeps it. Null when nothing was picked. Has to be called right from a click. */
 export async function pickFolder(): Promise<Folder | null> {
@@ -49,8 +52,7 @@ export async function folderToSave(): Promise<Folder | null> {
   if (!window.showDirectoryPicker) return null
   const folder = now ?? (await pickFolder())
   if (!folder) throw new Error('Pick a folder to save in.')
-  const how = { mode: 'readwrite' } as const
-  if ((await folder.queryPermission(how)) !== 'granted' && (await folder.requestPermission(how).catch(() => 'denied')) !== 'granted') throw new Error(NOT_ALLOWED)
+  await allow(folder)
   return folder
 }
 
@@ -60,12 +62,14 @@ export async function lostFolder(): Promise<void> {
   await forget(KEPT)
 }
 
-export const canOpen = () => !!window.showOpenFilePicker
-
-/** A page can't open a window of the computer's own. The nearest thing is a "pick a file" window that starts in the folder. */
-export async function fileFrom(folder: Folder): Promise<File | null> {
-  const picked = await window.showOpenFilePicker!({ startIn: folder, types: [{ description: 'Clips', accept: { 'video/mp4': ['.mp4'] } }] }).catch(() => null)
-  return picked?.[0]?.getFile() ?? null
+/** The clips in it, the newest first. Has to be called right from a click. */
+export async function filesIn(folder: Folder): Promise<File[]> {
+  await allow(folder)
+  const files: File[] = []
+  for await (const entry of (folder as unknown as { values(): AsyncIterable<FileSystemHandle> }).values()) {
+    if (entry.kind === 'file' && /\.mp4$/i.test(entry.name)) files.push(await (entry as FileSystemFileHandle).getFile())
+  }
+  return files.sort((a, b) => b.lastModified - a.lastModified)
 }
 
 /** Never writes over a clip that's already there: the second one gets a (2). */

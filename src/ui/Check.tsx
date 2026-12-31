@@ -17,7 +17,7 @@ interface Props {
 export function Check({ game, failed, onRead, onPause, onSay }: Props) {
   const [text, setText] = useState('')
   const said = parseClock(text)
-  const bad = text && said === null ? 'Type it like 7:15.' : said !== null && said > game.length ? 'This game was over by then.' : failed && !text ? 'No game clock found. Type it in.' : ''
+  const bad = text && said === null ? 'Type it like 7:15.' : said !== null && said > game.length ? 'This game ended before that.' : failed && !text ? 'No game clock found. Type it in.' : ''
   return (
     <form
       className="check"
@@ -31,12 +31,12 @@ export function Check({ game, failed, onRead, onPause, onSay }: Props) {
           Sync
         </button>
       )}
-      {canWatch && <p>Your browser asks to share this tab.</p>}
+      {canWatch && <p>Your browser will ask to share this tab.</p>}
       <label htmlFor="clock-says">{canWatch ? 'Or type the game clock' : 'Game clock on the video'}</label>
       <input id="clock-says" value={text} placeholder="7:15" autoComplete="off" onFocus={onPause} onChange={(e) => setText(e.target.value)} aria-describedby="clock-note" />
       <button className={canWatch ? '' : 'main'}>Set</button>
       <p id="clock-note" className={bad ? 'bad' : ''} role={bad ? 'alert' : undefined}>
-        {bad || (canWatch ? '' : 'Once per game.')}
+        {bad || (canWatch ? '' : 'You only do this once per game.')}
       </p>
     </form>
   )

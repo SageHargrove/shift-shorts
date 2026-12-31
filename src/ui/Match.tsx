@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { add, clipsOf, toRanges, within, type Clip } from '../core/clips.ts'
 import { entitle } from '../core/editing.ts'
+import { hasEyes } from '../core/eyes.ts'
 import { isTwitch, startFrom, toLink, type Entry } from '../core/link.ts'
 import { sinceStart } from '../core/game.ts'
 import { isMuted } from '../core/playback.ts'
@@ -90,8 +91,9 @@ export function Match({ show }: { show: Showing }) {
   const names = useMemo(() => (show.unnamed ? swap(typed, entry.names, show.games[0]!.names) : entry.names), [show, typed, entry])
   const shown: Names = spoilers || cut.started || index > 0 || !show.holder ? names : names[0] === show.holder ? [names[0], 'The challenger'] : ['The challenger', names[1]]
   const { reached } = cut
-  /** You asked for spoilers, or have seen how it went. */
-  const known = useCallback((c: Clip) => spoilers || c.to <= reached, [spoilers, reached])
+  /** You asked for spoilers, have seen how it went, or played it yourself. */
+  const yours = !!game && hasEyes(game)
+  const known = useCallback((c: Clip) => spoilers || yours || c.to <= reached, [spoilers, yours, reached])
   /** What a clip is called without a title of its own. */
   const plain = useCallback((c: Clip) => (!game ? '' : known(c) ? outcome(game, c.part, names) : neutral(game, c.part)), [game, names, known])
   const label = useCallback((c: Clip) => c.title || plain(c), [plain])
@@ -106,6 +108,11 @@ export function Match({ show }: { show: Showing }) {
   }
   /** What the save window is open for: every pick, or the one clip with this name. */
   const [saving, setSaving] = useState<{ only: string | null } | null>(null)
+  const save = (only: string | null) => {
+    // The clips play in there.
+    player.pause()
+    setSaving({ only })
+  }
 
   /** Says whether it worked. Either way the clip you were on is up again, in its right place if that's known now. */
   const readClock = async () => {
@@ -187,7 +194,7 @@ export function Match({ show }: { show: Showing }) {
     loaded.state === 'failed'
       ? loaded.why
       : missing
-        ? `There was no game ${show.games.length + 1}.`
+        ? `There's no game ${show.games.length + 1}.`
         : stuck
           ? 'Tap the video to start it.'
           : game
@@ -285,7 +292,7 @@ export function Match({ show }: { show: Showing }) {
           </div>
         </div>
         {!TOUCH && <Loudness ticker={cut.clock} slices={clip?.slices ?? []} volume={Number(sound)} player={player} />}
-        {game && edits && clip && <Trim key={clip.id} {...{ game, edits, onEdit, clip, cut, awake }} otherwise={plain(clip)} onSave={() => setSaving({ only: clip.id })} known={known(clip)} />}
+        {game && edits && clip && <Trim key={clip.id} {...{ game, edits, onEdit, clip, cut, awake }} otherwise={plain(clip)} onSave={() => save(clip.id)} known={known(clip)} />}
       </div>
 
       <aside>
@@ -301,7 +308,7 @@ export function Match({ show }: { show: Showing }) {
           }}
         >
           {entry.video && !unsure && <CopyLink link={link} />}
-          <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => setSaving({ only: null })}>
+          <button className="main" disabled={!clips.some((c) => c.on)} onClick={() => save(null)}>
             <Icon name="save" />
             Save clips
           </button>

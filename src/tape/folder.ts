@@ -31,7 +31,7 @@ export type FolderState =
   | { state: 'none' }
   /** The browser asks again on a new visit, and only after a click. */
   | { state: 'asleep'; name: string }
-  | { state: 'open'; name: string; recordings: Recording[]; looking: { name: string; done: number } | null }
+  | { state: 'open'; name: string; recordings: Recording[]; looking: { name: string; done: number } | null; unreadable: { count: number; why: string } | null }
 
 export const canConnect = 'showDirectoryPicker' in globalThis
 
@@ -93,7 +93,7 @@ export async function disconnect(): Promise<void> {
 
 function start(dir: Dir, getGame: GetGame) {
   folder = dir
-  set({ state: 'open', name: dir.name, recordings: [], looking: null })
+  set({ state: 'open', name: dir.name, recordings: [], looking: null, unreadable: null })
   void watch(dir, getGame, ++turn)
 }
 
@@ -126,10 +126,13 @@ async function watch(dir: Dir, getGame: GetGame, mine: number): Promise<void> {
       const name = nameOf(file)
       const done = before ? before.has(name) : Date.now() - file.lastModified > FRESH
       if (!done || broken.has(name) || held(name)) continue
-      const inside = await look(file, getGame, on).catch(() => null)
-      if (!on()) return
-      if (inside) add({ file, url: URL.createObjectURL(file), ...inside })
-      else broken.add(name)
+      const inside = await look(file, getGame, on).catch((e: Error) => e)
+      if (!on() || now.state !== 'open') return
+      if (!(inside instanceof Error)) add({ file, url: URL.createObjectURL(file), ...inside })
+      else {
+        broken.add(name)
+        set({ ...now, unreadable: { count: broken.size, why: inside.message } })
+      }
     }
     await askAgain(getGame, on)
     before = new Set(files.map(nameOf))

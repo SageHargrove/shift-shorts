@@ -22,19 +22,13 @@ export function useMatches(tape: Tape | null): { rounds: { show: Show; round: Ro
   return { rounds, others: found.filter((m) => !known.has(m)) }
 }
 
-export function OpenTape({ children }: { children?: React.ReactNode }) {
+/** `alone` leaves the folder out, where that is already on the page. */
+export function OpenTape({ children, alone }: { children?: React.ReactNode; alone?: boolean }) {
   const now = useTape()
-  const asleep = useFolder().state === 'asleep'
+  const asleep = useFolder().state === 'asleep' && !alone
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const open = (file: File | undefined) => file && void openTape(file, fetchGame)
-  const [fetching, setFetching] = useState(false)
-  const sample = async () => {
-    setFetching(true)
-    const video = await fetch('./sample.mp4').then((r) => (r.ok ? r.blob() : null), () => null)
-    setFetching(false)
-    if (video) open(new File([video], 'Sample recording.mp4', { type: 'video/mp4' }))
-  }
   const tape = now.state === 'ready' ? now.tape : null
   const { rounds, others } = useMatches(tape)
   const any = !!tape && tape.games.length + tape.unread.length > 0
@@ -64,7 +58,7 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
           {!tape && children}
           {tape && !any && (
             <p>
-              No game clock found in {tape.file.name}. <a href="#/any?hand">Line it up by hand</a>
+              No game clock found in {tape.file.name}. <a href="#/recording?hand">Line it up by hand</a>
             </p>
           )}
           {tape && any && <p>In {tape.file.name}:</p>}
@@ -104,16 +98,8 @@ export function OpenTape({ children }: { children?: React.ReactNode }) {
             <button className={tape || asleep ? '' : 'main'} onClick={() => input.current?.click()}>
               {tape ? 'Open another' : 'Open a recording'}
             </button>
-            {!asleep && <ConnectFolder />}
+            {!asleep && !alone && <ConnectFolder />}
           </div>
-          {!tape && (
-            <p>
-              Don't have one here?{' '}
-              <button className="link" onClick={sample} disabled={fetching}>
-                {fetching ? 'Getting the sample' : 'Try the sample'}
-              </button>
-            </p>
-          )}
         </>
       )}
       <input

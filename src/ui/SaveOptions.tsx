@@ -1,6 +1,7 @@
 /** Which clips to save, in what shape and in how many files. */
 import { useEffect, useRef, useState } from 'react'
 import { clipsOf, secondsOf, within, type Clip } from '../core/clips.ts'
+import { hasEyes } from '../core/eyes.ts'
 import type { Entry } from '../core/link.ts'
 import { isMuted, stretches } from '../core/playback.ts'
 import { clock, long, neutral, outcome } from '../core/story.ts'
@@ -11,14 +12,16 @@ import { whyNot } from '../tape/tape.ts'
 import type { Account } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { cutFrom, whyNoClip } from '../twitch/clip.ts'
-import { canOpen, fileFrom, folderToSave, lostFolder, pickFolder, useClipsFolder } from './clipsFolder.ts'
-import { fetchGame } from './data.ts'
+import { filesIn, folderToSave, lostFolder, pickFolder, useClipsFolder } from './clipsFolder.ts'
+import { fetchGame, useLoad } from './data.ts'
 import { throughEyes } from './eyes.ts'
 import { useKept, useSwitch } from './kept.ts'
 import { onTwitch } from './places.ts'
+import { Preview } from './Preview.tsx'
 import type { Saving } from './Save.tsx'
 import { allInOne, oneEach, saveAll, titleOf, type Job, type Picks } from './saving.ts'
 import { Shapes } from './Shapes.tsx'
+import { Shelf, Watch } from './Shelf.tsx'
 import { keepTitle, savedEdits } from './useEdits.ts'
 
 async function fromTwitch(account: Account, video: string, jobs: Job[], signal: AbortSignal) {
@@ -31,6 +34,7 @@ interface Where {
   start: number
   length: number
   file?: File
+  url?: string
 }
 
 interface Props extends Saving {
@@ -52,13 +56,17 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
   const games = show.bestOf ?? show.games.length
   const single = one || (clips.length === 1 && games === 1)
   const here = whereIs(show.games[index]!)
-  const mine: Picks = { number: index + 1, game, start: here?.start ?? 0, file: here?.file, clips, plain }
+  const mine: Picks = { number: index + 1, game, start: here?.start ?? 0, file: here?.file, url: here?.url, clips, plain }
   const list = useList(show.games, mine, whereIs, tape ? 'your recordings' : 'this broadcast', onTitle)
   const count = list.chosen.reduce((n, p) => n + p.clips.length, 0)
   const quiet = tape ? 0 : list.chosen.reduce((n, p) => n + p.clips.filter((c) => isMuted(p.game, c, p.start, show.games[p.number - 1]!.muted)).length, 0)
   const named = shape !== 'wide' && !together
-  const first = list.chosen[0] ?? mine
-  const look = first.clips[0]!
+  /** The clip that's playing. It's the first one that will be saved until you pick another. */
+  const [on, setOn] = useState<{ number: number; id: string } | null>(null)
+  const from = (on && list.shown.find((p) => p.number === on.number && p.clips.some((c) => c.id === on.id))) || list.chosen[0] || mine
+  const look = from.clips.find((c) => c.id === on?.id) ?? from.clips[0]!
+  const isOn = (number: number, c: Clip) => number === from.number && c.id === look.id
+  const broadcast = useLoad(tape ? null : `${(source as Account).id} ${video}`, () => broadcastAt(source as Account, video))
 
   const [progress, setProgress] = useState<{ at: number; of: number; done: number } | null>(null)
   const [said, setSaid] = useState<{ good: string } | { bad: string } | null>(null)
@@ -66,16 +74,31 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
   useEffect(() => () => stop.current?.abort(), [])
 
   const folder = useClipsFolder()
-  /** A saved clip, to have a look at it. */
-  const [open, setOpen] = useState<string | null>(null)
-  useEffect(() => () => void (open && URL.revokeObjectURL(open)), [open])
+  /** What's in that folder, while it's open here. */
+  const [shelf, setShelf] = useState<File[] | null>(null)
+  const [watching, setWatching] = useState<File | null>(null)
+  async function openShelf() {
+    setSaid(null)
+    try {
+      const files = await filesIn(folder!)
+      setShelf(files)
+      setWatching(files[0] ?? null)
+    } catch (e) {
+      await failed(e)
+    }
+  }
+  /** Says what went wrong with the folder, the recording or Twitch. */
+  async function failed(e: unknown) {
+    const gone = (e as Error).name === 'NotFoundError'
+    if (gone) await lostFolder()
+    setSaid({ bad: gone ? "Can't find that folder. Press Save and pick another one." : tape ? await whyNot(tape.file, e) : whyNoClip(e) })
+  }
 
   const match = { title: show.title, games }
   const jobs = together ? [allInOne(match, list.chosen)] : oneEach(match, list.chosen, print && named)
 
   async function run() {
     setSaid(null)
-    setOpen(null)
     const { signal } = (stop.current = new AbortController())
     try {
       const folder = await folderToSave()
@@ -87,112 +110,123 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
       await saveAll(jobs, pieces, shape, folder, onProgress, signal)
       setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`}${folder ? '' : ' to your downloads'}.` })
     } catch (e) {
-      const gone = (e as Error).name === 'NotFoundError'
-      if (gone) await lostFolder()
-      if (!signal.aborted) setSaid({ bad: gone ? 'That folder is gone. Press Save to pick another one.' : tape ? await whyNot(tape.file, e) : whyNoClip(e) })
+      if (!signal.aborted) await failed(e)
       stop.current.abort()
     }
     setProgress(null)
   }
 
+  const title = print && named ? titleOf(from, look) : ''
+  const channel = broadcast.state === 'ready' ? broadcast.value.name : null
   return (
     <form
-      className={single ? 'options' : 'options many'}
+      className="options"
       onSubmit={(e) => {
         e.preventDefault()
         if (!progress) void run()
       }}
     >
-      {!single && (
-        <fieldset className="bunch" disabled={!!progress}>
-          <legend>Clips</legend>
-          <AllOfThem {...list.all} counted={games > 1} />
-          {Array.from({ length: games }, (_, i) => (
-            <Bunch
-              key={i}
-              number={games > 1 ? i + 1 : null}
-              picks={list.open.has(i) ? list.picksOf(i) : null}
-              why={list.why[i]}
-              silent={tape ? undefined : show.games[i]?.muted}
-              isIn={list.isIn}
-              onClip={list.toggleClip}
-              onTitle={list.entitle}
-              onGame={() => void list.toggleGame(i)}
-            />
-          ))}
-        </fieldset>
-      )}
-      <div className="choices">
-        <Shapes
-          source={source}
-          video={video}
-          at={(stretches(first.game, look, first.start)[0]?.from ?? 0) + (look.to - look.from) / 2}
-          title={print && named ? titleOf(first, look) : ''}
-          value={shape}
-          onPick={setShape}
-          disabled={!!progress}
-        />
-        {single && (
-          <div className="field">
-            <label htmlFor="clip-title">Title</label>
-            <input id="clip-title" value={look.title} placeholder={plain(look)} maxLength={60} onChange={(e) => onTitle(look.id, e.target.value)} disabled={!!progress} />
-          </div>
-        )}
-        {named && (
-          <label className="choice">
-            <input type="checkbox" checked={print} onChange={(e) => setPrint(e.target.checked)} disabled={!!progress} />
-            <span>Title on the video</span>
-          </label>
-        )}
-        {!single && (
-          <div className="seg" role="group" aria-label="Files">
-            <button type="button" aria-pressed={!together} disabled={!!progress} onClick={() => setTogether(false)}>
-              One file each
-            </button>
-            <button type="button" aria-pressed={together} disabled={!!progress} onClick={() => setTogether(true)}>
-              All in one video
-            </button>
-          </div>
-        )}
-        {progress ? (
-          <div className="row">
-            <progress value={(progress.at + progress.done) / progress.of} aria-label="Saving" />
-            <button type="button" onClick={() => stop.current?.abort()}>
-              Stop
-            </button>
-          </div>
+      <div className="preview">
+        {shelf ? (
+          watching ? <Watch file={watching} /> : <div className="screen" />
         ) : (
-          <button className="main" disabled={!count}>
-            {single || together ? 'Save' : `Save ${count} ${count === 1 ? 'clip' : 'clips'}`}
-          </button>
+          <>
+            <Preview url={from.url ?? null} video={video} game={from.game} clip={look} start={from.start} shape={shape} title={title} busy={!!progress} />
+            <Shapes
+              url={from.url ?? null}
+              still={broadcast.state === 'ready' ? broadcast.value.picture : broadcast.state === 'failed' ? null : undefined}
+              at={(stretches(from.game, look, from.start)[0]?.from ?? 0) + (look.to - look.from) / 2}
+              title={title}
+              value={shape}
+              onPick={setShape}
+              disabled={!!progress}
+            />
+          </>
         )}
-        {folder && !progress && (
-          <p className="into">
-            Folder: <b>{folder.name}</b>
-            {canOpen() && (
-              <button type="button" className="link" onClick={async () => setOpen(await fileFrom(folder).then((f) => f && URL.createObjectURL(f)))}>
+      </div>
+      {shelf ? (
+        <Shelf name={folder?.name ?? ''} files={shelf} now={watching} onPick={setWatching} onBack={() => setShelf(null)} />
+      ) : (
+        <div className="choices">
+          {single ? (
+            <div className="field">
+              <label htmlFor="clip-title">Title</label>
+              <input id="clip-title" value={look.title} placeholder={plain(look)} maxLength={60} onChange={(e) => onTitle(look.id, e.target.value)} disabled={!!progress} />
+            </div>
+          ) : (
+            <fieldset className="bunch" disabled={!!progress}>
+              <legend>Clips</legend>
+              <AllOfThem {...list.all} counted={games > 1} />
+              {Array.from({ length: games }, (_, i) => (
+                <Bunch
+                  key={i}
+                  number={games > 1 ? i + 1 : null}
+                  picks={list.open.has(i) ? list.picksOf(i) : null}
+                  why={list.why[i]}
+                  silent={tape ? undefined : show.games[i]?.muted}
+                  isIn={list.isIn}
+                  isOn={isOn}
+                  onLook={(number, c) => setOn({ number, id: c.id })}
+                  onClip={list.toggleClip}
+                  onTitle={list.entitle}
+                  onGame={() => void list.toggleGame(i)}
+                />
+              ))}
+            </fieldset>
+          )}
+          {named && (
+            <label className="choice">
+              <input type="checkbox" checked={print} onChange={(e) => setPrint(e.target.checked)} disabled={!!progress} />
+              <span>Title on the video</span>
+            </label>
+          )}
+          {!single && (
+            <div className="seg" role="group" aria-label="Files">
+              <button type="button" aria-pressed={!together} disabled={!!progress} onClick={() => setTogether(false)}>
+                One file each
+              </button>
+              <button type="button" aria-pressed={together} disabled={!!progress} onClick={() => setTogether(true)}>
+                All in one video
+              </button>
+            </div>
+          )}
+          {!tape && (
+            <p className="public">
+              {count === 1 ? 'This clip' : 'These clips'} will also show up on {channel ? <b>{channel}'s</b> : 'the'} Twitch channel. You can <a href="https://dashboard.twitch.tv/content/clips">delete {count === 1 ? 'it' : 'them'} there</a>.
+            </p>
+          )}
+          {quiet > 0 && !progress && !said && <p className="bad">{count === 1 ? 'Twitch muted part of this clip.' : `Twitch muted part of ${quiet} of these clips.`}</p>}
+          {progress ? (
+            <div className="row">
+              <progress value={(progress.at + progress.done) / progress.of} aria-label="Saving" />
+              <button type="button" onClick={() => stop.current?.abort()}>
+                Stop
+              </button>
+            </div>
+          ) : (
+            <button className="main" disabled={!count}>
+              {single || together ? 'Save' : `Save ${count} ${count === 1 ? 'clip' : 'clips'}`}
+            </button>
+          )}
+          <p role="status">{progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : ''}</p>
+          {said && 'bad' in said && (
+            <p className="bad" role="alert">
+              {said.bad}
+            </p>
+          )}
+          {folder && !progress && (
+            <p className="into">
+              Folder: <b>{folder.name}</b>
+              <button type="button" className="link" onClick={() => void openShelf()}>
                 Open
               </button>
-            )}
-            <button type="button" className="link" onClick={() => void pickFolder()}>
-              Change
-            </button>
-          </p>
-        )}
-        <p role="status">{progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : ''}</p>
-        {quiet > 0 && !progress && !said && <p className="bad">{count === 1 ? 'Twitch muted part of this clip.' : `Twitch muted part of ${quiet} of these clips.`} A recording has the sound.</p>}
-        {!tape && !progress && said && 'good' in said && (
-          <p>
-            <a href="https://dashboard.twitch.tv/content/clips">Your clips on Twitch</a>
-          </p>
-        )}
-        {said && 'bad' in said && (
-          <p className="bad" role="alert">
-            {said.bad}
-          </p>
-        )}
-        {open && <video className="replay" src={open} controls autoPlay ref={(v) => v?.scrollIntoView({ block: 'nearest' })} onLoadedMetadata={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })} />}
-      </div>
+              <button type="button" className="link" onClick={() => void pickFolder()}>
+                Change
+              </button>
+            </p>
+          )}
+        </div>
+      )}
     </form>
   )
 }
@@ -209,14 +243,14 @@ function useList(entries: Entry[], mine: Picks, whereIs: (g: Entry) => Where | n
 
   async function find(i: number): Promise<Picks> {
     const g = entries[i]
-    if (!g) throw new Error(`There was no game ${i + 1}.`)
+    if (!g) throw new Error(`There's no game ${i + 1}.`)
     const place = whereIs(g)
     if (!place) throw new Error(`Game ${i + 1} isn't in ${where}.`)
-    const { start, length, file } = place
+    const { start, length, file, url } = place
     const { entry, game } = throughEyes(g, await fetchGame(g.match))
     const clips = within(game, clipsOf(game, savedEdits(entry, game)), start, length).filter((c) => c.on)
-    if (!clips.length) throw new Error(`Nothing is picked in game ${i + 1}.`)
-    return { number: i + 1, game, start, file, clips, plain: (c) => (spoilers ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
+    if (!clips.length) throw new Error(`No clips picked in game ${i + 1}.`)
+    return { number: i + 1, game, start, file, url, clips, plain: (c) => (spoilers || hasEyes(game) ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
   }
   const shown = [...open].sort((a, b) => a - b).map((i) => picksOf(i))
   const keys = shown.flatMap((p) => p.clips.map((c) => key(p.number, c)))
@@ -224,6 +258,7 @@ function useList(entries: Entry[], mine: Picks, whereIs: (g: Entry) => Where | n
 
   return {
     open,
+    shown,
     why,
     picksOf,
     isIn: (number: number, c: Clip) => !left.has(key(number, c)),
@@ -286,13 +321,16 @@ interface BunchProps {
   why?: string
   silent?: Entry['muted']
   isIn: (number: number, c: Clip) => boolean
+  /** Whether it's the one that's playing. */
+  isOn: (number: number, c: Clip) => boolean
+  onLook: (number: number, c: Clip) => void
   onClip: (number: number, c: Clip) => void
   onTitle: (number: number, c: Clip, title: string) => void
   onGame: () => void
 }
 
 /** One game and its clips. */
-function Bunch({ number, picks, why, silent, isIn, onClip, onTitle, onGame }: BunchProps) {
+function Bunch({ number, picks, why, silent, isIn, isOn, onLook, onClip, onTitle, onGame }: BunchProps) {
   return (
     <>
       {number && (
@@ -308,12 +346,12 @@ function Bunch({ number, picks, why, silent, isIn, onClip, onTitle, onGame }: Bu
       )}
       {why && !picks && <p role="status">{why}</p>}
       {picks?.clips.map((c) => (
-        <div key={c.id} className="choice">
-          <label>
-            <input type="checkbox" checked={isIn(picks.number, c)} onChange={() => onClip(picks.number, c)} />
-            <span className="stamp">{clock(c.from)}</span>
-          </label>
-          <input className="own-title" value={c.title} placeholder={picks.plain(c)} maxLength={60} aria-label={`Title for ${clock(c.from)}`} onChange={(e) => onTitle(picks.number, c, e.target.value)} />
+        <div key={c.id} className={isOn(picks.number, c) ? 'choice now' : 'choice'} onClick={(e) => (e.target as HTMLElement).matches('[type=checkbox]') || onLook(picks.number, c)}>
+          <input type="checkbox" checked={isIn(picks.number, c)} onChange={() => onClip(picks.number, c)} aria-label={`Save ${clock(c.from)}`} />
+          <button type="button" className="stamp" aria-pressed={isOn(picks.number, c)} aria-label={`Play ${clock(c.from)}`}>
+            {clock(c.from)}
+          </button>
+          <input className="own-title" value={c.title} placeholder={picks.plain(c)} maxLength={60} aria-label={`Title for ${clock(c.from)}`} onFocus={() => onLook(picks.number, c)} onChange={(e) => onTitle(picks.number, c, e.target.value)} />
           {isMuted(picks.game, c, picks.start, silent) && <small className="muted">Muted</small>}
           <span className="long">{long(Math.round(secondsOf(c)))}</span>
         </div>

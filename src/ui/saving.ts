@@ -21,6 +21,8 @@ export interface Picks {
   plain: (c: Clip) => string
   /** The file it's in. Every game of a match can be in one of its own. */
   file?: File
+  /** An address the page can play that file from. */
+  url?: string
 }
 export const titleOf = (p: Picks, c: Clip): string => c.title.trim() || p.plain(c)
 

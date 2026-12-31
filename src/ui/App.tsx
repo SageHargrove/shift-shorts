@@ -14,6 +14,7 @@ import { Icon } from './Icon.tsx'
 import { Match, type Showing } from './Match.tsx'
 import { useMatches } from './OpenTape.tsx'
 import { Rack } from './Rack.tsx'
+import { Recording } from './Recording.tsx'
 import { TOUCH } from './touch.ts'
 import { Twitch } from './Twitch.tsx'
 
@@ -60,11 +61,11 @@ export function App() {
         <a className="mark" href="#/">
           Short Shifts
         </a>
-        <a href="#/any" aria-current={hash.startsWith('#/any') ? 'page' : undefined}>
-          Any other match
+        <a href="#/recording" aria-current={hash.startsWith('#/recording') ? 'page' : undefined}>
+          From a recording
         </a>
-        <a href="#/twitch" aria-current={hash.startsWith('#/twitch') ? 'page' : undefined}>
-          From Twitch
+        <a href="#/any" aria-current={/^#\/(any|twitch)/.test(hash) ? 'page' : undefined}>
+          Any other match
         </a>
         <TapeName />
         {!TOUCH && /^#\/(shift|watch|tape|recorded|twitch\/v\d+\/\d)/.test(hash) && <Hotkeys />}
@@ -88,7 +89,7 @@ function Back({ hash }: { hash: string }) {
   const isMatch = !!match || /^#\/(shift|watch|tape|recorded)/.test(hash)
   if (!isMatch) list = hash
   if (/^#?\/?$/.test(hash)) return null
-  const up = isMatch ? (list ?? (match ? `#/twitch${broadcast}` : '#/')) : broadcast ? '#/twitch' : '#/'
+  const up = isMatch ? (list ?? (match ? `#/twitch${broadcast}` : '#/')) : broadcast ? '#/twitch' : hash.startsWith('#/twitch') ? '#/any' : '#/'
   return (
     <a className="back" href={up}>
       <Icon name="back" />
@@ -103,7 +104,7 @@ function TapeName() {
   if (now.state === 'none') return null
   const name = now.state === 'ready' ? now.tape.file.name : now.name
   return (
-    <a className="tape" href="#/any">
+    <a className="tape" href="#/recording">
       {now.state === 'reading' ? `Reading ${name}, ${Math.round(now.done * 100)}%` : now.state === 'failed' ? `Couldn't open ${name}` : name}
     </a>
   )
@@ -113,7 +114,8 @@ function Page({ hash }: { hash: string }) {
   const [, page, a, b] = /^#\/(\w+)(?:\/([\w-]+)\/([\w-]+))?/.exec(hash) ?? []
   const link = useMemo(() => (page === 'watch' ? fromLink(hash) : null), [page, hash])
   if (page === 'shift' && a && b) return <FromShift show={a} round={b} key={`${a}/${b}`} />
-  if (page === 'any') return <Any hash={hash} />
+  if (page === 'recording') return <Recording hash={hash} />
+  if (page === 'any') return <Any />
   if (page === 'twitch') return <Twitch hash={hash} />
   if (page === 'tape') return <FromTape />
   if (page === 'recorded') return <FromFolder match={Number(hash.split('/')[2])} key={hash} />
@@ -177,7 +179,7 @@ function FromTape() {
     if (me) itsMe(me)
   })
   if (!tape || !others.length) {
-    return <Lost what="The recording isn't open anymore." to="#/any" then="Open it again" />
+    return <Lost what="The recording isn't open anymore." to="#/recording" then="Open it again" />
   }
   const games = tape.games.filter((g) => others.includes(g.match)).map((g) => ({ ...g, video: '', names: SIDE_NAMES }))
   return <Match key={others.join()} show={{ title: tape.file.name.replace(/\.\w+$/, ''), games, unnamed: true }} />

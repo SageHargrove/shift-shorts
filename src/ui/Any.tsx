@@ -1,45 +1,37 @@
-/** A match that isn't on the rack: from a recording, or from a video online with one look at the clock. */
+/** A match that isn't on the front page: from any Twitch channel, or from a link with one look at the clock. */
 import { useMemo, useRef, useState } from 'react'
 import { sinceStart } from '../core/game.ts'
 import { parseClock, startFrom, toLink, videoId, SIDE_NAMES, type Entry } from '../core/link.ts'
 import { clock } from '../core/story.ts'
 import { canWatch } from '../tape/screen.ts'
-import { placeGame, useTape } from '../tape/tape.ts'
+import { placeGame } from '../tape/tape.ts'
 import { Readbar } from './Check.tsx'
 import { useGame } from './data.ts'
-import { OpenTape } from './OpenTape.tsx'
 import { useFile, useOnline } from './player.ts'
 import { useReading } from './useReading.ts'
 
-export function Any({ hash }: { hash: string }) {
-  const tape = useTape()
-  const byHand = /[?&](hand|match=(\d*))/.exec(hash)
-  const file = byHand && tape.state === 'ready' ? tape.tape.url : null
+export function Any() {
   return (
     <main className="any">
       <h1>Any other match</h1>
-      {file ? (
-        <LineUp file={file} match={byHand?.[2] ?? ''} />
-      ) : (
-        <>
-          <section>
-            <h2>From a recording</h2>
-            <OpenTape>
-              <p>Nothing gets uploaded.</p>
-            </OpenTape>
-          </section>
-          <section>
-            <h2>From YouTube or Twitch</h2>
-            <LineUp file={null} match="" />
-          </section>
-        </>
-      )}
+      <section>
+        <h2>From a Twitch channel</h2>
+        <p>
+          <a className="button main" href="#/twitch">
+            Pick a broadcast
+          </a>
+        </p>
+      </section>
+      <section>
+        <h2>From a YouTube or Twitch link</h2>
+        <LineUp file={null} match="" />
+      </section>
     </main>
   )
 }
 
 /** Which second of the video the game starts at, worked out from one look at the clock. */
-function LineUp({ file, match: known }: { file: string | null; match: string }) {
+export function LineUp({ file, match: known }: { file: string | null; match: string }) {
   const [address, setAddress] = useState('')
   const [number, setNumber] = useState(known)
   const [left, setLeft] = useState('')
@@ -148,7 +140,7 @@ function LineUp({ file, match: known }: { file: string | null; match: string }) 
               value={reading}
               onChange={setReading}
               placeholder="7:15"
-              bad={reading && onScreen === null ? 'Type it like 7:15.' : game && onScreen !== null && onScreen > game.length ? 'This match was over by then. Check the match number.' : ''}
+              bad={reading && onScreen === null ? 'Type it like 7:15.' : game && onScreen !== null && onScreen > game.length ? 'The match ended before that. Check the match number.' : ''}
             />
           )}
           {game && start !== null && test != null && (

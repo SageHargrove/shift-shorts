@@ -29,8 +29,8 @@ export function Twitch({ hash }: { hash: string }) {
   if (who.state === 'out') {
     return (
       <main className="broadcasts">
-        <h1>Cut from Twitch</h1>
-        <p>Works live. Only for the channel and its editors.</p>
+        <h1>From Twitch</h1>
+        <p>Sign in as the channel or one of its editors.</p>
         <SignIn why={who.why} />
       </main>
     )

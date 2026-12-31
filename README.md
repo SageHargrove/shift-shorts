@@ -14,9 +14,9 @@ Under the video you can split a clip, cut parts out, merge them again, make a pa
 
 Better still, press "Connect recordings folder" and pick the one OBS records into. From then on new recordings are found by themselves, a minute after they're done, and every game that's in one plays and gets cut from it. A match can be spread over several files. Nothing gets uploaded, and the browser only gets to read that one folder.
 
-No recording? If you own the channel or edit for it, sign in with Twitch. New shows then turn up on the front page by themselves, even while they're still on, and Twitch cuts the clips. "From Twitch" does the same for any other channel.
+No recording? If you own the channel or edit for it, sign in with Twitch. New shows then turn up on the front page by themselves, even while they're still on, and Twitch cuts the clips. "Any other match" does the same for any other channel.
 
-It all runs in the browser. Nothing gets uploaded and there's nothing to install. "Try the sample" under "Any other match" opens a drawn recording if you don't have one.
+It all runs in the browser. Nothing gets uploaded and there's nothing to install.
 
 You can also just watch. The front page plays shows from Night Shift's YouTube and jumps from pick to pick. Copy link shares your picks. If you're signed in with Twitch you see the Twitch broadcast instead, since that's what your clips are cut from.
 
@@ -70,7 +70,7 @@ To add a show, put its videos and start times in `tools/shows.json` and run `npm
 
 ## Notes
 
-- Saving needs Chrome or Edge.
+- Saving needs Chrome or Edge. For recordings in HEVC, graphics acceleration has to be on in the browser's settings.
 - It can't open a recording OBS is still writing. Turn on Automatic File Splitting in OBS and set a key for "Split Recording File". Then you can open game 1 while game 2 is on.
 - The fights come from the public match record. For private games that's usually out 2 to 10 minutes after the end. Until then you can cut by hand, and the fights fill in by themselves.
 - Match records: [deadlock-api.com](https://deadlock-api.com). Video: [Mediabunny](https://mediabunny.dev) (MPL-2.0). Older match numbers: [dlns-stats](https://github.com/Jonesyboy07/dlns-stats-site) and [aleon143's list](https://github.com/aleon143/deadlock-night-shift) (both MIT).

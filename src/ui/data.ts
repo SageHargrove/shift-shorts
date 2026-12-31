@@ -81,7 +81,7 @@ export function fetchGame(match: number, guess = false): Promise<Game> {
         throw new Error(
           /^(400|404|429)$/.test(e.message)
             ? `There's no public record of match ${match} yet. Check the number, or try again in a few minutes.`
-            : 'The match service did not answer. Try again in a minute.',
+            : "The match data site isn't answering. Try again in a minute.",
         )
       })
     games.set(match, g)
@@ -108,7 +108,7 @@ export async function gamesDuring(from: number, to: number): Promise<Played[]> {
   })
   const found = await json<Listed[]>(`https://api.deadlock-api.com/v1/matches/metadata?${q}`).catch((e: Error) => {
     if (e.message === '404') return []
-    throw new Error('The match service did not answer. Try again in a minute.')
+    throw new Error("The match data site isn't answering. Try again in a minute.")
   })
   return found
     .map((m) => named(m, teamOf))
@@ -126,7 +126,7 @@ export interface Person {
 
 const orNone = <T,>(e: Error): T[] => {
   if (e.message === '404') return []
-  throw new Error('The match service did not answer. Try again in a minute.')
+  throw new Error("The match data site isn't answering. Try again in a minute.")
 }
 
 /** What one person played between two moments. */

@@ -59,15 +59,16 @@ export function draw(ctx: Ctx, picture: CanvasImageSource, width: number, height
   const tall = Math.round((height * W) / board.width)
   const top = Math.round(H * 0.23)
   ctx.drawImage(picture, board.x, 0, board.width, height, 0, top, W, tall)
-  if (title) write(ctx, title, top - 90)
+  if (title) write(ctx, title, top - (90 * W) / 1080)
 }
 
 /** A line of big print with a dark edge, small enough to fit. */
 function write(ctx: Ctx, text: string, middle: number): void {
-  const room = ctx.canvas.width - 100
-  let size = 110
+  const unit = ctx.canvas.width / 1080
+  const room = 980 * unit
+  let size = 110 * unit
   do ctx.font = `700 ${size}px 'Barlow Condensed', sans-serif`
-  while (ctx.measureText(text).width > room && (size -= 4) > 40)
+  while (ctx.measureText(text).width > room && (size -= 4 * unit) > 40 * unit)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'

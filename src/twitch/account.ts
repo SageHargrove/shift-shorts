@@ -96,7 +96,7 @@ async function check(): Promise<void> {
     const { user_id, login } = (await r.json()) as { user_id: string; login: string }
     set({ state: 'in', account: { pass, id: user_id, login } })
   } catch {
-    if (now.state === 'checking') set({ state: 'out', why: 'Twitch did not answer. Try again in a minute.' })
+    if (now.state === 'checking') set({ state: 'out', why: "Twitch isn't answering. Try again in a minute." })
   }
 }
 
@@ -113,7 +113,7 @@ export async function ask<T>(account: Account, path: string, q: Record<string, s
 export class TwitchSaid extends Error {
   readonly status: number
   constructor(status: number, message: string) {
-    super(status === 401 ? 'Sign in to Twitch again.' : `Twitch said no: ${message || status}`)
+    super(status === 401 ? 'Sign in to Twitch again.' : `Twitch error: ${message || status}`)
     this.status = status
   }
 }

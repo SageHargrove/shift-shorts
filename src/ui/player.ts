@@ -92,7 +92,7 @@ function api(): Promise<YTApi> {
     s.src = 'https://www.youtube.com/iframe_api'
     s.onerror = () => {
       loading = undefined
-      reject(new Error('YouTube did not load.'))
+      reject(new Error("YouTube didn't load."))
     }
     document.head.append(s)
   })
@@ -228,7 +228,7 @@ function twitch(): Promise<TwitchApi> {
     s.onload = () => resolve(window.Twitch!)
     s.onerror = () => {
       loadingTwitch = undefined
-      reject(new Error('Twitch did not load.'))
+      reject(new Error("Twitch didn't load."))
     }
     document.head.append(s)
   })
