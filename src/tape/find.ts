@@ -64,13 +64,59 @@ export function group(looks: Look[]): Read[][] {
   return games.map((g) => g.looks).filter((g) => g.at(-1)!.clock - g[0]!.clock >= 120)
 }
 
+/** The clock of a public game runs on for some seconds after the record says it's over. In a show it stops with it. */
+const runsOn = (game: Game) => (game.lobby ? 2 : 15)
+
+/** Shopping between two rounds of Street Brawl, in seconds. It took 45 to 58. */
+const SHOP = [30, 80] as const
+
+/**
+ * Where a game of Street Brawl starts. Its clock starts again with every round, and the record only says how long each one
+ * was. So this looks for clocks that started that far apart. The last round ends with the game, and that says where the
+ * game is. `near` is a second in the recording when one of its rounds was on.
+ */
+export function startOfRounds(game: Pick<Game, 'length'> & { rounds: number[] }, looks: readonly Look[], near: number): number | null {
+  // Every second at which a clock started. During the shopping it counts down, so there's no steady one.
+  const zeros: { at: number; from: number; to: number; lags: number[] }[] = []
+  for (const { at, clock } of looks) {
+    if (clock === null) continue
+    const last = zeros.at(-1)
+    if (last && Math.abs(at - clock - last.at) <= 2) {
+      last.lags.push(at - clock)
+      last.at = median(last.lags)
+      last.to = at
+    } else zeros.push({ at: at - clock, from: at, to: at, lags: [at - clock] })
+  }
+  const steady = zeros.filter((z) => z.lags.length >= 4)
+  const last = game.rounds.at(-1)!
+  let best: { rounds: number; start: number } | null = null
+  for (const end of steady) {
+    const chain = [end]
+    for (let r = game.rounds.length - 2; r >= 0; r--) {
+      const before = steady.find((z) => {
+        const shop = chain[0]!.at - z.at - game.rounds[r]!
+        return shop >= SHOP[0] && shop <= SHOP[1]
+      })
+      if (!before) break
+      chain.unshift(before)
+    }
+    const start = end.at - (game.length - last)
+    const isIt = chain.some((z) => near >= z.from - 5 && near <= z.to + 5)
+    // Every clock that started during the game has to be one of its rounds. Otherwise this is an earlier round, or another game.
+    const fits = steady.every((z) => chain.includes(z) || z.at < start || z.at > start + game.length)
+    if (isIt && fits && chain.length > Math.max(1, best?.rounds ?? 0)) best = { rounds: chain.length, start: start - 0.5 }
+  }
+  return best && Math.round(best.start * 100) / 100
+}
+
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
 
 /** Where in the recording this game starts, if the looks really are of this game. Null when they don't agree. */
 export function startOf(game: Game, looks: Read[], end: number): number | null {
+  if (game.rounds) return null
   const left = game.length - Math.max(...looks.map((l) => l.clock))
   // Over before the clock got there, or still going long after the clock was gone.
-  if (left < -2 || (left > 120 && end - looks.at(-1)!.at > 30)) return null
+  if (left < -runsOn(game) || (left > 120 && end - looks.at(-1)!.at > 30)) return null
   const starts = looks.map((l) => l.at - sinceStart(game, l.clock))
   const middle = median(starts)
   if (starts.filter((s) => Math.abs(s - middle) <= 3).length < starts.length * 0.8) return null
@@ -121,6 +167,13 @@ export async function findGames(looks: Look[], getGame: GetGame): Promise<{ foun
     const step = Math.max(1, game.length / 80)
     const some = Array.from({ length: Math.min(80, game.length) }, (_, i) => game[Math.floor(i * step)]!.number)
     const guesses = readNumber(some)
+    const brawl = guesses[0] ? await getGame(guesses[0], true).catch(() => null) : null
+    if (brawl?.rounds) {
+      // Only its last round says where it is. A recording that stopped before that can't be cut.
+      const start = found.some((f) => f.match === brawl.id) ? null : startOfRounds({ length: brawl.length, rounds: brawl.rounds }, looks, game[Math.floor(game.length / 2)]!.at)
+      if (start !== null) found.push({ match: brawl.id, start })
+      continue
+    }
     let maybe: Found | null = null
     for (const match of guesses) {
       const record = await getGame(match, true).catch(() => null)

@@ -2,8 +2,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { pickAll, pickBest, pickNone, secondsOf, type Clip, type Edits } from '../core/clips.ts'
 import { bySize } from '../core/cut.ts'
+import { hasEyes } from '../core/eyes.ts'
 import { isBare, type Game } from '../core/game.ts'
 import { clock, long, wonBy, type Names } from '../core/story.ts'
+import { pickHero } from './eyes.ts'
 import { useSwitch } from './kept.ts'
 import type { Showing } from './Match.tsx'
 
@@ -95,6 +97,20 @@ export function Fights({ show, index, onGame, names, onNames, game, edits, onEdi
           </div>
         ))}
       </dl>
+
+      {game && hasEyes(game) && (
+        <label className="hero-pick">
+          <span>Your hero</span>
+          <select value={game.eyes ?? ''} onChange={(e) => pickHero(game, Number(e.target.value) || null)}>
+            <option value="">All fights</option>
+            {game.players.map((p) => (
+              <option key={p.slot} value={p.slot}>
+                {p.hero}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="picks">
         <div className="seg quick" role="group" aria-label="Pick for me">

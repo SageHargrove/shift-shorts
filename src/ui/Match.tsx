@@ -10,6 +10,7 @@ import { useRecorded } from '../tape/recorded.ts'
 import { Bar } from './Bar.tsx'
 import { Check, Readbar } from './Check.tsx'
 import { fetchGame, useGame, type Region } from './data.ts'
+import { throughEyes, useEyes } from './eyes.ts'
 import { Fights } from './Fights.tsx'
 import { Icon } from './Icon.tsx'
 import { kept, markSeen, useKept, useSwitch } from './kept.ts'
@@ -39,9 +40,9 @@ export interface Showing {
 
 export function Match({ show }: { show: Showing }) {
   const [index, setIndex] = useState(0)
-  const entry = show.games[index]!
-  const loaded = useGame(entry.match)
-  const game = loaded.state === 'ready' ? loaded.value : null
+  const loaded = useGame(show.games[index]!.match)
+  const whole = loaded.state === 'ready' ? loaded.value : null
+  const { entry, game } = useEyes(show.games[index]!, whole)
 
   const recorded = useRecorded(entry.match)
   const file = recorded?.url ?? null
@@ -196,8 +197,8 @@ export function Match({ show }: { show: Showing }) {
   const link = async () => {
     const games = await Promise.all(
       show.games.map(async (g) => {
-        const record = await fetchGame(g.match)
-        return { ...g, ...(isTwitch(g.video) && onTwitch(g)), ...g.lasting, clips: toRanges(clipsOf(record, savedEdits(g, record))) }
+        const { entry, game } = throughEyes(g, await fetchGame(g.match))
+        return { ...g, ...(isTwitch(g.video) && onTwitch(g)), ...g.lasting, clips: toRanges(clipsOf(game, savedEdits(entry, game))) }
       }),
     )
     return `${location.origin}${location.pathname}#${toLink(games, show.title)}`

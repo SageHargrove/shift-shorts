@@ -46,8 +46,8 @@ const FRESH = 30_000
 const EVERY = 10_000
 
 const FOLDER = 'folder'
-/** What was found in a file is kept under this. The 2 goes up when the reader gets better, so every file is looked at again. */
-const nameOf = (f: File) => `in 2 ${f.name} ${f.size} ${f.lastModified}`
+/** What was found in a file is kept under this. The 3 goes up when the reader gets better, so every file is looked at again. */
+const nameOf = (f: File) => `in 3 ${f.name} ${f.size} ${f.lastModified}`
 
 let now: FolderState = { state: 'none' }
 let folder: Dir | null = null

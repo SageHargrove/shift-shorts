@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { inAll } from '../core/eyes.ts'
 import { fromLink, SIDE_NAMES } from '../core/link.ts'
 import { wake } from '../tape/folder.ts'
 import { openTape, useTape } from '../tape/tape.ts'
@@ -6,6 +7,7 @@ import { useAccount } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { Any } from './Any.tsx'
 import { fetchGame, useLoad, useShows } from './data.ts'
+import { itsMe } from './eyes.ts'
 import { FromFolder } from './Folder.tsx'
 import { Hotkeys } from './Hotkeys.tsx'
 import { Icon } from './Icon.tsx'
@@ -169,6 +171,11 @@ function FromTape() {
   const now = useTape()
   const tape = now.state === 'ready' ? now.tape : null
   const { others } = useMatches(tape)
+  const known = others.filter((m) => m > 0)
+  useLoad(known.length ? known.join() : null, async () => {
+    const me = inAll(await Promise.all(known.map((m) => fetchGame(m))))
+    if (me) itsMe(me)
+  })
   if (!tape || !others.length) {
     return <Lost what="The recording isn't open anymore." to="#/any" then="Open it again" />
   }

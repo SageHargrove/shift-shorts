@@ -70,11 +70,16 @@ export interface HistoryLine {
   player_team: number
   /** The side that won. */
   match_result: number
+  game_mode?: number
 }
+
+/** Street Brawl. Its clock starts again every round, so a game can't be lined up with a broadcast. */
+const BRAWL = 4
 
 /** The games he played between two moments, oldest first. */
 export function ownDuring(lines: readonly HistoryLine[], from: number, to: number): Own[] {
   return lines
+    .filter((m) => m.game_mode !== BRAWL)
     .map((m) => ({
       match: m.match_id,
       played: m.start_time,

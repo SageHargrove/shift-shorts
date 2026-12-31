@@ -202,7 +202,7 @@ function OneMatch({ account, video, match }: { account: Account; video: string; 
     return typed.state === 'ready' ? [{ match, names: SIDE_NAMES, ...place(match, typed.value.played, UNTIL_CLOCK[typed.value.lobby ? 'lobby' : 'public']) }] : []
   }, [held, listed, typed, match, video, shows])
   const elsewhere = held && typed.state === 'ready' && !ranDuring(typed.value, held.broadcast.began, held.broadcast.began + held.broadcast.length)
-  const problem = why || (typed.state === 'failed' && typed.why) || (elsewhere && "That match isn't in this broadcast.")
+  const problem = why || (typed.state === 'failed' && typed.why) || (elsewhere && "That match isn't in this broadcast.") || (typed.state === 'ready' && typed.value.rounds && 'Street Brawl only works from a recording.')
   if (problem || !games.length) {
     return (
       <main className="lost">

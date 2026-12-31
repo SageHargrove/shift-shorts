@@ -1,10 +1,12 @@
 /** The recordings folder: connecting it, and the games in it that aren't on the front page yet. */
 import { useMemo } from 'react'
+import { inAll } from '../core/eyes.ts'
 import { inMatches, type Played } from '../core/found.ts'
 import { SIDE_NAMES } from '../core/link.ts'
 import { long } from '../core/story.ts'
 import { canConnect, connect, disconnect, useFolder, wake, type FolderState } from '../tape/folder.ts'
 import { fetchGame, gamesDuring, useLoad, useShows } from './data.ts'
+import { itsMe } from './eyes.ts'
 import { Match } from './Match.tsx'
 
 /** A button until there's a folder, then what's going on in it. */
@@ -37,6 +39,8 @@ function useNew(folder: FolderState): Played[][] | null {
   const others = [...new Set(found)].filter((m) => m > 0 && !listed.has(m)).sort((a, b) => a - b)
   const loaded = useLoad(shows.state !== 'loading' && others.length ? others.join() : null, async () => {
     const games = await Promise.all(others.map((m) => fetchGame(m)))
+    const me = inAll(games)
+    if (me) itsMe(me)
     const begun = games.map((g) => g.played)
     // The names are only nice to have.
     const known = await gamesDuring(Math.min(...begun) - 60, Math.max(...begun) + 60).catch(() => [])

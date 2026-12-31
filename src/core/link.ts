@@ -26,6 +26,8 @@ export interface Entry extends Place {
   muted?: Span[]
   /** `start` is only a guess that can be some seconds off. */
   about?: true
+  /** The slot of the player whose screen it is. */
+  eyes?: number
 }
 
 const TWITCH = /^v\d{6,12}$/

@@ -4,7 +4,7 @@ import { moments } from '../core/cut.ts'
 import { clockAt, isBare, readGame, sinceStart, type Game, type MatchRecord } from '../core/game.ts'
 import { CLOCK, FACES, NUMBER, readClock, readNumber } from './clock.ts'
 import { around, shrink, type Plane, type Spot } from './corner.ts'
-import { byClock, findGames, group, startOf, startSoFar, type Look } from './find.ts'
+import { type Look, byClock, findGames, group, startOf, startOfRounds, startSoFar } from './find.ts'
 import { bitrateOf, sizeOf } from './shape.ts'
 
 const json = <T>(path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T
@@ -188,5 +188,34 @@ describe("the clock on a player's own screen", () => {
   test.each(own)('says $says', ({ says, pixels: p }) => {
     const plane: Plane = { data: Uint8Array.from(p, (c) => (c.charCodeAt(0) - 65) * 16 + 8), offset: 0, stride: 96, x: 912, y: 12, width: 96, height: 32 }
     expect(readClock(shrink(plane, spot, { x: size, y: size }))).toBe(says)
+  })
+})
+
+describe('games outside of a show', () => {
+  const none = new Float32Array()
+  /** The clock every four seconds, from the second it said 0:00 to `for_` seconds later. */
+  const steady = (at: number, for_: number) => Array.from({ length: Math.floor(for_ / 4) }, (_, i) => ({ at: at + 0.5 + i * 4, clock: i * 4, number: none }))
+  /** The shopping before a round, when it counts down. */
+  const shop = (at: number) => Array.from({ length: 9 }, (_, i) => ({ at: at + i * 4, clock: 40 - i * 4, number: none }))
+  // Match 147205362, timed on a real recording: its first round began at 118 and the game itself at 82.
+  const rounds = [123, 71, 195, 77, 246]
+  const zeros = [118, 286, 408, 661, 790]
+  const looks = zeros.flatMap((z, i) => [...shop(z - 40), ...steady(z, rounds[i]! - 6)])
+
+  test('Street Brawl is lined up by its rounds', () => {
+    for (const near of [500, 900]) expect(startOfRounds({ length: 954, rounds }, looks, near)).toBeCloseTo(82, 0)
+  })
+  test('also when the recording began in the middle', () => expect(startOfRounds({ length: 954, rounds }, looks.filter((l) => l.at > 620), 900)).toBeCloseTo(82, 0))
+  test('but not without its last round, or in another game', () => {
+    expect(startOfRounds({ length: 954, rounds }, looks.filter((l) => l.at < 600), 500)).toBeNull()
+    expect(startOfRounds({ length: 900, rounds: [90, 160, 60, 140] }, looks, 500)).toBeNull()
+  })
+  test('its rounds are never taken for the whole game', () => expect(startOf({ rounds, length: 250, pauses: [] } as unknown as Game, steady(0, 246), 300)).toBeNull())
+
+  test('the clock of a public game runs on after the end, the one of a show stops', () => {
+    const over = steady(20, 1012)
+    const game = { length: 1000, pauses: [] } as unknown as Game
+    expect(startOf(game, over, 1040)).toBeCloseTo(20, 0)
+    expect(startOf({ ...game, lobby: true }, over, 1040)).toBeNull()
   })
 })

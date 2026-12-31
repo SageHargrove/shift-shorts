@@ -60,13 +60,15 @@ function kill(game: Game, d: Death): string {
   return hero(d.by) ? `${hero(d.by)} killed ${hero(d.who)}` : `${hero(d.who)} died`
 }
 
+const isFirst = (game: Game, d: Death | undefined) => d === (game.opener ?? game.deaths[0])
+
 /** What a clip is, without saying who came out ahead. */
 export function neutral(game: Game, p: Part): string {
   const n = p.deaths.length
   const facts = [
     ...(p.end ? ['The end'] : []),
-    ...(n && p.deaths[0] === game.deaths[0] ? ['First blood'] : []),
-    ...(n && !(n === 1 && p.deaths[0] === game.deaths[0]) ? [count(n, 'kill')] : []),
+    ...(n && isFirst(game, p.deaths[0]) ? ['First blood'] : []),
+    ...(n && !(n === 1 && isFirst(game, p.deaths[0])) ? [count(n, 'kill')] : []),
     ...(p.bosses.length ? ['mid boss'] : []),
   ]
   const text = facts.join(', ') || 'Clip'
@@ -88,7 +90,7 @@ export function outcome(game: Game, p: Part, names: Names): string {
 
   const facts: string[] = []
   if (p.end) facts.push(`${names[game.winner]} won${fight && a !== b && first === game.winner ? `, ${score}` : ''}`)
-  if (p.deaths.length === 1) facts.push(`${p.deaths[0] === game.deaths[0] ? 'First blood, ' : ''}${kill(game, p.deaths[0]!)}`)
+  if (p.deaths.length === 1) facts.push(`${isFirst(game, p.deaths[0]) ? 'First blood, ' : ''}${kill(game, p.deaths[0]!)}`)
   else if (fight && a === b) facts.push(`Even, ${score}`)
   else if (fight && !(p.end && first === game.winner)) facts.push(`${names[first]} ${score}${loot && ` plus ${loot}`}`)
 

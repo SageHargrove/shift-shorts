@@ -9,8 +9,8 @@ import { keep, kept, useKept } from './kept.ts'
 /** How many fights are picked when you open a game. */
 const USUAL = 10
 
-/** Picks that came in a link are kept apart from your own for the same match. */
-const nameOf = (e: Entry) => `clips:${e.match}${e.clips ? `:${e.clips.flat().join(',')}` : ''}`
+/** Picks that came in a link are kept apart from your own for the same match, and so are the ones from somebody's own screen. */
+const nameOf = (e: Entry) => `clips:${e.match}${e.eyes ? ` seen by ${e.eyes}` : ''}${e.clips ? `:${e.clips.flat().join(',')}` : ''}`
 
 const first = (game: Game, e: Entry): Edits => (e.clips ? fromRanges(game, e.clips) : pickBest(game, USUAL))
 

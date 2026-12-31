@@ -11,11 +11,13 @@ import { whyNot } from '../tape/tape.ts'
 import type { Account } from '../twitch/account.ts'
 import { broadcastAt } from '../twitch/broadcasts.ts'
 import { cutFrom, whyNoClip } from '../twitch/clip.ts'
+import { canOpen, fileFrom, folderToSave, lostFolder, pickFolder, useClipsFolder } from './clipsFolder.ts'
 import { fetchGame } from './data.ts'
+import { throughEyes } from './eyes.ts'
 import { useKept, useSwitch } from './kept.ts'
 import { onTwitch } from './places.ts'
 import type { Saving } from './Save.tsx'
-import { allInOne, askFolder, oneEach, saveAll, titleOf, type Job, type Picks } from './saving.ts'
+import { allInOne, oneEach, saveAll, titleOf, type Job, type Picks } from './saving.ts'
 import { Shapes } from './Shapes.tsx'
 import { keepTitle, savedEdits } from './useEdits.ts'
 
@@ -63,23 +65,31 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
   const stop = useRef<AbortController | null>(null)
   useEffect(() => () => stop.current?.abort(), [])
 
-  const jobs = together ? [allInOne(show.title, list.chosen)] : oneEach(show.title, list.chosen, print && named)
+  const folder = useClipsFolder()
+  /** A saved clip, to have a look at it. */
+  const [open, setOpen] = useState<string | null>(null)
+  useEffect(() => () => void (open && URL.revokeObjectURL(open)), [open])
+
+  const match = { title: show.title, games }
+  const jobs = together ? [allInOne(match, list.chosen)] : oneEach(match, list.chosen, print && named)
 
   async function run() {
     setSaid(null)
-    const folder = await askFolder()
-    if (folder === undefined) return
+    setOpen(null)
     const { signal } = (stop.current = new AbortController())
     try {
+      const folder = await folderToSave()
       // Before Twitch makes any clips, since those can't be taken back.
       await saving()
       const onProgress = (at: number, done: number) => setProgress((p) => (p?.at === at && done > 0 && done - p.done < 0.01 ? p : { at, of: jobs.length, done }))
       onProgress(0, 0)
       const pieces = 'file' in source ? (job: number) => jobs[job]!.parts.map(({ from, to, loud, file }) => ({ file: file!, from, to, loud })) : await fromTwitch(source, video, jobs, signal)
       await saveAll(jobs, pieces, shape, folder, onProgress, signal)
-      setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`} to ${folder?.name ?? 'your downloads'}.` })
+      setSaid({ good: `Saved ${jobs.length === 1 ? 'it' : `${jobs.length} clips`}${folder ? '' : ' to your downloads'}.` })
     } catch (e) {
-      if (!signal.aborted) setSaid({ bad: tape ? await whyNot(tape.file, e) : whyNoClip(e) })
+      const gone = (e as Error).name === 'NotFoundError'
+      if (gone) await lostFolder()
+      if (!signal.aborted) setSaid({ bad: gone ? 'That folder is gone. Press Save to pick another one.' : tape ? await whyNot(tape.file, e) : whyNoClip(e) })
       stop.current.abort()
     }
     setProgress(null)
@@ -96,6 +106,7 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
       {!single && (
         <fieldset className="bunch" disabled={!!progress}>
           <legend>Clips</legend>
+          <AllOfThem {...list.all} counted={games > 1} />
           {Array.from({ length: games }, (_, i) => (
             <Bunch
               key={i}
@@ -155,6 +166,19 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
             {single || together ? 'Save' : `Save ${count} ${count === 1 ? 'clip' : 'clips'}`}
           </button>
         )}
+        {folder && !progress && (
+          <p className="into">
+            Folder: <b>{folder.name}</b>
+            {canOpen() && (
+              <button type="button" className="link" onClick={async () => setOpen(await fileFrom(folder).then((f) => f && URL.createObjectURL(f)))}>
+                Open
+              </button>
+            )}
+            <button type="button" className="link" onClick={() => void pickFolder()}>
+              Change
+            </button>
+          </p>
+        )}
         <p role="status">{progress ? `${tape || progress.done ? 'Saving' : 'Twitch is making'} ${progress.at + 1} of ${progress.of}` : said && 'good' in said ? said.good : ''}</p>
         {quiet > 0 && !progress && !said && <p className="bad">{count === 1 ? 'Twitch muted part of this clip.' : `Twitch muted part of ${quiet} of these clips.`} A recording has the sound.</p>}
         {!tape && !progress && said && 'good' in said && (
@@ -167,6 +191,7 @@ export function SaveOptions({ source, show, index, game, clips, one, plain, onTi
             {said.bad}
           </p>
         )}
+        {open && <video className="replay" src={open} controls autoPlay ref={(v) => v?.scrollIntoView({ block: 'nearest' })} onLoadedMetadata={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })} />}
       </div>
     </form>
   )
@@ -188,11 +213,13 @@ function useList(entries: Entry[], mine: Picks, whereIs: (g: Entry) => Where | n
     const place = whereIs(g)
     if (!place) throw new Error(`Game ${i + 1} isn't in ${where}.`)
     const { start, length, file } = place
-    const game = await fetchGame(g.match)
-    const clips = within(game, clipsOf(game, savedEdits(g, game)), start, length).filter((c) => c.on)
+    const { entry, game } = throughEyes(g, await fetchGame(g.match))
+    const clips = within(game, clipsOf(game, savedEdits(entry, game)), start, length).filter((c) => c.on)
     if (!clips.length) throw new Error(`Nothing is picked in game ${i + 1}.`)
     return { number: i + 1, game, start, file, clips, plain: (c) => (spoilers ? outcome(game, c.part, g.names) : neutral(game, c.part)) }
   }
+  const shown = [...open].sort((a, b) => a - b).map((i) => picksOf(i))
+  const keys = shown.flatMap((p) => p.clips.map((c) => key(p.number, c)))
   const flip = <T,>(set: ReadonlySet<T>, x: T): ReadonlySet<T> => new Set(set.has(x) ? [...set].filter((y) => y !== x) : [...set, x])
 
   return {
@@ -204,7 +231,8 @@ function useList(entries: Entry[], mine: Picks, whereIs: (g: Entry) => Where | n
     entitle(number: number, c: Clip, title: string) {
       const i = number - 1
       if (number === mine.number) return onTitle(c.id, title)
-      keepTitle(entries[i]!, others[i]!.game, c.id, title)
+      const { game } = others[i]!
+      keepTitle(throughEyes(entries[i]!, game).entry, game, c.id, title)
       setOthers((o) => ({ ...o, [i]: { ...o[i]!, clips: o[i]!.clips.map((x) => (x.id === c.id ? { ...x, title } : x)) } }))
     },
     async toggleGame(i: number) {
@@ -218,13 +246,36 @@ function useList(entries: Entry[], mine: Picks, whereIs: (g: Entry) => Where | n
         setWhy((w) => ({ ...w, [i]: (e as Error).message }))
       }
     },
+    all: { of: keys.length, picked: keys.filter((k) => !left.has(k)).length, onPick: (on: boolean) => setLeft(new Set(on ? [] : keys)) },
     /** What will be saved, game by game. */
-    chosen: [...open]
-      .sort((a, b) => a - b)
-      .map((i) => picksOf(i))
+    chosen: shown
       .map((p) => ({ ...p, clips: p.clips.filter((c) => !left.has(key(p.number, c))) }))
       .filter((p) => p.clips.length),
   }
+}
+
+/** Ticks or unticks every clip in the list at once. */
+function AllOfThem({ of, picked, counted, onPick }: { of: number; picked: number; /** Each game says how many already. */ counted: boolean; onPick: (on: boolean) => void }) {
+  const some = picked > 0 && picked < of
+  if (of < 2) return null
+  return (
+    <label className="choice all">
+      <input
+        type="checkbox"
+        checked={picked === of}
+        ref={(box) => {
+          if (box) box.indeterminate = some
+        }}
+        onChange={(e) => onPick(e.target.checked)}
+      />
+      <b>All</b>
+      {!counted && (
+        <span className="long">
+          {picked} of {of}
+        </span>
+      )}
+    </label>
+  )
 }
 
 interface BunchProps {

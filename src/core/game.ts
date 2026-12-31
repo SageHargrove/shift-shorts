@@ -4,6 +4,7 @@
  * The full public match record is about a megabyte. This is a few kilobytes: who was in it, who fell and when,
  * which buildings went down, the mid bosses and the pauses.
  */
+import { whoSaw, type Paths, type Spot } from './eyes.ts'
 import { HEROES } from './heroes.ts'
 
 /** 0 is the Hidden King's side (amber, left on the broadcast). 1 is the Archmother's (sapphire, right). */
@@ -15,6 +16,8 @@ export interface Player {
   slot: number
   side: Side
   hero: string
+  /** Left out for shows and tournaments. */
+  account?: number
 }
 
 export interface Death {
@@ -23,6 +26,8 @@ export interface Death {
   who: number
   /** The killer's slot, or 0 when no player gets the kill. */
   by: number
+  /** The players who could see it. Left out for shows and tournaments. */
+  near?: number[]
 }
 
 export interface Fall {
@@ -37,6 +42,7 @@ export interface MidBoss {
   killed: Side
   /** The side that took the Rejuvenator, which is not always the side that killed it. */
   claimed: Side
+  near?: number[]
 }
 
 export interface Game {
@@ -53,6 +59,12 @@ export interface Game {
   pauses: { t: number; d: number }[]
   /** Played in a private lobby, the way shows and tournaments do it. */
   lobby?: true
+  /** Street Brawl: how long each round was. The clock on screen starts again with every round. */
+  rounds?: number[]
+  /** Only what the player in this slot saw. */
+  eyes?: number
+  /** The first death of the whole game, seen or not. */
+  opener?: Death
 }
 
 /** What the match service answers. Only the parts read here. */
@@ -68,11 +80,13 @@ export interface MatchRecord {
       player_slot: number
       team: number
       hero_id: number
-      death_details?: { game_time_s: number; killer_player_slot?: number | null }[] | null
+      death_details?: { game_time_s: number; killer_player_slot?: number | null; death_pos?: Spot | null }[] | null
     }[]
     objectives?: { team: number; team_objective_id: number | string; destroyed_time_s?: number | null }[] | null
     mid_boss?: { team_killed: number; team_claimed: number; destroyed_time_s: number }[] | null
     match_pauses?: { game_time_s: number; pause_duration_s: number }[] | null
+    match_paths?: Paths | null
+    street_brawl_rounds?: { round_duration_s: number }[] | null
   }
 }
 
@@ -90,18 +104,22 @@ function building(id: number | string): Building | null {
 const side = (n: number): Side => (n === 1 ? 1 : 0)
 /** How the match service writes down a private lobby. */
 const PRIVATE = 2
+/** Mid boss is in the middle of the map. */
+const PIT: Spot = { x: 0, y: 0 }
 
 export function readGame(record: MatchRecord): Game {
   const m = record.match_info
   if (!m || !Array.isArray(m.players) || m.players.length === 0 || !(m.duration_s > 0)) {
     throw new Error('That match record has no players or no length.')
   }
+  const lobby = m.match_mode === PRIVATE
+  const near = (t: number, spot: Spot | null | undefined) => (!lobby && spot && m.match_paths ? { near: whoSaw(m.match_paths, t, spot) } : {})
   const players = m.players
-    .map((p) => ({ slot: p.player_slot, side: side(p.team), hero: HEROES[p.hero_id] ?? 'Unknown hero' }))
+    .map((p) => ({ slot: p.player_slot, side: side(p.team), hero: HEROES[p.hero_id] ?? 'Unknown hero', ...(!lobby && p.account_id && { account: p.account_id }) }))
     .sort((a, b) => a.slot - b.slot)
 
   const deaths = m.players
-    .flatMap((p) => (p.death_details ?? []).map((d) => ({ t: d.game_time_s, who: p.player_slot, by: d.killer_player_slot ?? 0 })))
+    .flatMap((p) => (p.death_details ?? []).map((d): Death => ({ t: d.game_time_s, who: p.player_slot, by: d.killer_player_slot ?? 0, ...near(d.game_time_s, d.death_pos) })))
     .sort((a, b) => a.t - b.t || a.who - b.who)
 
   const falls: Fall[] = []
@@ -120,14 +138,15 @@ export function readGame(record: MatchRecord): Game {
     deaths,
     falls,
     bosses: (m.mid_boss ?? [])
-      .map((b) => ({ t: b.destroyed_time_s, killed: side(b.team_killed), claimed: side(b.team_claimed) }))
+      .map((b) => ({ t: b.destroyed_time_s, killed: side(b.team_killed), claimed: side(b.team_claimed), ...near(b.destroyed_time_s, PIT) }))
       .sort((a, b) => a.t - b.t),
     pauses: (m.match_pauses ?? [])
       .filter((p) => p.pause_duration_s > 0)
       // The record drops the fraction. In 42 pauses timed on the broadcast that was half a second on average.
       .map((p) => ({ t: p.game_time_s, d: p.pause_duration_s + 0.5 }))
       .sort((a, b) => a.t - b.t),
-    ...(m.match_mode === PRIVATE && { lobby: true as const }),
+    ...(lobby && { lobby: true as const }),
+    ...(m.street_brawl_rounds?.length && { rounds: m.street_brawl_rounds.map((r) => r.round_duration_s) }),
   }
 }
 

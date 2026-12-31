@@ -65,11 +65,12 @@ export function spree(deaths: Death[]): { by: number; kills: number } {
   return best
 }
 
-/** Bigger is better, and so are a lopsided result, one player running it, and a full wipe. */
-function fightPoints(f: Fight): number {
+/** Bigger is better, and so are a lopsided result, one player running it, and a full wipe. In your own game, so are your kills. */
+function fightPoints(f: Fight, eyes?: number): number {
   const [a, b] = f.down
   const wipe = Math.max(a, b) >= 6 && Math.min(a, b) === 0 ? 3 : 0
-  return f.deaths.length + Math.abs(a - b) + 2 * Math.max(0, spree(f.deaths).kills - 1) + wipe
+  const yours = eyes ? f.deaths.filter((d) => d.by === eyes).length : 0
+  return f.deaths.length + Math.abs(a - b) + 2 * Math.max(0, spree(f.deaths).kills - 1) + wipe + 2 * yours
 }
 
 const inside = <T extends { t: number }>(list: T[], from: number, to: number) => list.filter((x) => x.t >= from && x.t <= to)
@@ -79,7 +80,7 @@ export function moments(game: Game): Part[] {
   const found = fights(game).map((f, i) => ({
     from: f.deaths[0]!.t - LEAD_IN,
     to: f.deaths[f.deaths.length - 1]!.t + LINGER,
-    points: fightPoints(f) + (i === 0 ? 1 : 0),
+    points: fightPoints(f, game.eyes) + (i === 0 && !game.eyes ? 1 : 0),
   }))
   for (const b of game.bosses) found.push({ from: b.t - 10, to: b.t + 6, points: b.killed === b.claimed ? 4 : 9 })
   found.push({ from: game.length - ENDING, to: game.length, points: 5 })

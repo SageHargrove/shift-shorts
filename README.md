@@ -8,9 +8,9 @@ https://sagehargrove.github.io/short-shifts/
 
 ## Making clips
 
-Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall, from one game or the whole match. Recordings of your own games work too.
+Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall, from one game or the whole match. Recordings of your own games work too. There it only lists the fights you were at, because your screen doesn't follow the action the way the show's camera does. It works out which player you are once there are two games, or you pick your hero.
 
-Under the video you can split a clip, cut parts out, merge them again, make a part louder and give the clip a title. A tall clip can have its title printed on it. Undo takes back every step, and "Hotkeys" lists the keys.
+Under the video you can split a clip, cut parts out, merge them again, make a part louder and give the clip a title. A tall clip can have its title printed on it. Undo takes back every step, and "Hotkeys" lists the keys. The first save asks for a folder, and every clip goes there from then on. A clip never replaces another one.
 
 Better still, press "Connect recordings folder" and pick the one OBS records into. From then on new recordings are found by themselves, a minute after they're done, and every game that's in one plays and gets cut from it. A match can be spread over several files. Nothing gets uploaded, and the browser only gets to read that one folder.
 
@@ -36,7 +36,7 @@ Night Shift cuts highlights of its finals by hand, so I checked against seven of
 
 ## How it reads a recording
 
-It looks at one picture every four seconds and compares the digits with stored ones. The match number is tiny, so it averages many pictures first and then checks the number against the match record. If it still can't tell, you type it in.
+It looks at one picture every four seconds and compares the digits with stored ones. The match number is tiny, so it averages many pictures first and then checks the number against the match record. If it still can't tell, you type it in. In Street Brawl the clock starts again every round, so there it goes by how far apart the rounds began. That only works if the last round is in the recording.
 
 ## How it works with Twitch
 

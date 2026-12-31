@@ -1,8 +1,9 @@
 /** Somebody's own channel: say once who's playing, and his games in the broadcast are listed. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { inHours, long } from '../core/story.ts'
 import type { Broadcast } from '../twitch/broadcasts.ts'
 import { findPeople, gamesOf, useLoad, type Person } from './data.ts'
+import { itsMe } from './eyes.ts'
 import { useKept } from './kept.ts'
 
 export function OwnGames({ broadcast }: { broadcast: Broadcast }) {
@@ -10,6 +11,7 @@ export function OwnGames({ broadcast }: { broadcast: Broadcast }) {
   const [who, setWho] = useKept(`who:${broadcast.channel}`, '')
   const [, id, name] = /^(\d+) (.*)$/.exec(who) ?? []
   const [from, to] = [broadcast.began, broadcast.began + broadcast.length]
+  useEffect(() => void (id && itsMe(Number(id))), [id])
   const games = useLoad(id ? `${id} ${from} ${to}` : null, () => gamesOf(Number(id), from, to))
   const ask = <Ask name={broadcast.name} {...{ from, to }} onPick={(p) => setWho(`${p.id} ${p.name}`)} />
   if (!id) return ask

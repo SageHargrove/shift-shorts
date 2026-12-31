@@ -7,6 +7,7 @@ import { saving } from '../later.ts'
 import type { Piece } from '../tape/save.ts'
 import type { Shape } from '../tape/shape.ts'
 import type { Part } from '../twitch/clip.ts'
+import { freeName, type Folder } from './clipsFolder.ts'
 
 /** The picks of one game. */
 export interface Picks {
@@ -44,43 +45,33 @@ function ofGame(p: Picks, list: Voiced[]): Job['parts'] {
   return list.map((s) => ({ ...s, secondOf, file: p.file }))
 }
 
-export const oneEach = (title: string, picks: Picks[], print: boolean): Job[] =>
+/** What the files of a match are called. Which game it is only matters when there are more. */
+export interface Named {
+  title: string
+  /** How many games it has. */
+  games: number
+}
+const ofMatch = ({ title, games }: Named, p: Picks) => (games > 1 ? `${title} game ${p.number}` : title)
+
+export const oneEach = (match: Named, picks: Picks[], print: boolean): Job[] =>
   picks.flatMap((p) =>
     p.clips.map((c) => ({
-      file: `${clean(`${title} game ${p.number} ${clock(c.from).padStart(5, '0')} ${titleOf(p, c)}`)}.mp4`,
-      name: c.title.trim() || clean(`${title} game ${p.number} ${clock(c.from)} ${p.plain(c)}`),
+      file: `${clean(`${ofMatch(match, p)} ${clock(c.from).padStart(5, '0')} ${titleOf(p, c)}`)}.mp4`,
+      name: c.title.trim() || clean(`${ofMatch(match, p)} ${clock(c.from)} ${p.plain(c)}`),
       parts: ofGame(p, stretchesToSave(p.game, c, p.start)),
       title: print ? titleOf(p, c) : '',
     })),
   )
 
-const allOf = (title: string, picks: Picks[]) => `${title}${picks.length === 1 ? ` game ${picks[0]!.number}` : ''} fights`
+const allOf = (match: Named, picks: Picks[]) => `${picks.length === 1 ? ofMatch(match, picks[0]!) : match.title} fights`
 
 /** All of it in one file, the way it plays on the page. */
-export const allInOne = (title: string, picks: Picks[]): Job => ({
-  file: `${clean(allOf(title, picks))}.mp4`,
-  name: clean(allOf(title, picks)),
+export const allInOne = (match: Named, picks: Picks[]): Job => ({
+  file: `${clean(allOf(match, picks))}.mp4`,
+  name: clean(allOf(match, picks)),
   parts: picks.flatMap((p) => ofGame(p, stopsToSave(p.game, p.clips, p.start))),
   title: '',
 })
-
-/** The part of the browser's file system calls used here. Firefox and Safari don't have them and get downloads instead. */
-export interface Folder {
-  name: string
-  getFileHandle(name: string, o: { create: boolean }): Promise<{ createWritable(): Promise<WritableStream> }>
-  removeEntry(name: string): Promise<void>
-}
-declare global {
-  interface Window {
-    showDirectoryPicker?: (o: { id: string; mode: 'readwrite' }) => Promise<Folder>
-  }
-}
-
-/** Asks where the clips should go. Undefined when the question was closed, null when this browser can't ask. */
-export async function askFolder(): Promise<Folder | null | undefined> {
-  if (!window.showDirectoryPicker) return null
-  return window.showDirectoryPicker({ id: 'clips', mode: 'readwrite' }).catch(() => undefined)
-}
 
 /** Saves them one after another. `pieces` gives the files a job is cut from. */
 export async function saveAll(jobs: Job[], pieces: (job: number) => Piece[] | Promise<Piece[]>, shape: Shape, folder: Folder | null, onProgress: (at: number, done: number) => void, signal: AbortSignal): Promise<void> {
@@ -89,13 +80,14 @@ export async function saveAll(jobs: Job[], pieces: (job: number) => Piece[] | Pr
   for (const [i, { file, title }] of jobs.entries()) {
     const parts = await pieces(i)
     onProgress(i, 0)
-    const to = folder && (await (await folder.getFileHandle(file, { create: true })).createWritable())
+    const name = folder ? await freeName(folder, file) : file
+    const to = folder && (await (await folder.getFileHandle(name, { create: true })).createWritable())
     try {
       const made = await save({ parts, shape, title }, to, (done) => onProgress(i, done), signal)
-      if (made) download(made, file)
+      if (made) download(made, name)
     } catch (e) {
       // Half a clip is worse than none.
-      await folder?.removeEntry(file).catch(() => {})
+      await folder?.removeEntry(name).catch(() => {})
       throw e
     }
   }
