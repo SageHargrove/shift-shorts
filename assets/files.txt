@@ -1,0 +1,13 @@
+azeret-mono-extra-wght-normal-DrVTeU_-.woff2
+azeret-mono-latin-ext-wght-normal-MAQVxS6X.woff2
+azeret-mono-latin-wght-normal-BuCBZoXp.woff2
+barlow-condensed-latin-600-normal-BFS-oGLS.woff2
+barlow-condensed-latin-700-normal-CFHEgImR.woff2
+barlow-latin-400-normal-DyBztEuM.woff2
+barlow-latin-500-normal-qb0mWLx0.woff2
+barlow-latin-600-normal-DtvI2-pW.woff2
+files.txt
+index-DWI-Swum.css
+index-DjTDRyIi.js
+look-C38RYX5x.js
+save-D4fop_70.js
