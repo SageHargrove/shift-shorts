@@ -8,7 +8,7 @@ https://sagehargrove.github.io/short-shifts/
 
 ## Making clips
 
-Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall, from one game or the whole match.
+Open the show's recording. It reads the game clock and the match number off the screen, so it knows which game it's looking at and where the fights are. Tick what you want, drag the ends to trim, press Save. You get MP4s, wide or tall, from one game or the whole match. Recordings of your own games work too.
 
 Under the video you can split a clip, cut parts out, merge them again, make a part louder and give the clip a title. A tall clip can have its title printed on it. Undo takes back every step, and "Hotkeys" lists the keys.
 

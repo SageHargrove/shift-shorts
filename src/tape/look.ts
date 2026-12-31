@@ -1,6 +1,6 @@
 /** Goes through a recording and reads the clock and the match number every few seconds. */
 import { BlobSource, EncodedPacketSink, Input, MATROSKA, MP4, MPEG_TS, QTFF, VideoSampleSink, WEBM, type InputVideoTrack, type VideoSample } from 'mediabunny'
-import { clearest, CLOCK, FACES, NUMBER, SCREEN, readClock, seeClock } from './clock.ts'
+import { clearest, FACES, NUMBER, SCREEN, seeClock, type Reading } from './clock.ts'
 import { around, shrink, type Spot } from './corner.ts'
 import type { Look } from './find.ts'
 import type { Tick } from './begins.ts'
@@ -30,8 +30,7 @@ export async function lookThrough(file: File, onProgress: (done: number) => void
   const looks: Look[] = []
   for await (const sample of new VideoSampleSink(track, await decoder(track)).samplesAtTimestamps(spots())) {
     if (!sample) continue
-    const [clock, number] = [await corner(sample, CLOCK), await corner(sample, NUMBER)]
-    looks.push({ at: sample.timestamp, clock: readClock(clock), number })
+    looks.push({ at: sample.timestamp, clock: (await clockIn(sample))?.seconds ?? null, number: await corner(sample, NUMBER) })
     onProgress(Math.min(1, sample.timestamp / length))
     sample.close()
   }
@@ -56,10 +55,8 @@ export async function clocksIn(file: Blob, enough: (ticks: Tick[]) => boolean): 
       const ticks: Tick[] = []
       for await (const sample of sink.samplesAtTimestamps(at)) {
         if (!sample) continue
-        const seen = []
-        for (const face of FACES) seen.push(seeClock(await corner(sample, face.spot, face.size)))
-        const best = clearest(seen)
-        if (best) ticks.push({ at: sample.timestamp, clock: best.seconds })
+        const clock = await clockIn(sample)
+        if (clock) ticks.push({ at: sample.timestamp, clock: clock.seconds })
         sample.close()
       }
       if (enough(ticks)) return ticks
@@ -68,6 +65,13 @@ export async function clocksIn(file: Blob, enough: (ticks: Tick[]) => boolean): 
   } finally {
     input.dispose()
   }
+}
+
+/** The clock is somewhere else on a player's own screen than on the show's, so this tries both. */
+async function clockIn(sample: VideoSample): Promise<Reading | null> {
+  const seen = []
+  for (const face of FACES) seen.push(seeClock(await corner(sample, face.spot, face.size)))
+  return clearest(seen)
 }
 
 /** Pictures decoded by the processor are already in memory. Getting them back from a graphics card takes far longer. */
